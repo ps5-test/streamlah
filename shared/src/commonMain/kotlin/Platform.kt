@@ -210,6 +210,10 @@ interface Platform {
     fun floats(f: Floats?) {}
     /** In another player; false when there is none. */
     fun playElsewhere(stream: Stream, subtitles: List<Subtitle>, title: String, atMs: Long, player: String?, onBack: (atMs: Long, ofMs: Long) -> Unit): Boolean
+    /** Whether Web Video Caster is installed here, to send a stream to a TV through it. */
+    fun hasWebVideoCaster(): Boolean = false
+    /** Hands [stream], its headers and its subtitles to Web Video Caster to cast to a TV the person picks there. */
+    fun castWithWebVideoCaster(stream: Stream, subtitles: List<Subtitle>, title: String, poster: String?, atMs: Long): Boolean = false
     val hasTouch: Boolean
     /** Pictures kept, in bytes. */
     suspend fun pictureBytes(): Long
@@ -410,6 +414,8 @@ interface Platform {
     fun brightness(level: Float?): Boolean = false
     /** The screen kept from going dark (and the computer from sleeping) until it is let go. */
     fun keepAwake(on: Boolean) {}
+    /** Keeps the app and its Wi-Fi alive while a TV is sent its video (a foreground service on Android). */
+    fun castKeepAlive(on: Boolean) {}
     /** Volume keys the app is told of (an Android phone's): they may turn a manga's pages. */
     val volumeKeys: Boolean get() = false
     /** Torrents play here through a server of this device's own (TorrServer). */

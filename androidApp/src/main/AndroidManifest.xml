@@ -4,6 +4,9 @@
     <uses-sdk tools:overrideLibrary="androidx.compose.material3,androidx.compose.material3.ripple,io.github.charlietap.chasm,io.github.charlietap.chasm.ast,io.github.charlietap.chasm.cir,io.github.charlietap.chasm.compiler.backend.chasm,io.github.charlietap.chasm.compiler.frontend,io.github.charlietap.chasm.config,io.github.charlietap.chasm.declarations,io.github.charlietap.chasm.decoder,io.github.charlietap.chasm.embedding.api,io.github.charlietap.chasm.embedding.module,io.github.charlietap.chasm.embedding.runtime,io.github.charlietap.chasm.executor.callcore,io.github.charlietap.chasm.executor.dispatch,io.github.charlietap.chasm.executor.instantiator,io.github.charlietap.chasm.executor.interpreter,io.github.charlietap.chasm.gc,io.github.charlietap.chasm.host,io.github.charlietap.chasm.memory,io.github.charlietap.chasm.module,io.github.charlietap.chasm.parallel,io.github.charlietap.chasm.runtime,io.github.charlietap.chasm.runtime.address,io.github.charlietap.chasm.runtime.encoding,io.github.charlietap.chasm.runtime.operations,io.github.charlietap.chasm.runtime.resource,io.github.charlietap.chasm.runtime.type,io.github.charlietap.chasm.runtime.value,io.github.charlietap.chasm.sse2,io.github.charlietap.chasm.stack,io.github.charlietap.chasm.stream,io.github.charlietap.chasm.type,io.github.charlietap.chasm.validator" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Finding the TV on the Wi-Fi by mDNS (Chromecast): a phone drops multicast packets for apps unless it is held. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -19,7 +22,7 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <!-- Downloads kept in a folder the person chooses (Settings › Downloads › Choose another folder), a card's too: asked only then. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
-    <queries><intent><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="https" /></intent><intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="video/*" /></intent><intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="audio/*" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent><intent><action android:name="android.intent.action.OPEN_DOCUMENT_TREE" /></intent></queries>
+    <queries><package android:name="com.instantbits.cast.webvideo" /><intent><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="https" /></intent><intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="video/*" /></intent><intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="audio/*" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent><intent><action android:name="android.intent.action.OPEN_DOCUMENT_TREE" /></intent></queries>
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application android:name=".StreamLahApp" android:label="${appLabel}" android:icon="@mipmap/ic_launcher" android:banner="@drawable/banner"
@@ -137,6 +140,8 @@
         <!-- A model translating on the device (AndroidLlama.kt): in a process of its own, so one too big for the memory ends it, not the app. -->
         <service android:name="com.streamlah.LlamaService" android:exported="false" android:process=":llama" />
         <service android:name="com.streamlah.SaveService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <!-- Keeping the connection to a cast TV alive in the background (CastService.kt). -->
+        <service android:name="com.streamlah.CastService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <!-- New episodes and chapters looked for while the app is closed, every few hours (NewJob.kt). -->
         <service android:name="com.streamlah.NewJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Music going on out of sight: its notification, lock screen and buttons (Media3's media session). -->

@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /** How a video is sent to a TV. */
-enum class CastKind { Chromecast, AirPlay }
+enum class CastKind { Chromecast, AirPlay, Dlna }
 
 /** A TV on this Wi-Fi a video can be sent to. */
 @Immutable data class CastTarget(val id: String, val name: String, val kind: CastKind)
@@ -21,6 +21,10 @@ interface Caster {
     val picksItself: Boolean get() = false
     /** A player on [target]: it connects as it opens. */
     fun player(target: CastTarget): CastPlayer
+    /** The TV chosen last (kept between runs, where it can be), to pick by itself. */
+    val preferred: CastTarget? get() = null
+    /** Keeps [target] as the one to pick by itself next time. */
+    fun remember(target: CastTarget) {}
     companion object { val anywhere = CastTarget("", "", CastKind.AirPlay) }
 }
 
@@ -57,6 +61,11 @@ interface CastPlayer : Player {
     fun letGo(): Boolean = false
     /** The person chose to let go of it ([letGo]): its going isn't the TV gone. */
     val leaving: Boolean get() = false
+    /** The TV's own loudness, 0 to 1, where it can be told and set. */
+    val volume: Float get() = 0.5f
+    val muted: Boolean get() = false
+    fun setVolume(level: Float) {}
+    fun setMuted(on: Boolean) {}
 }
 
 /**
@@ -80,6 +89,10 @@ class CastAware(first: Player) : Player, TakesFrames {
     private var wasGoing = false
     /** The subtitle chosen, for the TV to show it too. */
     private var subtitle: String? = null
+    /** The stream was opened straight on the TV, without opening or playing it here first ([castOpen]). */
+    var directCast by mutableStateOf(false); private set
+    /** This device's player has never been given the stream (only the TV was). */
+    private var neverLocal = false
     val casting get() = remote != null
     /** Without sound as the person chose (the bar's Mute, issue 36: through Live TV's adverts): kept through the next episode, another player taking over, and casting. Not while another readies quietly. */
     var silenced by mutableStateOf(false); private set
@@ -98,8 +111,28 @@ class CastAware(first: Player) : Player, TakesFrames {
         val r = caster.player(target)
         r.about = heard(about)
         remote = r
+        directCast = false; neverLocal = false
+        caster.remember(target)
         // The episode's links as they are now: the player here may have opened before the source's came (the link it last played with).
         r.open(l.stream, l.subtitles, at, false, 0, (l.others + about.others).distinctBy { it.url })
+        if (silenced) r.hush(true)
+    }
+
+    /**
+     * Opens [stream] straight on [target] on the TV ([caster]), without touching this device's player: opening a movie sends it to the
+     * TV instead of playing or turning the phone. Should the TV not take it, [stopCasting] brings it here at the same place.
+     */
+    fun castOpen(caster: Caster, target: CastTarget, about: CastAbout, stream: Stream, subtitles: List<Subtitle>, startMs: Long, software: Boolean, maxHeight: Int, others: List<Stream>) {
+        last = Opened(stream, subtitles, software, maxHeight, others); stuck = null; stale = false
+        remote?.release()
+        wasGoing = true
+        local.pause()
+        val r = caster.player(target)
+        r.about = heard(about)
+        remote = r
+        directCast = true; neverLocal = true
+        caster.remember(target)
+        r.open(stream, subtitles, startMs, false, 0, others)
         if (silenced) r.hush(true)
     }
 
@@ -113,9 +146,16 @@ class CastAware(first: Player) : Player, TakesFrames {
         remote = null
         r.release()
         local.hush(silenced)
-        val l = last ?: return
-        if (stale) { stale = false; local.open(l.stream, l.subtitles, at, l.software, l.maxHeight, l.others); local.pause() } else local.seekTo(at)
-        if (goOn && wasGoing && !local.going) local.toggle()
+        val l = last ?: run { directCast = false; return }
+        if (stale || neverLocal) {
+            stale = false; neverLocal = false
+            local.open(l.stream, l.subtitles, at, l.software, l.maxHeight, l.others); local.pause()
+            if (goOn && wasGoing) local.play()
+        } else {
+            local.seekTo(at)
+            if (goOn && wasGoing && !local.going) local.toggle()
+        }
+        directCast = false
     }
 
     /**
@@ -126,14 +166,14 @@ class CastAware(first: Player) : Player, TakesFrames {
         val was = local
         was.pause(); stuck = null
         if (next.speed != was.speed) next.changeSpeed(was.speed)
-        last = Opened(stream, subtitles, software, maxHeight, others); stale = false
+        last = Opened(stream, subtitles, software, maxHeight, others); stale = false; neverLocal = false
         local = next; next.mute(false); next.hush(silenced); next.play()
         return was
     }
     override fun open(stream: Stream, subtitles: List<Subtitle>, startMs: Long, software: Boolean, maxHeight: Int, others: List<Stream>) {
         last = Opened(stream, subtitles, software, maxHeight, others); stuck = null
         val r = remote
-        if (r != null) { stale = true; r.about = (about?.invoke() ?: r.about)?.let(::heard); r.open(stream, subtitles, startMs, false, 0, others) } else local.open(stream, subtitles, startMs, software, maxHeight, others)
+        if (r != null) { stale = true; r.about = (about?.invoke() ?: r.about)?.let(::heard); r.open(stream, subtitles, startMs, false, 0, others) } else { neverLocal = false; local.open(stream, subtitles, startMs, software, maxHeight, others) }
     }
     override val positionMs get() = on.positionMs
     override val durationMs get() = on.durationMs

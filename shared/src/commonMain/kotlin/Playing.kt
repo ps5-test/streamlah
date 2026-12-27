@@ -376,6 +376,8 @@ data class Prefs(
     val player: String? = null,
     /** Another app to play Live TV's channels in (issue 21): "" goes as [player] does, [LIVE_HERE] is here, "ask" asks each time. This device's, as [player] is. */
     val livePlayer: String = "",
+    /** Opening a movie or episode casts it straight to the TV on this Wi-Fi, before anything plays or turns here. If no TV answers in a few seconds, it plays here. */
+    val castFirst: Boolean = true,
     val turnButtons: Boolean = true, val sizeMark: Boolean = true,
     /** The player's choices (Subtitles, Sound, Streams…) with their names beside their pictures; off, the pictures alone, each named under the mouse. */
     val buttonNames: Boolean = false,

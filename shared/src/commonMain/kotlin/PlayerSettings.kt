@@ -197,6 +197,7 @@ fun PlayerSettings(nav: Nav) {
                         heading(tr("Which plays first"))
                         firstSources(tr("Sources to play first"), nav)
                         choice(tr("File size"), FileSize.entries, p.orders.fileSize, { it.label }, about = if (store.platform.hasMobile) tr("Up to the quality in Start videos with. Automatic on mobile data") else tr("Up to the quality in Start videos with"), icon = Icons.lines, hue = Hue.teal) { x -> set { it.copy(orders = it.orders.copy(fileSize = x)) } }
+                        switch(tr("Cast to the TV first"), p.castFirst, tr("Opening a stream sends it straight to the TV on this Wi-Fi, without playing or turning the phone first. If no TV answers in a few seconds, it plays here"), icon = PlayerIcons.tv, hue = Hue.blue) { it.copy(castFirst = !it.castFirst) }
                         switch(tr("Choose the stream myself"), p.chooseStream, tr("Play lists the streams as they are found and waits for you to pick one. If it doesn't play, the list comes back"), icon = PlayerIcons.streams, hue = Hue.violet) { it.copy(chooseStream = !it.chooseStream) }
                         words(tr("Play first: streams that say"), tr("Such as RD+, 1080p, Vidcloud"), false, { it.playFirst }) { q, x -> q.copy(playFirst = x) }
                         words(tr("Play last: streams that say"), tr("Such as CAM, HEVC"), true, { it.playLast }) { q, x -> q.copy(playLast = x) }

@@ -12,7 +12,8 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17; isCoreLibraryDesugaringEnabled = true }
     lint { checkDependencies = true; abortOnError = false; checkOnly += "NewApi" }
     if (keys != null) signingConfigs { create("release") { storeFile = file(keys["storeFile"] as String); storePassword = keys["storePassword"] as String; keyAlias = keys["keyAlias"] as String; keyPassword = keys["keyPassword"] as String } }
-    buildTypes { release {
+    buildTypes {
+        release {
         isMinifyEnabled = true; isShrinkResources = false
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")

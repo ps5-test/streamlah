@@ -67,6 +67,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+private const val CAST_FIRST_MS = 3500L
+
 fun clock(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0); val h = s / 3600
     fun two(v: Long) = v.toString().padStart(2, '0')
@@ -394,17 +396,63 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Made small inside the app ([Playe
         }
     }
     }
+    var castTrying by remember { mutableStateOf(false) }
+    var castJob by remember { mutableStateOf<Job?>(null) }
+    var lastOpen by remember { mutableStateOf<Pair<Stream, List<Subtitle>>?>(null) }
+    val webVideo = remember { store.platform.hasWebVideoCaster() }
+    DisposableEffect(Unit) { onDispose { castJob?.cancel() } }
+    fun aboutNow(subs: List<Subtitle>, links: List<Stream>): CastAbout {
+        val e = s.episodes[s.index]
+        val want = nav.subtitle?.takeIf { it.isNotEmpty() } ?: if (store.prefs.showSubtitles) store.prefs.subtitleLang else null
+        val lang = want?.let { w -> subs.firstOrNull { it.lang.equals(w, true) || languageNamed(it.lang).let { l -> l != null && l == languageNamed(w) } }?.lang ?: w }
+        return CastAbout(s.title.name, if (e.number != null) e.full() else null, s.art ?: details?.background ?: s.title.poster, lang, others = links)
+    }
+    /** Casts straight to the TV on this Wi-Fi first (castFirst): true when it took the stream on itself (here or there). */
+    fun tryCastFirst(got: Streams, a: Attempt, s0: Stream, subs: List<Subtitle>, at: Long, held: Int): Boolean {
+        val c = caster ?: return false
+        if (!prefs.castFirst || c.picksItself || otherApp != null || mini || feed != null || s0.torrent || !s0.url.startsWith("http")) return false
+        player.pause()
+        castJob?.cancel(); castJob = null; castTrying = true
+        val job = scope.launch {
+            try {
+                c.look(true)
+                val list = kotlinx.coroutines.withTimeoutOrNull(CAST_FIRST_MS) { snapshotFlow { c.targets.toList() }.first { it.isNotEmpty() } }
+                val target = list?.let { ts -> c.preferred?.let { p -> ts.firstOrNull { it.id == p.id } ?: ts.firstOrNull { it.name == p.name } } ?: ts.first() }
+                if (target == null) {
+                    if (streams?.links?.getOrNull(attempt.stream)?.url == s0.url && !player.showing && !player.casting) {
+                        player.open(s0, subs, at, a.software, held, got.links)
+                        store.notice = tr("No TV found on this Wi-Fi. Playing here")
+                    }
+                    return@launch
+                }
+                val ok = runCatching { player.castOpen(c, target, aboutNow(subs, got.links), s0, subs, at, a.software, held, got.links) }.isSuccess
+                if (!ok && streams?.links?.getOrNull(attempt.stream)?.url == s0.url && !player.showing && !player.casting) {
+                    player.open(s0, subs, at, a.software, held, got.links)
+                    store.notice = tr("The TV didn't answer. Playing here")
+                }
+            } finally {
+                if (castJob === coroutineContext[Job]) castTrying = false
+            }
+        }
+        castJob = job
+        return true
+    }
     fun start(got: Streams, a: Attempt, at: Long, chosen: Boolean = false, cap: Int? = null) {
         attempt = a; pick = a.stream; lastAt = at; opens++; picked = chosen; choosing = false; awaited = null
         timing.opened()
         chosenSubtitle = false; chosenAudio = false
         making?.cancel(); making = null
+        castJob?.cancel(); castJob = null; castTrying = false
         val s0 = got.links[a.stream]
         // Those made for this stream first: the first of the language is put on.
         val subs = forStream(keptHere.filter { k -> got.subtitles.none { it.lang == k.lang } } + got.subtitles, s0)
         val held = cap ?: if (!chosen) most else 0
         handed.opened(subs)
-        if (!s0.torrent) { player.open(store.cached(s.title, s.episodes[s.index].data, s0), subs, at, a.software, held, got.links); v.given(s); return }
+        lastOpen = s0 to subs
+        if (!s0.torrent) {
+            if (tryCastFirst(got, a, s0, subs, at, held)) return
+            player.open(store.cached(s.title, s.episodes[s.index].data, s0), subs, at, a.software, held, got.links); v.given(s); return
+        }
         player.pause()
         // The episode as it is now: a stream that fails is followed from where the player opened, on the first one's.
         val e = s.episodes[s.index]
@@ -678,11 +726,13 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Made small inside the app ([Playe
         }
         val list = streams ?: return@LaunchedEffect
         if (list.links.size < 2 || list.links.getOrNull(attempt.stream)?.torrent != false) return@LaunchedEffect
-        val began = store.platform.now(); val on = attempt.stream
+        var began = store.platform.now(); val on = attempt.stream
         val limit = store.prefs.streamWait * 1000L
         while (!player.showing) {
             delay(if (limit in 1..4000) 250 else 1000)
             if (player.failure != null) return@LaunchedEffect
+            // While the TV casts (or is being looked for), its own loading is not this stream's slowness.
+            if (castTrying || player.remote != null) { began = store.platform.now(); continue }
             val others = reach.any { (i, r) -> i != on && r == Reach.Yes && tried.none { it.stream == i } }
             // One tried again after the rest: as long as a slow proxy takes.
             val waited = store.platform.now() - began
@@ -1070,10 +1120,12 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Made small inside the app ([Playe
     LaunchedEffect(player.playing) { if (player.playing && still.paused) still.goneOn() }
     // Each press changes [touched], [glance] and [aim]: read in effects of their own ([Own]), so that a press runs them again, not the
     // whole player (on the projector, a press of the remote's seek drew 15 frames, 84 of 252 late on the app's own thread).
-    Own { LaunchedEffect(touched, player.going, player.ended, player.showing, menu, store.platform.floating) {
+    Own { LaunchedEffect(touched, player.going, player.ended, player.showing, menu, store.platform.floating, player.casting, castTrying) {
         // Swipe's feed: never the player's controls, not even for the moment a mouse moving brought them (they flickered over it).
         // Paused by something other than a tap (a headset, a call) with everything hidden by itself: shown again; not for the moment between two titles.
         if (feed != null) { controls = false; if (v.clean && player.showing && !player.going && !player.ended) { delay(400); bare = false }; return@LaunchedEffect }
+        // On a TV the controls stay: the TV's own panel is always there (CastControls), never taken away after a few seconds.
+        if (castTrying || player.casting) { controls = true; return@LaunchedEffect }
         if (fresh && player.showing && player.going && !player.ended && !menu) { fresh = false; controls = false; return@LaunchedEffect }
         // Ended where the next opens at once: not for the moment between.
         if (player.ended && !menu && s.index + 1 < s.episodes.size && store.prefs.autoNext && !noNext && !store.party.followsOnly) return@LaunchedEffect
@@ -1108,7 +1160,8 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Made small inside the app ([Playe
     LaunchedEffect(shortNext, s.index, feed?.inside) { if (shortNext && feed?.inside == false && store.prefs.autoNext) feed.lineOf(s.title)?.let { l -> l.getOrNull(l.indexOfFirst { it.data == episode.data } + 1) }?.let { store.prepare(s.title, it.data) } }
     }
     if (store.platform.hasTouch) {
-        LaunchedEffect(way, prefs.turn, held, mini) { store.askTurn(if (!mini && (prefs.turn || held)) way else null) }
+        val onTv = castTrying || player.casting
+        LaunchedEffect(way, prefs.turn, held, mini, onTv) { store.askTurn(when { mini -> null; onTv -> Way.Tall; prefs.turn || held -> way; else -> null }) }
         LaunchedEffect(player) { snapshotFlow { if (player.showing) player.shape else null }.collect { x -> if (x != null) { if (x == Way.Tall) nav.tall += s.title.key else nav.tall -= s.title.key; if (!held && (feed == null || feed.solo)) way = x } } }
         DisposableEffect(Unit) { onDispose { store.askTurn(null) } }
     }
@@ -1132,6 +1185,10 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Made small inside the app ([Playe
     LaunchedEffect(player) { player.about = { castAbout() } }
     }
     CastOutcomes(player)
+    // A cast keeps the process, Wi-Fi and CPU awake in the background; the board keeps the screen on while it is on the TV.
+    val keepCast = castTrying || player.casting
+    LaunchedEffect(keepCast) { store.platform.castKeepAlive(keepCast); store.platform.keepAwake(player.casting) }
+    DisposableEffect(Unit) { onDispose { store.platform.keepAwake(false); store.platform.castKeepAlive(false) } }
     // Back from a title gone into in the feed: the feed again, on its next title.
     Own {
     store.platform.BackHandler(!mini && feed?.inside == true) { leaveInside() }
@@ -1228,7 +1285,14 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Made small inside the app ([Playe
     var leapt by v::leapt
     fun seen(by: Int = 0) { leapt = by; if (controls) touched++ else glance++ }
     // Out of sight (an iPhone's floating window, its skip buttons) the app draws nothing, so nothing would take up the aim: sought at once.
-    fun step(ms: Long, by: Int = 0) { if (player.seeks && mine()) { val to = ((if (aim >= 0) aim else player.positionMs) + ms).coerceIn(0, player.durationMs); if (store.platform.playsUnseen) seek(to) else { aim = to; seen(by) } } }
+    fun step(ms: Long, by: Int = 0) {
+        if (!mine()) return
+        if (player.durationMs > 0) {
+            if (!player.seeks) return
+            val to = ((if (aim >= 0) aim else player.positionMs) + ms).coerceIn(0, player.durationMs)
+            if (store.platform.playsUnseen) seek(to) else { aim = to; seen(by) }
+        } else if (player.remote != null) seek((player.positionMs + ms).coerceAtLeast(0))
+    }
     // The small window over other apps: the video alone, with the system's own buttons.
     val floating = store.platform.floating
     val small = floating || mini
@@ -1856,6 +1920,11 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Made small inside the app ([Playe
         val soundAlone by produceState(false, player.local, player.showing) { value = false; if (player.showing) { delay(1_500); value = player.local.height == 0 } }
         if (soundAlone && player.remote == null && flip == 0f) SoundShown(s.title, s.title.poster ?: s.art ?: details?.background, small)
         player.remote?.let { CastShown(it, s.art ?: details?.background) }
+        if (castTrying && player.remote == null) CastLooking {
+            castJob?.cancel(); castJob = null; castTrying = false
+            val pair = lastOpen; val list = streams?.links
+            if (pair != null && list != null && !player.showing && !player.casting) player.open(pair.first, pair.second, lastAt, attempt.software, 0, list)
+        }
         if ((flip > 0f && !beforeShown) || (flip < 0f && !nextShown)) FlipPage(flip, s, feed)
         val castButton: (() -> Unit)? = if (small || !player.ready) null else playOn(store, nav, s, player, caster?.let { c -> { if (c.picksItself) player.cast(c, Caster.anywhere, castAbout()) else castList = true } }) { touched++ }
         val fitNext: () -> Unit = { val f = Fit.entries[(store.prefs.fit.ordinal + 1) % Fit.entries.size]; store.setPrefs { it.copy(fit = f) }; hint = f.label; touched++ }
@@ -1889,6 +1958,22 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Made small inside the app ([Playe
             onTurn = { if (mine()) { if (s.index + it in s.episodes.indices) go(s.index + it) else if (it > 0 && !feed.inside && !feed.done) hint = tr("Finding the next one…") } },
             first = feedFirst, onFocus = { feedFocus = it }, take = toFeedKeys, taken = { toFeedKeys = false },
         )
+        else if (feed == null && (store.platform.hasTouch || desk) && player.casting && !menu && error == null) {
+            val r = player.remote
+            if (r != null) CastControls(
+                s.title.name, if (episode.number != null) episode.full() else null, r.name.ifBlank { r.target.name }, r, { if (aim >= 0) aim else player.positionMs },
+                hasPrevious = s.index > 0, hasNext = hasNext, episodes = s.episodes.size > 1,
+                onCastList = { touched++; castList = true },
+                onBack = { nav.pop() },
+                onStop = { touched++; player.stopCasting(goOn = true) },
+                onSeek = { aim = -1; seek(it); touched++ },
+                onStep = { step(it); touched++ },
+                onToggle = { toggle(); touched++ },
+                onTurn = { if (mine()) go(if (it == 1) nextAt() else s.index + it) },
+                onPanel = { panel = it; lastPanel = it; openedFrom = it },
+                timeline = { Timeline(player, { if (aim >= 0) aim else player.positionMs }, skips, onSeek = { aim = -1; seek(it); touched++ }) },
+            )
+        }
         else if (feed == null && (store.platform.hasTouch || desk) && player.showing && controls && (!menu || (quick != null && panel == null)) && error == null) TouchControls(
             s.title, episode, player, { if (aim >= 0) aim else player.positionMs }, skips, s.index > 0, hasNext, prefs.step,
             onBack = { nav.pop() }, onSeek = { aim = -1; seek(it); touched++ }, onStep = { step(it) }, onToggle = { toggle(); touched++ }, onTurn = { if (mine()) go(if (it == 1) nextAt() else s.index + it) }, onHold = { touched++ },
@@ -1997,7 +2082,16 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Made small inside the app ([Playe
         androidx.compose.animation.AnimatedVisibility(quick != null && !small, Modifier.matchParentSize(), enter = androidx.compose.animation.fadeIn(tween(180)) + androidx.compose.animation.slideInVertically(tween(220)) { it / 8 }, exit = androidx.compose.animation.fadeOut(tween(150)) + androidx.compose.animation.slideOutVertically(tween(150)) { it / 8 }) {
             QuickPanel(lastQuick, player, s.title) { quick = null; touched++ }
         }
-        if (castList && caster != null) CastList(caster.targets, { castList = false }) { t -> castList = false; player.cast(caster, t, castAbout()) }
+        val wvcAction: (() -> Unit)? = if (webVideo) { {
+            castList = false
+            val pair = lastOpen ?: (streams?.links?.getOrNull(if (choosing) pick else attempt.stream)?.let { l -> l to forStream(streams?.subtitles.orEmpty(), l) })
+            if (pair != null) {
+                if (player.casting) player.stopCasting(goOn = false) else player.pause()
+                val ok = store.platform.castWithWebVideoCaster(pair.first, pair.second, s.title.name, s.art ?: details?.background ?: s.title.poster, player.positionMs)
+                store.notice = if (ok) tr("Opened in Web Video Caster") else tr("Web Video Caster isn't there")
+            }
+        } } else null
+        if (castList && caster != null) CastList(caster.targets, onClose = { castList = false }, onPick = { t -> castList = false; player.cast(caster, t, castAbout()) }, wvc = wvcAction)
         Slides(panel) { tab, slide ->
             if (tab == Panel.Effects) VideoEffectsPanel(player, s.title.type, zoom) { panel = null }
             else PlayerPanel(
@@ -2757,8 +2851,8 @@ private fun CastOutcomes(player: CastAware) {
     // Out of sight (the phone locked, another app), it comes back paused: what isn't seen doesn't play here, nor float over the others.
     val life = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     fun seen() = life.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
-    LaunchedEffect(player) { snapshotFlow { player.remote?.lost == true }.collect { if (it) { val asked = player.remote?.leaving == true; player.stopCasting(goOn = asked && seen())
-        if (!asked) store.notice = tr("The TV is gone. Playing here again") } } }
+    LaunchedEffect(player) { snapshotFlow { player.remote?.lost == true }.collect { if (it) { val asked = player.remote?.leaving == true; val direct = player.directCast; player.stopCasting(goOn = seen() && (asked || direct))
+        if (!asked) store.notice = if (direct) tr("The TV didn't connect. Playing here again") else tr("The TV is gone. Playing here again") } } }
     LaunchedEffect(player) { snapshotFlow { player.remote?.dismissed == true }.collect { if (it) player.stopCasting(goOn = seen()) } }
     LaunchedEffect(player) { snapshotFlow { player.remote?.takeIf { it.failure != null }?.target?.kind }.collect { k -> if (k != null) { player.stopCasting(goOn = seen())
         store.notice = if (k == CastKind.AirPlay) tr("AirPlay can't play this video. Playing here again") else tr("The TV can't play this video. Playing here again") } } }
@@ -2767,19 +2861,31 @@ private fun CastOutcomes(player: CastAware) {
 /** While the video plays on a TV: its picture behind, dark, and where it plays. */
 @Composable
 private fun BoxScope.CastShown(r: CastPlayer, art: String?) {
-    val type = LocalType.current
+    // The board (CastControls) is drawn over this: the picture behind, dark, and nothing that would cover the controls.
     Box(Modifier.matchParentSize().background(Color.Black)) {
         if (art != null) coil3.compose.AsyncImage(art, null, Modifier.matchParentSize().graphicsLayer { alpha = .35f }, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(PlayerIcons.tv, 56.dp, Color.White)
-            Txt(if (r.name.isNotBlank()) tr("Playing on {1}", r.name) else tr("Playing on your TV"), type.title.copy(color = Color.White), Modifier.padding(top = 14.dp))
+    }
+}
+
+/** While the TV is looked for, before anything plays here or turns. */
+@Composable
+private fun BoxScope.CastLooking(onHere: () -> Unit) {
+    val type = LocalType.current
+    Box(Modifier.matchParentSize().background(Color.Black), Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+            Busy()
+            Txt(tr("Looking for your TV on this Wi-Fi"), type.body.copy(color = Color.White), Modifier.padding(top = 14.dp))
+            Spacer(Modifier.height(18.dp))
+            Row(Modifier.pressable(26.dp, onClick = onHere).height(52.dp).background(Color(0xCC1A1D24), RoundedCornerShape(26.dp)).padding(horizontal = 22.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Icon(PlayerIcons.play, 20.dp, Color.White); Txt(tr("Play on this phone instead"), type.label.copy(color = Color.White))
+            }
         }
     }
 }
 
 /** The TVs on this Wi-Fi, to choose the one it plays on; the Cast button is always there, so this also says when none is found. */
 @Composable
-private fun BoxScope.CastList(targets: List<CastTarget>, onClose: () -> Unit, onPick: (CastTarget) -> Unit) {
+private fun BoxScope.CastList(targets: List<CastTarget>, onClose: () -> Unit, onPick: (CastTarget) -> Unit, wvc: (() -> Unit)? = null) {
     val type = LocalType.current
     Box(Modifier.matchParentSize().background(Color(0x99000000)).pointerInput(Unit) { detectTapGestures { onClose() } }, Alignment.Center) {
         Column(Modifier.widthIn(max = 380.dp).fillMaxWidth().padding(24.dp).background(Ink.base, RoundedCornerShape(24.dp)).pointerInput(Unit) { detectTapGestures { } }.padding(vertical = 18.dp)) {
@@ -2793,6 +2899,10 @@ private fun BoxScope.CastList(targets: List<CastTarget>, onClose: () -> Unit, on
             }
             for (t in targets) Row(Modifier.fillMaxWidth().pressable(14.dp) { onPick(t) }.padding(horizontal = 22.dp, vertical = 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                 Icon(PlayerIcons.tv, 22.dp, Ink.ivory); Txt(t.name, type.row)
+            }
+            if (wvc != null) Row(Modifier.fillMaxWidth().pressable(14.dp) { wvc() }.padding(horizontal = 22.dp, vertical = 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Icon(PlayerIcons.tv, 22.dp, Ink.ivory)
+                Column { Txt(tr("Cast with Web Video Caster"), type.row); Txt(tr("Opens this stream in Web Video Caster to send to your TV"), type.small.copy(color = Ink.mute), maxLines = 3) }
             }
             Txt(tr("The video goes from this device to the TV: keep it on this Wi-Fi meanwhile."), type.small.copy(color = Ink.mute), Modifier.padding(horizontal = 22.dp, vertical = 10.dp), maxLines = 3)
         }
@@ -3182,7 +3292,10 @@ private class PlayerVars(s: Screen.Play, private val store: Store, feed: Feed?, 
     /** Up next went, and the focus with it, on a television: counted. */
     var unheld by mutableIntStateOf(0)
     var fresh by mutableStateOf(true)
-    var way by mutableStateOf(openingWay(store, s.title, feed != null) ?: if (s.title.key in nav.tall) Way.Tall else Way.Wide)
+    // Opening with cast-first asks for portrait at once: the phone mustn't turn wide for the instant before the TV is picked.
+    private val opensCastFirst = store.prefs.castFirst && s.feed == null && store.platform.caster?.let { !it.picksItself } == true &&
+        store.prefs.playerFor(s.title.source == LIVE || s.title.type == "Live") == null && !store.playsShort(s.title)
+    var way by mutableStateOf(openingWay(store, s.title, feed != null) ?: if (s.title.key in nav.tall || opensCastFirst) Way.Tall else Way.Wide)
     var held by mutableStateOf(openingWay(store, s.title, feed != null, chosen = true) != null)
     var locked by mutableStateOf(false)
     var stirred by mutableIntStateOf(0)

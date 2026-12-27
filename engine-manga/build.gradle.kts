@@ -6,7 +6,10 @@
 // made again for Android 8 into a DEX of their own (mangaRuntime), which the app carries and loads beside itself on
 // Android 8 and later (MangaRuntime). What both share (Kotlin, coroutines, OkHttp, jsoup) is the app's, but for Kotlin's
 // conversions to Java's time (kotlinTime).
+import java.io.File
 import java.util.zip.ZipFile
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 /** IReader's extensions' API, the version they are built against now (IReaderorg/IReader-extensions, gradle/libs.versions.toml). */
 val IREADER = "1.5.3"
@@ -136,3 +139,27 @@ val mangaRuntime by tasks.registering(JavaExec::class) {
 }
 // Whatever reads the assets: their merge, packaging and lint.
 tasks.matching { it.name != "mangaRuntime" && (it.name.endsWith("Assets") || it.name.contains("lint", ignoreCase = true)) && !it.name.startsWith("bundleLib") }.configureEach { dependsOn(mangaRuntime) }
+
+// Build workaround (debug APK): D8's global-synthetics transform for the debug variant synthesizes
+// kotlinx.serialization.internal.GeneratedSerializer$-CC as a classpath class and rejects it when the
+// stand-in above is already a program class in this module's jar. Leaving it out of the debug jar lets
+// D8 generate that class itself; the release jar (used by mangaRuntime) is unchanged.
+tasks.matching { it.name == "bundleLibRuntimeToJarDebug" }.configureEach {
+    doLast {
+        val jarFile = layout.buildDirectory.file("intermediates/runtime_library_classes_jar/debug/bundleLibRuntimeToJarDebug/classes.jar").get().asFile
+        if (jarFile.isFile) {
+            val tmp = File(jarFile.parentFile, "classes.tmp.jar")
+            ZipFile(jarFile).use { zin ->
+                ZipOutputStream(tmp.outputStream()).use { zout ->
+                    for (e in zin.entries()) {
+                        if (e.name == "kotlinx/serialization/internal/GeneratedSerializer\$-CC.class") continue
+                        zout.putNextEntry(ZipEntry(e.name))
+                        if (!e.isDirectory) zin.getInputStream(e).copyTo(zout)
+                        zout.closeEntry()
+                    }
+                }
+            }
+            tmp.copyTo(jarFile, overwrite = true); tmp.delete()
+        }
+    }
+}

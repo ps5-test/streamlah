@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -136,7 +137,17 @@ class ChromecastPlayer(override val target: CastTarget, private val host: String
     override var ended by mutableStateOf(false); private set
     private var loading by mutableStateOf(false)
     private var activeTrack by mutableStateOf<Int?>(null)
+    private var tvLevel by mutableFloatStateOf(0.5f)
+    private var tvMuted by mutableStateOf(false)
+    private var beats = false
+    private var misses = 0
+    private var recovering = false
+    private var lastStream: Stream? = null
+    private var lastSubtitles: List<Subtitle> = emptyList()
+    private var lastStart = 0L
     override var about: CastAbout? = null
+    override val volume get() = tvLevel
+    override val muted get() = tvMuted
 
     override val positionMs: Long get() = if (state == "PLAYING") (atMs + ((System.currentTimeMillis() - atTime) * rate).toLong()).coerceAtMost(durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE) else atMs
     override val bufferedMs get() = positionMs
@@ -177,8 +188,11 @@ class ChromecastPlayer(override val target: CastTarget, private val host: String
             socket = s; out = DataOutputStream(s.outputStream)
             Thread({ listen(DataInputStream(s.inputStream)) }, "chromecast-in").apply { isDaemon = true; start() }
             send(CastV2.receiver, CastV2.connection, buildJsonObject { put("type", "CONNECT") })
-            work.scheduleWithFixedDelay({ runCatching { send(CastV2.receiver, CastV2.heartbeat, buildJsonObject { put("type", "PING") }) } }, 5, 5, TimeUnit.SECONDS)
-            work.scheduleWithFixedDelay({ runCatching { if (mediaSession != null && state != "IDLE") ask("GET_STATUS") } }, 3, 3, TimeUnit.SECONDS)
+            if (!beats) {
+                beats = true
+                work.scheduleWithFixedDelay({ runCatching { send(CastV2.receiver, CastV2.heartbeat, buildJsonObject { put("type", "PING") }) } }, 5, 5, TimeUnit.SECONDS)
+                work.scheduleWithFixedDelay({ runCatching { if (!recovering && mediaSession != null && state != "IDLE") ask("GET_STATUS") } }, 3, 3, TimeUnit.SECONDS)
+            }
         }
         val got = java.util.concurrent.CompletableFuture<String>()
         waitingApp = { got.complete(it) }
@@ -199,7 +213,40 @@ class ChromecastPlayer(override val target: CastTarget, private val host: String
                 heard(m, o)
             }
         } catch (_: Throwable) {}
-        if (!closed) lost = true
+        if (!closed) recover()
+    }
+
+    /** The TV's connection dropped (Wi-Fi asleep, the TV's own restart): reconnect and carry the same video on from where it was, before giving up. */
+    private fun recover() {
+        if (closed || recovering) return
+        val st = lastStream ?: run { lost = true; return }
+        recovering = true
+        val at = positionMs
+        work.execute {
+            for (attempt in 1..3) {
+                if (closed) { recovering = false; return@execute }
+                try { Thread.sleep(if (attempt == 1) 800L else 2000L) } catch (_: InterruptedException) { break }
+                runCatching { socket?.close() }; socket = null; out = null; transport = null; waitingApp = null; session = null; misses = 0
+                val t = runCatching { ready() }.getOrNull()
+                if (t != null && !closed) {
+                    val started = if (at > 0) at else lastStart
+                    atMs = started; atTime = System.currentTimeMillis(); state = "BUFFERING"; loading = true
+                    val subList = lastSubtitles
+                    val arrived = runCatching { relay.video(st.url, st.headers) }.getOrNull()
+                    if (arrived == null) continue
+                    val subs = subList.mapNotNull { s -> relay.subtitle(s.url, s.headers)?.let { s to it } }
+                    subtitleIds = subs.map { it.second to it.first }
+                    val want = about?.language?.takeIf { it.isNotBlank() }
+                    val pick = subs.indexOfFirst { s -> want != null && (s.first.lang.equals(want, true) || (languageNamed(s.first.lang).let { it != null && it == languageNamed(want) })) }.takeIf { it >= 0 }?.plus(1)
+                    activeTrack = pick
+                    runCatching { send(t, CastV2.media, CastV2.load(next++, arrived, CastV2.contentType(st, arrived), about, started, subs, pick)) }
+                    recovering = false
+                    return@execute
+                }
+            }
+            recovering = false
+            if (!closed) lost = true
+        }
     }
 
     private fun JsonElement?.str() = runCatching { this?.jsonPrimitive?.contentOrNull }.getOrNull()
@@ -207,12 +254,19 @@ class ChromecastPlayer(override val target: CastTarget, private val host: String
     private fun heard(m: CastV2.Message, o: JsonObject) {
         when (o["type"].str()) {
             "PING" -> send(m.source, CastV2.heartbeat, buildJsonObject { put("type", "PONG") })
-            "CLOSE" -> if (m.source == CastV2.receiver || m.source == transport) { if (!closed) lost = true }
+            "CLOSE" -> if (m.source == CastV2.receiver || m.source == transport) { if (!closed) recover() }
             "RECEIVER_STATUS" -> {
+                runCatching { o["status"]!!.jsonObject["volume"]?.jsonObject }.getOrNull()?.let { v ->
+                    v["level"]?.jsonPrimitive?.doubleOrNull?.let { tvLevel = it.toFloat().coerceIn(0f, 1f) }
+                    (v["muted"] as? kotlinx.serialization.json.JsonPrimitive)?.booleanOrNull?.let { tvMuted = it }
+                }
                 val apps = runCatching { o["status"]!!.jsonObject["applications"]?.jsonArray }.getOrNull()
                 val ours = apps?.firstOrNull { it.jsonObject["appId"].str() == CastV2.app }?.jsonObject
-                if (ours != null) { session = ours["sessionId"].str(); ours["transportId"].str()?.let { t -> waitingApp?.invoke(t); waitingApp = null } }
-                else if (transport != null && apps != null) lost = true  // Another app took the TV.
+                if (ours != null) { misses = 0; session = ours["sessionId"].str(); ours["transportId"].str()?.let { t -> waitingApp?.invoke(t); waitingApp = null } }
+                else if (transport != null && apps != null && !recovering) {
+                    // Another app took the TV: a breath first, as the receiver's own status can lag behind a relaunch.
+                    if (++misses >= 3) { misses = 0; recover() }
+                }
             }
             "MEDIA_STATUS" -> runCatching { o["status"]?.jsonArray?.firstOrNull()?.jsonObject }.getOrNull()?.let { status(it) }
             "LOAD_FAILED", "LOAD_CANCELLED", "INVALID_REQUEST" -> { loading = false; if (o["type"].str() == "LOAD_FAILED") failure = Failure.Other }
@@ -236,6 +290,7 @@ class ChromecastPlayer(override val target: CastTarget, private val host: String
 
     override fun open(stream: Stream, subtitles: List<Subtitle>, startMs: Long, software: Boolean, maxHeight: Int, others: List<Stream>) {
         failure = null; ended = false; showing = false; loading = true; mediaSession = null; atMs = startMs; atTime = System.currentTimeMillis(); state = "IDLE"
+        lastStream = stream; lastSubtitles = subtitles; lastStart = startMs; misses = 0
         work.execute {
             try {
                 val t = ready() ?: run { lost = true; return@execute }
@@ -243,7 +298,10 @@ class ChromecastPlayer(override val target: CastTarget, private val host: String
                 val address = relay.video(stream.url, stream.headers) ?: run { lost = true; return@execute }
                 val subs = subtitles.mapNotNull { s -> relay.subtitle(s.url, s.headers)?.let { s to it } }
                 subtitleIds = subs.map { it.second to it.first }
-                val pick = subs.indexOfFirst { it.first.lang.equals(about?.language, true) }.takeIf { it >= 0 }?.plus(1)
+                val want = about?.language?.takeIf { it.isNotBlank() }
+                val pick = subs.indexOfFirst { s ->
+                    want != null && (s.first.lang.equals(want, true) || (languageNamed(s.first.lang).let { it != null && it == languageNamed(want) }))
+                }.takeIf { it >= 0 }?.plus(1)
                 activeTrack = pick
                 send(t, CastV2.media, CastV2.load(next++, address, CastV2.contentType(stream, address), about, startMs, subs, pick))
             } catch (_: Throwable) { lost = true }
@@ -263,9 +321,13 @@ class ChromecastPlayer(override val target: CastTarget, private val host: String
     override fun play() { atTime = System.currentTimeMillis(); state = "PLAYING"; work.execute { runCatching { ask("PLAY") } } }
     override fun pause() { atMs = positionMs; atTime = System.currentTimeMillis(); state = "PAUSED"; work.execute { runCatching { ask("PAUSE") } } }
     override fun seekTo(ms: Long) { atMs = ms; atTime = System.currentTimeMillis(); ended = false; work.execute { runCatching { ask("SEEK") { put("currentTime", ms / 1000.0); put("resumeState", if (state == "PAUSED") "PLAYBACK_PAUSE" else "PLAYBACK_START") } } } }
-    override fun mute(on: Boolean) { work.execute { runCatching { send(CastV2.receiver, CastV2.receiverNs, buildJsonObject { put("type", "SET_VOLUME"); put("requestId", next++); putJsonObject("volume") { put("muted", on) } }) } } }
+    override fun mute(on: Boolean) = setMuted(on)
+    override fun setMuted(on: Boolean) { tvMuted = on; work.execute { runCatching { send(CastV2.receiver, CastV2.receiverNs, buildJsonObject { put("type", "SET_VOLUME"); put("requestId", next++); putJsonObject("volume") { put("muted", on) } }) } } }
     /** The TV's own loudness, 0 to 1. */
-    fun volume(level: Float) { work.execute { runCatching { send(CastV2.receiver, CastV2.receiverNs, buildJsonObject { put("type", "SET_VOLUME"); put("requestId", next++); putJsonObject("volume") { put("level", level.coerceIn(0f, 1f).toDouble()) } }) } } }
+    override fun setVolume(level: Float) {
+        val v = level.coerceIn(0f, 1f); tvLevel = v; if (tvMuted && v > 0f) tvMuted = false
+        work.execute { runCatching { send(CastV2.receiver, CastV2.receiverNs, buildJsonObject { put("type", "SET_VOLUME"); put("requestId", next++); putJsonObject("volume") { put("level", v.toDouble()); if (v > 0f) put("muted", false) } }) } }
+    }
     override fun release() {
         if (closed) return
         closed = true

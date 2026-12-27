@@ -694,6 +694,36 @@ class AndroidPlatform(private val context: Context, scope: CoroutineScope) : Pla
     }.onFailure { android.util.Log.w("StreamLah", "Another player wasn't opened ($player)", it) }.isSuccess
     /** A download another player on this device can't be lent ([playElsewhere]): given at an address on this device alone. */
     private val handOn by lazy { CastRelay(local = true) { saver.clientFor(it) } }
+    private val wvc get() = "com.instantbits.cast.webvideo"
+    override fun hasWebVideoCaster(): Boolean = runCatching {
+        context.packageManager.getPackageInfo(wvc, 0); true
+    }.getOrElse {
+        runCatching { context.packageManager.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(Uri.parse("https://a.b/c.mp4"), "video/*").setPackage(wvc), 0).any { it.activityInfo.packageName == wvc } }.getOrDefault(false)
+    }
+    // Web Video Caster takes a stream by its documented View intent (also used by its browser extension): URL, title, poster, headers, subtitles.
+    override fun castWithWebVideoCaster(stream: Stream, subtitles: List<Subtitle>, title: String, poster: String?, atMs: Long): Boolean = runCatching {
+        val uri = Uri.parse(stream.url)
+        val kind = if (stream.type == "M3U8") "application/x-mpegURL" else "video/*"
+        val view = android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, kind).setPackage(wvc)
+            .putExtra("title", title).putExtra("position", atMs.toInt()).putExtra("from_start", atMs <= 0)
+            .putExtra("skip_page_load", true).putExtra("secure_uri", true)
+        if (!poster.isNullOrBlank()) view.putExtra("poster", poster)
+        if (stream.headers.isNotEmpty()) {
+            view.putExtra("headers", stream.headers.flatMap { listOf(it.key, it.value) }.toTypedArray())
+            view.putExtra("android.media.intent.extra.HTTP_HEADERS", android.os.Bundle().apply { stream.headers.forEach { (k, v) -> putString(k, v) } })
+        }
+        if (subtitles.isNotEmpty()) {
+            val uris = subtitles.map { Uri.parse(it.url) }
+            view.putExtra("subs", uris.map { it as android.os.Parcelable }.toTypedArray())
+            view.putExtra("subs.name", subtitles.map { it.lang }.toTypedArray())
+            view.putExtra("subs.filename", subtitles.map { it.lang }.toTypedArray())
+            view.putExtra("subtitle", uris[0].toString())
+            view.putExtra("subtitles_location", uris[0].toString())
+        }
+        val a = activity?.get()
+        if (a != null) a.startActivity(view) else context.startActivity(view.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    }.onFailure { android.util.Log.w("StreamLah", "Web Video Caster wasn't opened", it) }.getOrDefault(false)
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
     private var volume = -1f
     override val setsVolume get() = !audio.isVolumeFixed
@@ -719,6 +749,7 @@ class AndroidPlatform(private val context: Context, scope: CoroutineScope) : Pla
         val w = activity?.get()?.window ?: return
         if (on) w.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
+    override fun castKeepAlive(on: Boolean) = CastService.keep(context, on)
     override val volumeKeys get() = !isTv
     override fun nudgeBrightness(by: Float): Float {
         val w = activity?.get()?.window ?: return 1f
