@@ -533,6 +533,7 @@ class AndroidPlatform(private val context: Context, scope: CoroutineScope) : Pla
         null
     } }
     // On-demand link check: opens the stream silently in a throwaway player until it can play, and reports its sound tracks.
+    @OptIn(UnstableApi::class)
     override suspend fun probeLink(stream: Stream): LinkProbe = withContext(Dispatchers.Main) {
         if (!stream.url.startsWith("http", true)) return@withContext LinkProbe(false, error = tr("Not a web link"))
         val red = try { host.videoInterceptor(stream.url) } catch (_: Throwable) { null }
