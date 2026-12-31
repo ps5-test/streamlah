@@ -1536,12 +1536,18 @@ private class ExoVideo(private val context: Context, http: OkHttpClient, private
             // A playlist behind an address that doesn't say so (an add-on's own proxy): opened once more as one, as other players find by looking.
             if (!showing && !asList && e.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED && of.currentMediaItem?.localConfiguration?.mimeType == null) {
                 asList = true
-                of.currentMediaItem?.let { put(it.buildUpon().setMimeType(MimeTypes.APPLICATION_M3U8).build(), of.currentPosition); of.prepare(); return }
+                of.currentMediaItem?.let {
+                    try { put(it.buildUpon().setMimeType(MimeTypes.APPLICATION_M3U8).build(), of.currentPosition); of.prepare(); return }
+                    catch (t: Throwable) { android.util.Log.w("Movies Streaming", "Retry as HLS playlist failed", t) }
+                }
             }
             // Taken for an HLS list (by the look above, or a live channel's address that doesn't say) and not one: opened once more as DASH.
             if (!showing && !asDash && e.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED && of.currentMediaItem?.localConfiguration?.mimeType == MimeTypes.APPLICATION_M3U8) {
                 asDash = true
-                of.currentMediaItem?.let { put(it.buildUpon().setMimeType(MimeTypes.APPLICATION_MPD).build(), of.currentPosition); of.prepare(); return }
+                of.currentMediaItem?.let {
+                    try { put(it.buildUpon().setMimeType(MimeTypes.APPLICATION_MPD).build(), of.currentPosition); of.prepare(); return }
+                    catch (t: Throwable) { android.util.Log.w("Movies Streaming", "Retry as DASH failed", t) }
+                }
             }
             failure = if (decode) Failure.Decode else Failure.Other
         }
@@ -1831,7 +1837,7 @@ private class ExoVideo(private val context: Context, http: OkHttpClient, private
                 if (from > 0) exo.setMediaSource(whole, from) else exo.setMediaSource(whole)
             }
         }
-        put(item, startMs)
+        try { put(item, startMs) } catch (t: Throwable) { android.util.Log.w("Movies Streaming", "Opening failed", t); failure = Failure.Other; return }
         exo.prepare(); exo.playWhenReady = play; going = play
     }
     override fun toggle() { if (exo.playWhenReady) exo.pause() else exo.play() }

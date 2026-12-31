@@ -83,6 +83,7 @@ kotlin {
             implementation("androidx.activity:activity-compose:1.13.0")
             implementation("androidx.media3:media3-exoplayer:1.11.1")
             implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
+            implementation("androidx.media3:media3-exoplayer-dash:1.11.1")
             implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
             implementation("androidx.media3:media3-ui:1.11.1")
             // The player's video effects (VideoEffects.kt), drawn on the graphics chip as frames come.
