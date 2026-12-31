@@ -627,7 +627,9 @@ class AndroidPlatform(private val context: Context, scope: CoroutineScope) : Pla
     }
     // Web Video Caster takes a stream by its documented View intent (also used by its browser extension): URL, title, poster, headers, subtitles.
     override fun castWithWebVideoCaster(stream: Stream, subtitles: List<Subtitle>, title: String, poster: String?, atMs: Long): Boolean = runCatching {
-        val uri = Uri.parse(stream.url)
+        // A downloaded file is served from this phone by the local relay: a file:// address can't be handed to another app (FileUriExposedException).
+        val shared = if (stream.url.startsWith("file://")) handOn.video(stream.url, stream.headers) ?: stream.url else stream.url
+        val uri = Uri.parse(shared)
         val kind = if (stream.type == "M3U8") "application/x-mpegURL" else "video/*"
         val view = android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(uri, kind).setPackage(wvc)
             .putExtra("title", title).putExtra("position", atMs.toInt()).putExtra("from_start", atMs <= 0)

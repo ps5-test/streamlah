@@ -64,7 +64,7 @@ internal class AndroidCaster(context: Context, private val relay: CastRelay) : C
         val l = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(type: String) {}
             override fun onDiscoveryStopped(type: String) {}
-            override fun onStartDiscoveryFailed(type: String, code: Int) { listener = null }
+            override fun onStartDiscoveryFailed(type: String, code: Int) { android.util.Log.w("Movies Streaming", "cast discovery failed code=$code"); listener = null }
             override fun onStopDiscoveryFailed(type: String, code: Int) {}
             override fun onServiceFound(info: NsdServiceInfo) { synchronized(queue) { queue.addLast(info) }; resolveNext() }
             override fun onServiceLost(info: NsdServiceInfo) {
@@ -99,9 +99,10 @@ internal class AndroidCaster(context: Context, private val relay: CastRelay) : C
         val info = synchronized(queue) { if (resolving) return; queue.removeFirstOrNull()?.also { resolving = true } } ?: return
         runCatching {
             nsd.resolveService(info, object : NsdManager.ResolveListener {
-                override fun onResolveFailed(i: NsdServiceInfo, code: Int) { done() }
+                override fun onResolveFailed(i: NsdServiceInfo, code: Int) { android.util.Log.w("Movies Streaming", "cast resolve failed ${i.serviceName} code=$code"); done() }
                 override fun onServiceResolved(i: NsdServiceInfo) {
                     val host = i.host?.hostAddress
+                    android.util.Log.w("Movies Streaming", "cast found ${i.serviceName} at $host:${i.port}")
                     if (host != null) {
                         val name = i.attributes["fn"]?.let { String(it) }?.takeIf { it.isNotBlank() } ?: i.serviceName.substringBeforeLast('-').replace('-', ' ')
                         val id = i.serviceName
@@ -126,6 +127,7 @@ internal class AndroidCaster(context: Context, private val relay: CastRelay) : C
             return DlnaPlayer(target, d, relay)
         }
         val (host, port) = synchronized(where) { where[target.id] } ?: ("" to 8009)
+        android.util.Log.w("Movies Streaming", "cast player ${target.name} -> $host:$port")
         return ChromecastPlayer(target, host, port, relay)
     }
 }

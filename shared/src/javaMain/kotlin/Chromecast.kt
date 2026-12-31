@@ -141,7 +141,7 @@ internal fun mightBeMkv(stream: Stream): Boolean {
     return ext == null || ext !in NOT_MKV
 }
 
-private fun log(msg: String) { java.util.logging.Logger.getLogger("MoviesStreamingCast").info(msg) }
+private fun log(msg: String) { println("MoviesStreamingCast: $msg") }
 
 /** A video on a Chromecast or Google TV at [host]:[port], driven from here. */
 class ChromecastPlayer(override val target: CastTarget, private val host: String, private val port: Int, private val relay: CastRelay) : CastPlayer {
@@ -231,6 +231,7 @@ class ChromecastPlayer(override val target: CastTarget, private val host: String
         if (closed) return null
         transport?.let { return it }
         if (socket == null) {
+            log("connecting to $host:$port")
             val trust = object : X509TrustManager {
                 // A Chromecast's certificate is its own, signed by no one a device knows; it is on this network, asked by its address.
                 override fun checkClientTrusted(c: Array<out X509Certificate>?, a: String?) {}
@@ -271,7 +272,7 @@ class ChromecastPlayer(override val target: CastTarget, private val host: String
                 val o = runCatching { json.parseToJsonElement(m.payload).jsonObject }.getOrNull() ?: continue
                 heard(m, o)
             }
-        } catch (_: Throwable) {}
+        } catch (t: Throwable) { log("listen error: $t") }
         if (!closed) { log("connection closed; stopping without reopening"); lost = true }
     }
 
@@ -408,7 +409,7 @@ class ChromecastPlayer(override val target: CastTarget, private val host: String
                 if (closed) return@execute
                 log("LOAD $address remux=$remux audio=${chosenAudio} subs=${subs.size}")
                 send(t, CastV2.media, CastV2.load(next++, address, if (remux) "video/mp4" else CastV2.contentType(stream, address), about, if (remux) 0L else startMs, subs, pick))
-            } catch (t: Throwable) { log("open failed: ${t.message}"); if (!closed) lost = true }
+            } catch (t: Throwable) { log("open failed: $t"); if (!closed) lost = true }
         }
     }
 
