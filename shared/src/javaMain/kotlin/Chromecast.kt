@@ -185,6 +185,13 @@ class ChromecastPlayer(override val target: CastTarget, private val host: String
     private var mkvAudio by mutableStateOf<List<MkvAudioOption>>(emptyList())
     private var chosenAudio by mutableIntStateOf(0)
     private var audioProbedFor: String? = null
+    /** Soundtrack picked on the phone's test player before casting: language, label and index. */
+    private var wantedAudioLang: String? = null
+    private var wantedAudioLabel: String? = null
+    private var wantedAudioIndex = -1
+    override fun preferAudio(lang: String?, label: String?, index: Int) {
+        wantedAudioLang = lang; wantedAudioLabel = label; wantedAudioIndex = index
+    }
     /** True while playing a Matroska file rewrapped as fragmented MP4 by the relay; the receiver's clock starts at [offsetMs]. */
     @Volatile private var remuxed = false
     @Volatile private var offsetMs = 0L
@@ -371,7 +378,20 @@ class ChromecastPlayer(override val target: CastTarget, private val host: String
                     val options = runCatching { relay.audioTracks(stream.url, stream.headers) }.getOrDefault(emptyList())
                     mkvAudio = options
                     audioProbedFor = stream.url
-                    val default = options.firstOrNull { it.number == nextAudio } ?: options.firstOrNull { it.isDefault && it.compatible } ?: options.firstOrNull { it.compatible }
+                    val wantLang = wantedAudioLang?.let { languageNamed(it) ?: it }?.lowercase()?.takeIf { it.isNotBlank() }
+                    val wantLabel = wantedAudioLabel?.lowercase()?.takeIf { it.isNotBlank() }
+                    fun picked(a: MkvAudioOption): Boolean {
+                        if (!a.compatible) return false
+                        val al = a.language?.let { languageNamed(it) ?: it }?.lowercase()
+                        if (wantLang != null && al != null && al == wantLang) return true
+                        return wantLabel != null && a.label.lowercase().contains(wantLabel)
+                    }
+                    // A chosen track is found by its number, then by its language, then by its name where the TV's file lists them differently.
+                    val default = options.firstOrNull { it.number == nextAudio && nextAudio > 0 }?.takeIf { it.compatible }
+                        ?: options.firstOrNull(::picked)
+                        ?: options.firstOrNull { it.number == wantedAudioIndex + 1 && it.compatible }
+                        ?: options.firstOrNull { wantedAudioIndex >= 0 && it.number == wantedAudioIndex && it.compatible }
+                        ?: options.firstOrNull { it.isDefault && it.compatible } ?: options.firstOrNull { it.compatible }
                     chosenAudio = default?.number ?: 0
                 }
                 val address = relay.video(stream.url, stream.headers, startMs = off, remuxMkv = remux, audioTrack = chosenAudio.takeIf { it > 0 }) ?: run { lost = true; return@execute }
@@ -398,7 +418,11 @@ class ChromecastPlayer(override val target: CastTarget, private val host: String
     }
     override fun selectAudio(id: String) {
         val n = id.toIntOrNull() ?: return
-        if (mkvAudio.none { it.number == n } || n == chosenAudio) return
+        val i = mkvAudio.indexOfFirst { it.number == n }
+        if (i < 0) return
+        val a = mkvAudio[i]
+        preferAudio(a.language, a.label, i)
+        if (n == chosenAudio) return
         chosenAudio = n
         if (!remuxed) return
         // A rewrapped file has one soundtrack: reload the same stream from here with the one chosen.

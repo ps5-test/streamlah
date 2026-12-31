@@ -30,6 +30,7 @@ fun SmallVideoTest(
     width: Dp? = 148.dp,
     onFindOnline: (() -> Unit)? = null,
     onLoadSubtitle: (() -> Unit)? = null,
+    onAudioPicked: ((Track, Int) -> Unit)? = null,
 ) {
     val store = LocalStore.current
     val type = LocalType.current
@@ -41,6 +42,8 @@ fun SmallVideoTest(
     // The subtitle files this preview was opened with; a newly added one reopens it where it is and is put on.
     var openedSubs by remember(stream.url) { mutableStateOf(allSubs) }
     var wantSubLang by remember(stream.url) { mutableStateOf<String?>(null) }
+    // The soundtrack chosen here, kept through a reopen (after adding a subtitle) and told for the TV cast.
+    var wantAudio by remember(stream.url) { mutableStateOf<Track?>(null) }
     DisposableEffect(player) { onDispose { runCatching { player.release() } } }
     LaunchedEffect(player, stream.url, stream.headers, stream.type) {
         openedSubs = allSubs
@@ -59,6 +62,13 @@ fun SmallVideoTest(
         runCatching {
             player.mute(!sound)
             player.open(stream, allSubs, at, store.prefs.software, 0)
+        }
+    }
+    LaunchedEffect(wantAudio, player.audioTracks) {
+        val a = wantAudio ?: return@LaunchedEffect
+        if (player.audioTracks.none { it.on }) {
+            val t = player.audioTracks.firstOrNull { it.label == a.label } ?: player.audioTracks.firstOrNull { it.lang != null && it.lang == a.lang }
+            if (t != null) player.selectAudio(t.id)
         }
     }
     LaunchedEffect(wantSubLang, player.subtitleTracks) {
@@ -99,7 +109,7 @@ fun SmallVideoTest(
             VideoKey(if (player.playing) Icons.pause else Icons.play, if (player.playing) tr("Pause") else tr("Play")) { runCatching { player.toggle() } }
             VideoKey(if (sound) PlayerIcons.sound else PlayerIcons.mute, if (sound) tr("Mute") else tr("Unmute")) { sound = !sound }
             VideoKey(PlayerIcons.captions, tr("Subtitles"), on = open == "subs") { open = if (open == "subs") null else "subs" }
-            VideoKey(PlayerIcons.audio, tr("Audio"), on = open == "audio") { open = if (open == "audio") null else "audio" }
+            VideoKey(PlayerIcons.audio, tr("Audio track"), on = open == "audio") { open = if (open == "audio") null else "audio" }
             Txt(clock(player.positionMs), type.small.copy(fontSize = 10.sp, color = Ink.mute), Modifier.weight(1f), maxLines = 1)
         }
         val panel = open
@@ -123,7 +133,10 @@ fun SmallVideoTest(
             } else {
                 val tracks = player.audioTracks
                 if (tracks.isEmpty()) Txt(tr("This stream has no separate sound tracks."), type.small.copy(color = Ink.mute))
-                else for (t in tracks) TrackRow(t.label, on = t.on) { player.selectAudio(t.id) }
+                else {
+                    Txt(tr("Audio tracks"), type.small.copy(color = Ink.mute))
+                    for ((i, t) in tracks.withIndex()) TrackRow(t.label, on = t.on) { player.selectAudio(t.id); wantAudio = t; onAudioPicked?.invoke(t, i) }
+                }
             }
         }
     }

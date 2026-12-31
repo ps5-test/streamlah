@@ -147,7 +147,7 @@ internal fun CastPanelOverlay(
                     }
                     Panel.Audio -> {
                         val tracks = cp.audioTracks
-                        Txt(tr("Sound on the TV"), type.row)
+                        Txt(tr("Audio tracks on the TV"), type.row)
                         if (tracks.isEmpty()) Txt(
                             if (cp.target.kind == CastKind.Dlna) tr("This TV chooses the sound track itself.")
                             else tr("This stream has no separate sound tracks for the TV."),

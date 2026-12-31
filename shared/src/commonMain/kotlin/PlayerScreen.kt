@@ -170,6 +170,8 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Kept for the small-video call sit
     var castAttempt by remember { mutableIntStateOf(0) }
     // Subtitles added while this cast page is open (found online or loaded as a file), kept for the TV and every later link.
     var extraSubs by remember(s.title.key, episode.data) { mutableStateOf<List<Subtitle>>(emptyList()) }
+    // Soundtrack picked in the test player before casting: the TV is told to use it too.
+    var audioPick by remember(s.title.key, episode.data) { mutableStateOf<Pair<Track, Int>?>(null) }
     var findingTestSub by remember { mutableStateOf(false) }
     fun addSubtitle(sub: Subtitle) {
         if (extraSubs.none { it.url == sub.url }) extraSubs = extraSubs + sub
@@ -217,6 +219,7 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Kept for the small-video call sit
         runCatching { castPlayer?.release() }; castPlayer = null
         val p = try { c.player(t).also { c.remember(t) } } catch (e: Throwable) { castError = tr("Could not connect to the TV"); return@LaunchedEffect }
         castPlayer = p
+        audioPick?.let { (t, i) -> p.preferAudio(t.lang, t.label, i) }
         p.about = CastAbout(s.title.name, if (episode.number != null) episode.full() else null, s.art ?: s.title.poster, prefs.subtitleLang.takeIf { prefs.showSubtitles }, others = got.links)
         store.platform.castKeepAlive(true)
         val allSubs = (got.subtitles + extraSubs).distinctBy { it.url }
@@ -310,7 +313,7 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Kept for the small-video call sit
                 val st = streams
                 if (castPlayer == null && cur != null && st != null && !cur.torrent && !cur.url.startsWith("magnet:", true)) {
                     val testSubs = remember(st.subtitles, extraSubs) { (st.subtitles + extraSubs).filter { it.url.isNotBlank() }.distinctBy { it.url } }
-                    SmallVideoTest(cur, testSubs, width = null, onFindOnline = { findingTestSub = true }, onLoadSubtitle = { loadSubtitleFile() })
+                    SmallVideoTest(cur, testSubs, width = null, onFindOnline = { findingTestSub = true }, onLoadSubtitle = { loadSubtitleFile() }, onAudioPicked = { t, i -> audioPick = t to i })
                     Spacer(Modifier.height(4.dp))
                 }
                 // The link that will be cast (default: first playable) and every other link to choose instead.

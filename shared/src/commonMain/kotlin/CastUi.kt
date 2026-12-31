@@ -103,7 +103,7 @@ internal fun BoxScope.CastControls(
             // What is shown on the TV: subtitles, sound, episodes, sources. Large tiles, easy to hit without looking closely.
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Tile(PlayerIcons.captions, tr("Subtitles"), Modifier.weight(1f)) { onPanel(Panel.Subtitles) }
-                Tile(PlayerIcons.audio, tr("Audio"), Modifier.weight(1f)) { onPanel(Panel.Audio) }
+                Tile(PlayerIcons.audio, tr("Audio track"), Modifier.weight(1f)) { onPanel(Panel.Audio) }
                 if (episodes) Tile(PlayerIcons.episodes, tr("Episodes"), Modifier.weight(1f)) { onPanel(Panel.Episodes) }
                 Tile(PlayerIcons.streams, tr("Sources"), Modifier.weight(1f)) { onPanel(Panel.Sources) }
             }

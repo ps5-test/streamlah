@@ -66,6 +66,8 @@ interface CastPlayer : Player {
     val muted: Boolean get() = false
     fun setVolume(level: Float) {}
     fun setMuted(on: Boolean) {}
+    /** A soundtrack picked on the phone before casting ([lang], [label], [index]), to put on the TV once its tracks are known. */
+    fun preferAudio(lang: String?, label: String?, index: Int) {}
 }
 
 /**
