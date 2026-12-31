@@ -94,17 +94,20 @@ private suspend fun Store.onceScore(key: String, ask: suspend () -> Score?): Sco
     }
 }
 
-private val posterRated = mutableStateMapOf<String, List<Score>>()
-private val posterRatedAt = HashMap<String, Long>()
+// Per-title state, not one snapshot map: writing a map entry notifies every poster on screen, so each rating that arrived
+// recomposed the whole grid mid-scroll. A slot per key only notifies the poster whose key changed.
+private class RatedPoster(val scores: List<Score>, val at: Long)
+private val posterRated = HashMap<String, androidx.compose.runtime.MutableState<RatedPoster?>>()
 private val posterLoading = HashSet<String>()
 private val posterGate = Semaphore(6)
 private const val POSTER_RATED_RETRY = 120_000L
+private fun posterSlot(key: String) = posterRated.getOrPut(key) { androidx.compose.runtime.mutableStateOf(null) }
 
 /** What a poster knows of a title's scores (IMDb, Rotten Tomatoes), or null while they are looked for (or after a look found none, to try again). Read as state. */
 fun Store.posterRatings(t: Title): List<Score>? {
-    val got = posterRated[t.key] ?: return null
-    if (got.isEmpty() && platform.now() - (posterRatedAt[t.key] ?: 0L) > POSTER_RATED_RETRY) return null
-    return got
+    val c = posterSlot(t.key).value ?: return null
+    if (c.scores.isEmpty() && platform.now() - c.at > POSTER_RATED_RETRY) return null
+    return c.scores
 }
 
 /**
@@ -113,14 +116,13 @@ fun Store.posterRatings(t: Title): List<Score>? {
  */
 fun Store.loadPosterRatings(t: Title) {
     if (t.key in posterLoading) return
-    val had = posterRated[t.key]
-    if (had != null && (had.isNotEmpty() || platform.now() - (posterRatedAt[t.key] ?: 0L) < POSTER_RATED_RETRY)) return
+    val had = posterRated[t.key]?.value
+    if (had != null && (had.scores.isNotEmpty() || platform.now() - had.at < POSTER_RATED_RETRY)) return
     posterLoading += t.key
     scope.launch {
         val got = try { posterGate.withPermit { posterScoresOf(t) } } catch (e: CancellationException) { posterLoading -= t.key; throw e } catch (_: Throwable) { null }
         posterLoading -= t.key
-        posterRated[t.key] = got.orEmpty()
-        posterRatedAt[t.key] = platform.now()
+        posterSlot(t.key).value = RatedPoster(got.orEmpty(), platform.now())
     }
 }
 

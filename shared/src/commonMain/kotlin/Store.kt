@@ -1100,14 +1100,16 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     data class PosterSourceInfo(val height: Int, val releases: List<String>)
 
     private data class CachedPosterSource(val info: PosterSourceInfo, val at: Long)
-    private val posterSourceCache = mutableStateMapOf<String, CachedPosterSource>()
+    // A state per key, not a snapshot map: one poster's answer must not recompose every poster on screen.
+    private val posterSourceCache = HashMap<String, androidx.compose.runtime.MutableState<CachedPosterSource?>>()
+    private fun posterSourceSlot(key: String) = posterSourceCache.getOrPut(key) { androidx.compose.runtime.mutableStateOf(null) }
     private val posterSourceLoading = HashSet<String>()
     private val posterSourceGate = Semaphore(6)
     private val posterNuvioGate = Semaphore(2)
     private val posterSourceRetry = 120_000L
     /** The stream sources' qualities and release kinds for a poster, or null while they are looked for (or after a look found nothing, to try again). Read as state. */
     fun posterSource(t: Title): PosterSourceInfo? {
-        val c = posterSourceCache[t.key] ?: return null
+        val c = posterSourceSlot(t.key).value ?: return null
         val empty = c.info.height <= 0 && c.info.releases.isEmpty()
         return if (empty && platform.now() - c.at > posterSourceRetry) null else c.info
     }
@@ -1120,7 +1122,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
      */
     fun loadPosterSource(t: Title) {
         if (t.key in posterSourceLoading) return
-        val c = posterSourceCache[t.key]
+        val c = posterSourceCache[t.key]?.value
         if (c != null) {
             val empty = c.info.height <= 0 && c.info.releases.isEmpty()
             if (!empty || platform.now() - c.at < posterSourceRetry) return
@@ -1129,7 +1131,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         scope.launch {
             val got = try { posterSourceGate.withPermit { posterSourceInfo(t) } } catch (e: CancellationException) { posterSourceLoading -= t.key; throw e } catch (_: Throwable) { null }
             posterSourceLoading -= t.key
-            posterSourceCache[t.key] = CachedPosterSource(got ?: PosterSourceInfo(0, emptyList()), platform.now())
+            posterSourceSlot(t.key).value = CachedPosterSource(got ?: PosterSourceInfo(0, emptyList()), platform.now())
         }
     }
 
@@ -4808,16 +4810,18 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     /** [t] with its source's own poster ([own]) or the sharper one, on every device. */
     fun keepOwnCover(t: Title, own: Boolean) = change { s -> s.copy(ownCovers = if (own) s.ownCovers + t.key else s.ownCovers - t.key) }
     /** Posters found in place of a source's own that won't load (its site lost the file), by title key: "" where none. This run only. */
-    private val standIns = androidx.compose.runtime.mutableStateMapOf<String, String>()
+    // A state per key, not a snapshot map: a poster whose stand-in was found must not recompose every poster on screen.
+    private val standIns = HashMap<String, androidx.compose.runtime.MutableState<String>>()
+    private fun standInSlot(key: String) = standIns.getOrPut(key) { androidx.compose.runtime.mutableStateOf("") }
     /** [t]'s poster found in place of its source's lost one, where one was found this run: shown first, at once, as the list scrolls. */
-    fun standInOf(t: Title): String? = standIns[t.key]?.ifEmpty { null }
+    fun standInOf(t: Title): String? = standInSlot(t.key).value.ifEmpty { null }
     /**
      * Those found, kept on this device across starts (standins.json): a lost poster isn't looked up again each time the app
      * starts. Not synced: what another device finds for itself. Those none was found for are asked again next start.
      */
     private suspend fun readStandIns() {
         val kept = withContext(Dispatchers.Default) { platform.read("standins.json")?.let { runCatching { json.decodeFromString<Map<String, String>>(it) }.getOrNull() } }.orEmpty()
-        kept.forEach { (k, v) -> if (k !in standIns) standIns[k] = v }
+        kept.forEach { (k, v) -> if (k !in standIns) standInSlot(k).value = v }
     }
     /**
      * The sign-ins of people's own servers ([SignIns]), kept on this device alone (as the extension's settings keep them),
@@ -4829,7 +4833,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         withContext(Dispatchers.Default) { platform.read("signins.json")?.let { runCatching { json.decodeFromString<Map<String, Map<String, String>>>(it) }.getOrNull() } }?.let(SignIns::restore)
     }
     private suspend fun writeStandIns() {
-        val found = standIns.filterValues { it.isNotEmpty() }.entries.toList().takeLast(3000).associate { it.key to it.value }
+        val found = standIns.mapNotNull { (k, s) -> s.value.takeIf { it.isNotEmpty() }?.let { k to it } }.takeLast(3000).toMap()
         runCatching { platform.write("standins.json", json.encodeToString(found)) }
     }
     private val standInTurn = kotlinx.coroutines.sync.Mutex()
@@ -4842,16 +4846,16 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         if (space != null || SignIns.own(t.poster)) return null
         val kind = coverKind(t, source(t.source)?.addon != null) ?: return null
         standInTurn.withLock {
-            standIns[t.key]?.let { return it.ifEmpty { null } }
+            standIns[t.key]?.value?.let { return it.ifEmpty { null } }
             val kinds = if (kind == CoverKind.Either) listOf(CoverKind.Anime, CoverKind.Either) else listOf(kind)
             var asked = false
             for (k in kinds) for (name in standInNames(t)) {
                 val got = try { withTimeout(15_000) { explore.coverFor(name, t.year, k) } } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
                 if (got != null) asked = true
                 if (k.anilist) delay(700)
-                if (!got.isNullOrEmpty()) { standIns[t.key] = got; writeStandIns(); return got }
+                if (!got.isNullOrEmpty()) { standInSlot(t.key).value = got; writeStandIns(); return got }
             }
-            if (asked) standIns[t.key] = ""
+            if (asked) standInSlot(t.key).value = ""
             return null
         }
     }

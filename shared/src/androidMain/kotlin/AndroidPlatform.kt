@@ -60,7 +60,9 @@ actual fun Image.asSoftwareBitmap(): ImageBitmap = toBitmap().asImageBitmap()
 actual fun ImageBitmap.uploaded(): ImageBitmap =
     if (android.os.Build.VERSION.SDK_INT >= 26) asAndroidBitmap().copy(Bitmap.Config.HARDWARE, false)?.asImageBitmap() ?: this else this.also { asAndroidBitmap().prepareToDraw() }
 actual fun ImageRequest.Builder.software() = allowHardware(false)
-actual fun ImageRequest.Builder.lean() = if (Probe.on(4)) bitmapConfig(Bitmap.Config.ARGB_8888).allowHardware(false).allowRgb565(true) else allowRgb565(true)
+// Decoded straight to software: the poster draws through a BitmapShader, so a hardware bitmap would only be copied back
+// on the main thread for every card that came on screen.
+actual fun ImageRequest.Builder.lean() = allowHardware(false).allowRgb565(true)
 actual fun pictureShader(bitmap: ImageBitmap, matrix: androidx.compose.ui.graphics.Matrix): androidx.compose.ui.graphics.Shader =
     android.graphics.BitmapShader(bitmap.asAndroidBitmap(), android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP).apply {
         setLocalMatrix(android.graphics.Matrix().apply { setFrom(matrix) })

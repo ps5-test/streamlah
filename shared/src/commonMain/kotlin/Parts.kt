@@ -10,7 +10,9 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.ui.graphics.Path
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import kotlinx.coroutines.launch
@@ -358,7 +360,7 @@ fun rememberAheadState(index: Int = 0, ahead: Dp = 420.dp, behind: Dp = 240.dp) 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun rememberAheadGrid() = androidx.compose.foundation.lazy.grid.rememberLazyGridState(LazyLayoutCacheWindow(700.dp, 300.dp))
+fun rememberAheadGrid() = androidx.compose.foundation.lazy.grid.rememberLazyGridState(LazyLayoutCacheWindow(460.dp, 220.dp))
 
 @Composable
 fun Icon(v: ImageVector, size: Dp = 22.dp, tint: Color = Ink.ivory, modifier: Modifier = Modifier) =
@@ -419,7 +421,7 @@ fun Poster(t: Title, w: Dp, h: Dp, modifier: Modifier = Modifier, url: String? =
             }
             ?: run { if (shown.value == null) missing.value = true; return@LaunchedEffect }
         missing.value = false
-        val picture = fitted(result.image)
+        val picture = withContext(Dispatchers.Default) { fitted(result.image) }
         // One that was kept shows at once; one that comes late eases in, drawn with its own alpha and no layer.
         val late = result.dataSource != coil3.decode.DataSource.MEMORY_CACHE
         // 1: no fade. 2: pictures arrive one to a frame.
@@ -520,7 +522,7 @@ internal fun Modifier.watched(over: androidx.compose.runtime.MutableState<Boolea
 internal fun PosterRatings(t: Title, modifier: Modifier = Modifier) {
     val store = LocalStore.current
     val got = store.posterRatings(t)
-    if (got == null && store.prefs.posters.scores) LaunchedEffect(t.key) { store.loadPosterRatings(t) }
+    if (got == null && store.prefs.posters.scores) LaunchedEffect(t.key) { delay(160); store.loadPosterRatings(t) }
     val fallback = shownStar(t.score)
     if (got.isNullOrEmpty()) { if (fallback != null) ScoreTag(fallback, modifier); return }
     val imdb = got.firstOrNull { it.by == Rater.Imdb }
@@ -555,7 +557,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.PosterTags(t: Title, w:
     val facts = if (!t.explored && !t.read) remember(t.whole) { factsIn(t.whole) } else null
     // Stream sources' own qualities and release kinds, asked for a poster's corners: 4K / 1080p, WEB-DL / BluRay.
     val src = if (look.tags && !t.read) store.posterSource(t) else null
-    if (look.tags && src == null && !t.read) LaunchedEffect(t.key) { store.loadPosterSource(t) }
+    if (look.tags && src == null && !t.read) LaunchedEffect(t.key) { delay(160); store.loadPosterSource(t) }
     val streamQ = src?.takeIf { it.height > 0 }?.let { heightName(it.height)?.uppercase() }
     val nameRel = facts?.release
     // The sources' best quality first, else the title's own; what its name says adds languages and parts only with name tags.
