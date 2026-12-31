@@ -3,7 +3,9 @@ package com.moviesstreaming
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,30 +19,56 @@ import androidx.compose.ui.unit.sp
 
 /**
  * A small tester for one stream: it plays in a wide landscape box beside the page, never full screen and never turning the
- * screen, so a link can be checked before it is sent to a TV or a kept download after it arrives. Its player stays quiet
- * until the speaker is pressed.
+ * screen, so a link can be checked before it is sent to a TV or a kept download after it arrives. Subtitles and sound tracks
+ * can be tried here before casting. Its player stays quiet until the speaker is pressed.
  */
 @Composable
 fun SmallVideoTest(
     stream: Stream,
     subtitles: List<Subtitle> = emptyList(),
     modifier: Modifier = Modifier,
-    width: Dp = 148.dp,
+    width: Dp? = 148.dp,
+    onFindOnline: (() -> Unit)? = null,
+    onLoadSubtitle: (() -> Unit)? = null,
 ) {
     val store = LocalStore.current
     val type = LocalType.current
     val player = store.platform.rememberPreview() ?: return
     var sound by remember { mutableStateOf(false) }
+    // Which panel is open under the picture: subtitles, sound, or none.
+    var open by remember { mutableStateOf<String?>(null) }
+    val allSubs = remember(subtitles) { subtitles.filter { it.url.isNotBlank() }.distinctBy { it.url } }
+    // The subtitle files this preview was opened with; a newly added one reopens it where it is and is put on.
+    var openedSubs by remember(stream.url) { mutableStateOf(allSubs) }
+    var wantSubLang by remember(stream.url) { mutableStateOf<String?>(null) }
     DisposableEffect(player) { onDispose { runCatching { player.release() } } }
     LaunchedEffect(player, stream.url, stream.headers, stream.type) {
+        openedSubs = allSubs
         runCatching {
             player.mute(!sound)
-            player.open(stream, subtitles, 0, store.prefs.software, 0)
+            player.open(stream, allSubs, 0, store.prefs.software, 0)
         }
+    }
+    // A subtitle found online or loaded as a file while testing: open it again at the same place with it, then put it on.
+    LaunchedEffect(allSubs) {
+        if (allSubs == openedSubs) return@LaunchedEffect
+        val added = allSubs.firstOrNull { s -> openedSubs.none { it.url == s.url } }
+        openedSubs = allSubs
+        wantSubLang = added?.lang
+        val at = player.positionMs
+        runCatching {
+            player.mute(!sound)
+            player.open(stream, allSubs, at, store.prefs.software, 0)
+        }
+    }
+    LaunchedEffect(wantSubLang, player.subtitleTracks) {
+        val lang = wantSubLang ?: return@LaunchedEffect
+        val t = player.subtitleTracks.lastOrNull { it.label.equals(lang, true) || it.label.startsWith(lang, true) || it.lang.equals(lang, true) }
+        if (t != null) { player.selectSubtitle(t.id); wantSubLang = null }
     }
     LaunchedEffect(player, sound) { runCatching { player.mute(!sound) } }
     val shape = RoundedCornerShape(14.dp)
-    Column(modifier.width(width), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(modifier.then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape).background(Color.Black).border(1.dp, Ink.line, shape)
                 .pressable(12.dp) { runCatching { player.toggle() } },
@@ -53,7 +81,7 @@ fun SmallVideoTest(
                         Txt(tr("This stream won't play here"), type.small.copy(color = Color(0xFFFF8A80), fontSize = 11.sp), maxLines = 4)
                         Box(
                             Modifier.pressable(12.dp) {
-                                runCatching { player.open(stream, subtitles, 0, store.prefs.software, 0) }
+                                runCatching { player.open(stream, allSubs, 0, store.prefs.software, 0) }
                             }.background(Ink.raised, RoundedCornerShape(10.dp)).border(1.dp, Ink.line, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
                         ) { Txt(tr("Try again"), type.small.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp), maxLines = 1) }
                     }
@@ -70,15 +98,58 @@ fun SmallVideoTest(
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             VideoKey(if (player.playing) Icons.pause else Icons.play, if (player.playing) tr("Pause") else tr("Play")) { runCatching { player.toggle() } }
             VideoKey(if (sound) PlayerIcons.sound else PlayerIcons.mute, if (sound) tr("Mute") else tr("Unmute")) { sound = !sound }
+            VideoKey(PlayerIcons.captions, tr("Subtitles"), on = open == "subs") { open = if (open == "subs") null else "subs" }
+            VideoKey(PlayerIcons.audio, tr("Audio"), on = open == "audio") { open = if (open == "audio") null else "audio" }
             Txt(clock(player.positionMs), type.small.copy(fontSize = 10.sp, color = Ink.mute), Modifier.weight(1f), maxLines = 1)
+        }
+        val panel = open
+        if (panel != null) Column(
+            Modifier.fillMaxWidth().background(Ink.raised, RoundedCornerShape(14.dp)).border(1.dp, Ink.line, RoundedCornerShape(14.dp)).padding(10.dp).heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (panel == "subs") {
+                val tracks = player.subtitleTracks
+                val off = tracks.none { it.on && it.id !in player.deadSubtitles }
+                TrackRow(tr("Off"), on = off) { player.selectSubtitle(null) }
+                for (t in tracks) {
+                    val on = t.on && t.id !in player.deadSubtitles
+                    TrackRow(t.label + if (t.id in player.deadSubtitles) " · " + tr("Didn't load") else "", on = on) { player.selectSubtitle(t.id) }
+                }
+                if (tracks.isEmpty()) Txt(tr("This video has no subtitles. Find some online, or load a file."), type.small.copy(color = Ink.mute))
+                if (onFindOnline != null || onLoadSubtitle != null) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                    if (onFindOnline != null) Box(Modifier.weight(1f).pressable(12.dp) { onFindOnline() }.background(Ink.base, RoundedCornerShape(12.dp)).border(1.dp, Ink.line, RoundedCornerShape(12.dp)).padding(vertical = 9.dp), Alignment.Center) { Txt(tr("Find online"), type.label, maxLines = 1) }
+                    if (onLoadSubtitle != null) Box(Modifier.weight(1f).pressable(12.dp) { onLoadSubtitle() }.background(Ink.base, RoundedCornerShape(12.dp)).border(1.dp, Ink.line, RoundedCornerShape(12.dp)).padding(vertical = 9.dp), Alignment.Center) { Txt(tr("Load a file"), type.label, maxLines = 1) }
+                }
+            } else {
+                val tracks = player.audioTracks
+                if (tracks.isEmpty()) Txt(tr("This stream has no separate sound tracks."), type.small.copy(color = Ink.mute))
+                else for (t in tracks) TrackRow(t.label, on = t.on) { player.selectAudio(t.id) }
+            }
         }
     }
 }
 
 @Composable
-private fun VideoKey(icon: ImageVector, said: String, onClick: () -> Unit) {
+private fun TrackRow(label: String, on: Boolean, onClick: () -> Unit) {
+    val type = LocalType.current
+    Row(
+        Modifier.fillMaxWidth().pressable(12.dp, onClick = onClick)
+            .background(if (on) Ink.base else Color.Transparent, RoundedCornerShape(10.dp))
+            .border(if (on) 1.5.dp else 1.dp, if (on) Ink.pandan else Ink.line, RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(18.dp).border(2.dp, if (on) Ink.pandan else Ink.mute, RoundedCornerShape(9.dp)), Alignment.Center) {
+            if (on) Box(Modifier.size(9.dp).background(Ink.pandan, RoundedCornerShape(5.dp)))
+        }
+        Txt(label, type.small, Modifier.weight(1f), maxLines = 2)
+    }
+}
+
+@Composable
+private fun VideoKey(icon: ImageVector, said: String, on: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.pressable(15.dp, onClick = onClick).size(30.dp).background(Ink.raised, RoundedCornerShape(15.dp)).border(1.dp, Ink.line, RoundedCornerShape(15.dp)),
+        Modifier.pressable(15.dp, onClick = onClick).size(30.dp).background(if (on) Ink.pandan else Ink.raised, RoundedCornerShape(15.dp)).border(1.dp, if (on) Ink.pandan else Ink.line, RoundedCornerShape(15.dp)),
         Alignment.Center,
-    ) { Icon(icon, 15.dp, Ink.ivory) }
+    ) { Icon(icon, 15.dp, if (on) Ink.on else Ink.ivory) }
 }

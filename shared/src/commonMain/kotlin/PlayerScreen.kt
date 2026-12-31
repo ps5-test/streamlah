@@ -170,6 +170,7 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Kept for the small-video call sit
     var castAttempt by remember { mutableIntStateOf(0) }
     // Subtitles added while this cast page is open (found online or loaded as a file), kept for the TV and every later link.
     var extraSubs by remember(s.title.key, episode.data) { mutableStateOf<List<Subtitle>>(emptyList()) }
+    var findingTestSub by remember { mutableStateOf(false) }
     fun addSubtitle(sub: Subtitle) {
         if (extraSubs.none { it.url == sub.url }) extraSubs = extraSubs + sub
         if (castPlayer != null) castAttempt++
@@ -306,12 +307,10 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Kept for the small-video call sit
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                 // Test the chosen video at the top of the page, before choosing a stream or TV.
                 val cur = chosenLink
-                if (castPlayer == null && cur != null && streams != null && !cur.torrent && !cur.url.startsWith("magnet:", true)) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                    SmallVideoTest(cur, streams?.subtitles.orEmpty().filter { it.url.isNotBlank() }, width = 190.dp)
-                    Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                        Txt(tr("Test the video"), type.row)
-                        Txt(tr("Check the chosen stream here before sending it to a TV."), type.small.copy(color = Ink.mute), maxLines = 3)
-                    }
+                if (castPlayer == null && cur != null && streams != null && !cur.torrent && !cur.url.startsWith("magnet:", true)) {
+                    val testSubs = remember(streams.subtitles, extraSubs) { (streams.subtitles + extraSubs).filter { it.url.isNotBlank() }.distinctBy { it.url } }
+                    SmallVideoTest(cur, testSubs, width = null, onFindOnline = { findingTestSub = true }, onLoadSubtitle = { loadSubtitleFile() })
+                    Spacer(Modifier.height(4.dp))
                 }
                 // The link that will be cast (default: first playable) and every other link to choose instead.
                 if (streams != null && shownLinks.isNotEmpty()) {
@@ -361,6 +360,17 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Kept for the small-video call sit
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
                     if (streams != null) Row(Modifier.weight(1f).pressable(26.dp) { lookup++ }.height(54.dp).background(Ink.base, RoundedCornerShape(27.dp)).border(1.dp, Ink.line, RoundedCornerShape(27.dp)), Arrangement.Center, Alignment.CenterVertically) { Txt(tr("Refresh streams"), type.label) }
                     Row(Modifier.weight(1f).pressable(26.dp) { wantLocal = true }.height(54.dp).background(Ink.base, RoundedCornerShape(27.dp)).border(1.dp, Ink.line, RoundedCornerShape(27.dp)), Arrangement.Center, Alignment.CenterVertically) { Txt(tr("Play on this phone"), type.label) }
+                }
+            }
+        }
+        if (findingTestSub) {
+            store.platform.BackHandler(true) { findingTestSub = false }
+            Box(Modifier.fillMaxSize().background(Ink.base)) {
+                Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    FindOnline(s.title, episode, store.found(s.title), episode.season == null && episode.number == null, { findingTestSub = false }) { sub ->
+                        findingTestSub = false
+                        addSubtitle(sub)
+                    }
                 }
             }
         }
