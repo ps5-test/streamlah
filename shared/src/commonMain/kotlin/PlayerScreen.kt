@@ -307,8 +307,9 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Kept for the small-video call sit
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                 // Test the chosen video at the top of the page, before choosing a stream or TV.
                 val cur = chosenLink
-                if (castPlayer == null && cur != null && streams != null && !cur.torrent && !cur.url.startsWith("magnet:", true)) {
-                    val testSubs = remember(streams.subtitles, extraSubs) { (streams.subtitles + extraSubs).filter { it.url.isNotBlank() }.distinctBy { it.url } }
+                val st = streams
+                if (castPlayer == null && cur != null && st != null && !cur.torrent && !cur.url.startsWith("magnet:", true)) {
+                    val testSubs = remember(st.subtitles, extraSubs) { (st.subtitles + extraSubs).filter { it.url.isNotBlank() }.distinctBy { it.url } }
                     SmallVideoTest(cur, testSubs, width = null, onFindOnline = { findingTestSub = true }, onLoadSubtitle = { loadSubtitleFile() })
                     Spacer(Modifier.height(4.dp))
                 }
