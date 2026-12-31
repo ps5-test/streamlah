@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -21,7 +21,7 @@ class DeviceLiveTest {
 
     @Test fun translates() = runBlocking<Unit> {
         if (model == null || program == null) return@runBlocking println("skipped: MODEL and native/llama-server")
-        val server = LlamaServer(program, File("/tmp/streamlah-live").apply { mkdirs() }, okhttp3.OkHttpClient(), kotlinx.coroutines.GlobalScope)
+        val server = LlamaServer(program, File("/tmp/moviesstreaming-live").apply { mkdirs() }, okhttp3.OkHttpClient(), kotlinx.coroutines.GlobalScope)
         val p = Here(server)
         ownAi = { OwnAi(DEVICE, "Qwen3 1.7B", model.absolutePath) }
         try {
@@ -57,7 +57,7 @@ class DeviceLiveTest {
     /** A manga page into Arabic, many times over: no word of another language left in it (Hebrew's, Telegram 2026-12-25), and how often one came. */
     @Test fun arabicWhole() = runBlocking<Unit> {
         if (model == null || program == null) return@runBlocking println("skipped: MODEL and native/llama-server")
-        val server = LlamaServer(program, File("/tmp/streamlah-live").apply { mkdirs() }, okhttp3.OkHttpClient(), kotlinx.coroutines.GlobalScope)
+        val server = LlamaServer(program, File("/tmp/moviesstreaming-live").apply { mkdirs() }, okhttp3.OkHttpClient(), kotlinx.coroutines.GlobalScope)
         val p = Here(server); val ai = OwnAi(DEVICE, "Qwen3 1.7B", model.absolutePath)
         val page = listOf("With this...", "Okay... all done!", "It should be all right now!", "You can store it or...", "...we can dispose of it.", "What do you mean? The contents can't be read now.", "Please get rid of it.", "What do you wish to do?")
         ownAi = { ai }

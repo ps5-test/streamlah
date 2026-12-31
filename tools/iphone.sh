@@ -1,5 +1,5 @@
 #!/bin/sh
-# StreamLah for iPhone, without an Xcode project: "sim" for the simulator, "device" for an unsigned .ipa,
+# Movies Streaming for iPhone, without an Xcode project: "sim" for the simulator, "device" for an unsigned .ipa,
 # "phone" for an unsigned debug .app (quicker to link) that tools/iphone-live.sh signs and puts on a phone; "phonefast" the same,
 # optimised as a release is (slower to link): a debug build scrolls and animates visibly less smoothly, so judge smoothness on this one.
 # Needs Xcode, iosApp/native/OpenJDKRuntime.xcframework (tools/openjdk-ios), and the player (tools/iphone-player.py).
@@ -15,7 +15,7 @@ esac
 # llama.cpp (translating on the phone), built once: tools/llama.sh ios.
 [ -f iosApp/native/llama/$SLICE/libslllama.a ] || tools/llama.sh ios
 ./gradlew ${GRADLE:---offline} -q -Pkotlin.incremental=false :shared:$TASK :shared:prepareComposeResourcesTaskForCommonMain :shared:prepareComposeResourcesTaskForSkikoMain
-OUT=iosApp/build/${NAME:-$1}; APP=$OUT/StreamLah.app; FW=shared/build/bin/$KT/$KIND; JDK=iosApp/native/OpenJDKRuntime.xcframework/$SLICE
+OUT=iosApp/build/${NAME:-$1}; APP=$OUT/Movies Streaming.app; FW=shared/build/bin/$KT/$KIND; JDK=iosApp/native/OpenJDKRuntime.xcframework/$SLICE
 SYS=$(xcrun --sdk $SDK --show-sdk-path)
 # shaderc as an object of its own (tools/iphone-shaderc.sh says why).
 tools/iphone-shaderc.sh $MSLICE
@@ -24,7 +24,7 @@ rm -rf "$OUT"; mkdir -p "$APP/Frameworks" "$APP/engine" "$APP/compose-resources/
 xcrun --sdk $SDK clang -c -fobjc-arc -O2 -target $TARGET -isysroot "$SYS" -F "$JDK" -I iosApp iosApp/Engine.m -o $OUT/Engine.o
 xcrun --sdk $SDK swiftc $OPT -target $TARGET -sdk "$SYS" -F "$FW" -F "$JDK" iosApp/main.swift $OUT/Engine.o -framework Shared -framework OpenJDKRuntime \
   $MPV -framework AVFoundation -framework AVKit -framework MediaPlayer -framework WebKit -framework JavaScriptCore -framework AudioToolbox -framework CoreAudio -framework CoreVideo -framework CoreMedia -framework VideoToolbox -framework Metal -framework OpenGLES -framework IOSurface -framework QuartzCore -framework Security -framework LocalAuthentication -framework Accelerate \
-  -lc++ -lz -lsqlite3 -lbz2 -lexpat -liconv -lresolv -lxml2 -Xlinker -rpath -Xlinker @executable_path/Frameworks -o "$APP/StreamLah"
+  -lc++ -lz -lsqlite3 -lbz2 -lexpat -liconv -lresolv -lxml2 -Xlinker -rpath -Xlinker @executable_path/Frameworks -o "$APP/Movies Streaming"
 cp iosApp/Info.plist "$APP/"
 # What iOS itself says for the app (its questions of Face ID and of this network), in each language the app has: Info.plist's English phrase, from lang/<code>.json.
 python3 - "$APP" <<'PY'
@@ -48,13 +48,13 @@ xcrun actool iosApp/Assets.xcassets --compile "$APP" --platform $SDK --minimum-d
 cp engine-desktop/lib/*.jar "$APP/engine/"
 # Manga: its host and libraries, loaded by manga-entry.jar (beside the engine) on their own.
 mkdir -p "$APP/engine/manga"; cp engine-desktop/lib/manga/*.jar "$APP/engine/manga/"
-cp -R shared/build/generated/compose/resourceGenerator/preparedResources/commonMain/composeResources "$APP/compose-resources/composeResources/com.streamlah.res"
+cp -R shared/build/generated/compose/resourceGenerator/preparedResources/commonMain/composeResources "$APP/compose-resources/composeResources/com.moviesstreaming.res"
 # What the computers and the iPhone alone carry (a novel's sounds; Android downloads them).
-cp -R shared/build/generated/compose/resourceGenerator/preparedResources/skikoMain/composeResources/. "$APP/compose-resources/composeResources/com.streamlah.res/"
-[ -f "$APP/compose-resources/composeResources/com.streamlah.res/files/ambience/rain.m4a" ] || { echo "the novel's sounds aren't in the app" >&2; exit 1; }
+cp -R shared/build/generated/compose/resourceGenerator/preparedResources/skikoMain/composeResources/. "$APP/compose-resources/composeResources/com.moviesstreaming.res/"
+[ -f "$APP/compose-resources/composeResources/com.moviesstreaming.res/files/ambience/rain.m4a" ] || { echo "the novel's sounds aren't in the app" >&2; exit 1; }
 ditto "$JDK/OpenJDKRuntime.framework" "$APP/Frameworks/OpenJDKRuntime.framework"
 if [ "$1" = device ]; then
-  strip -x "$APP/StreamLah" 2>/dev/null || true
-  (cd $OUT && mkdir Payload && mv StreamLah.app Payload/ && zip -qry StreamLah-ios-unsigned.ipa Payload); ls -la $OUT/*.ipa
+  strip -x "$APP/Movies Streaming" 2>/dev/null || true
+  (cd $OUT && mkdir Payload && mv Movies Streaming.app Payload/ && zip -qry Movies Streaming-ios-unsigned.ipa Payload); ls -la $OUT/*.ipa
 elif [ "${NAME:-$1}" = phone ]; then :
 else codesign --force --deep -s - "$APP" 2>/dev/null; du -sh "$APP"; fi

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState

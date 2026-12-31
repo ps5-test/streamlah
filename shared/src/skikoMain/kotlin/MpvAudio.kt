@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlin.concurrent.Volatile
 
@@ -38,7 +38,7 @@ class MpvAudio(private val make: () -> MpvCore?, private val agent: String, priv
         core = make()?.also { m ->
             listOf("vid" to "no", "video" to "no", "vo" to "null", "audio-display" to "no", "terminal" to "no", "idle" to "yes", "keep-open" to "no", "ytdl" to "no",
                 "gapless-audio" to "weak", "prefetch-playlist" to "yes", "user-agent" to agent, "cache" to "yes", "demuxer-max-bytes" to "48MiB", "network-timeout" to "25",
-                "input-media-keys" to "no", "audio-client-name" to "StreamLah").forEach { (k, v) -> m.option(k, v) }
+                "input-media-keys" to "no", "audio-client-name" to "Movies Streaming").forEach { (k, v) -> m.option(k, v) }
             m.startSound()
             inThread("music events") { listen(m) }
             inThread("music clock") { while (alive) { read(m); sleepMs(200) } }

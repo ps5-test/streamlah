@@ -1,17 +1,18 @@
-package com.streamlah.app
+package com.moviesstreaming.app
 
 import android.os.Bundle
-import com.streamlah.AndroidCrashes
-import com.streamlah.InstallWait
-import com.streamlah.Shared
-import com.streamlah.StartTrouble
-import com.streamlah.showStreamLah
+import androidx.activity.ComponentActivity
+import com.moviesstreaming.AndroidCrashes
+import com.moviesstreaming.InstallWait
+import com.moviesstreaming.Shared
+import com.moviesstreaming.StartTrouble
+import com.moviesstreaming.showMoviesStreaming
 
 /**
  * The app's one screen. Its launcher entries are activity-aliases (AndroidManifest.xml): Classic's keeps the name this had, .AppActivity,
  * so a home screen's icon from before still opens it; the others carry the icons chosen in Settings (AndroidPlatform.iconOnLeaving).
  */
-class HomeActivity : com.lagradost.cloudstream3.MainActivity() {
+class HomeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Marked before anything else starts (CloudStream's part too): a run that ends on its way up is told at the next.
         // Not a start Android will end itself, still compiling the version it has just installed (InstallWait).
@@ -24,7 +25,7 @@ class HomeActivity : com.lagradost.cloudstream3.MainActivity() {
             var drawn = 0
             override fun onDraw() { if (drawn++ == 1) AndroidCrashes.step("drawn") }
         })
-        val open = { AndroidCrashes.step("opening"); showStreamLah(); offer(intent) }
+        val open = { AndroidCrashes.step("opening"); showMoviesStreaming(); offer(intent) }
         if (waits) InstallWait.show(this) { AndroidCrashes.opening(this); open() }
         else if (!StartTrouble.showIfFailed(this, failed, open)) open()
     }
@@ -59,10 +60,10 @@ class HomeActivity : com.lagradost.cloudstream3.MainActivity() {
     private fun offer(intent: android.content.Intent?) {
         intent?.data?.let { Shared.offer(it.toString(), intent.type) }; intent?.data = null
         // A notification of something new: its title's page.
-        intent?.getStringExtra("com.streamlah.open")?.let { Shared.openTitle(it); intent.removeExtra("com.streamlah.open") }
+        intent?.getStringExtra("com.moviesstreaming.open")?.let { Shared.openTitle(it); intent.removeExtra("com.moviesstreaming.open") }
         // The home screen's widgets: a title of Continue's goes on where it was left; Music's opens Music.
-        intent?.getStringExtra(com.streamlah.HomeWidgets.RESUME)?.let { Shared.resumeTitle(it); intent.removeExtra(com.streamlah.HomeWidgets.RESUME) }
-        if (intent?.getBooleanExtra(com.streamlah.HomeWidgets.MUSIC, false) == true) { Shared.openMusic(); intent.removeExtra(com.streamlah.HomeWidgets.MUSIC) }
+        intent?.getStringExtra(com.moviesstreaming.HomeWidgets.RESUME)?.let { Shared.resumeTitle(it); intent.removeExtra(com.moviesstreaming.HomeWidgets.RESUME) }
+        if (intent?.getBooleanExtra(com.moviesstreaming.HomeWidgets.MUSIC, false) == true) { Shared.openMusic(); intent.removeExtra(com.moviesstreaming.HomeWidgets.MUSIC) }
     }
     override fun onDestroy() { if (isFinishing) Shared.detach(this); super.onDestroy() }
 }

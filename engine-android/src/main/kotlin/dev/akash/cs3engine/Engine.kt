@@ -156,7 +156,7 @@ class Engine(
     private val pluginScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {
-        // Strings extensions saved bare, as this engine did until StreamLah 1.3.0: in quotes, or they read them as nothing.
+        // Strings extensions saved bare, as this engine did until Movies Streaming 1.3.0: in quotes, or they read them as nothing.
         runCatching { with(com.lagradost.cloudstream3.utils.DataStore) { context().quoteBareStrings() } }
         // CloudStream's app does this at startup; the library's YouTube extractors need it.
         NewPipeDownloader.install()
@@ -280,7 +280,7 @@ class Engine(
             }
         }
         // The person no longer waits on a loadLinks asked with tell: it ends now with what it found.
-        // A video host's link, its videos found by CloudStream's own extractors: StreamLah's Mangayomi extensions ask so.
+        // A video host's link, its videos found by CloudStream's own extractors: Movies Streaming's Mangayomi extensions ask so.
         "behind" -> registry.behind(params.text("url")).let { mapOf("url" to it?.url, "headers" to it?.headers.orEmpty()) }
         "extract" -> timed { extract(params.text("url"), params.optText("referer")) }
         "stopLinks" -> linkCalls[params.text("tell")]?.let { stoppedLinks += params.text("tell"); it.cancel(); true } ?: false
@@ -389,7 +389,7 @@ class Engine(
     }
 
     /**
-     * StreamLah: [loaded] made its own the way out of every request (ByeDPI's local proxy, against blocking): Java's proxy
+     * Movies Streaming: [loaded] made its own the way out of every request (ByeDPI's local proxy, against blocking): Java's proxy
      * chooser or CloudStream's client's. CloudStream loads every extension as it starts, so such a one works from then
      * on; the app loads only those as it starts, told by this, as the rest wait to be used.
      */
@@ -572,7 +572,7 @@ class Engine(
     }
 
     /**
-     * StreamLah: what [url] stands for where it is an address of the extension's own server on this device ([Behind]), told with the
+     * Movies Streaming: what [url] stands for where it is an address of the extension's own server on this device ([Behind]), told with the
      * link: asked for by the app itself, it doesn't wait for the extension, busy looking for the others.
      */
     private fun outThere(url: String): Map<String, Any?> =

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.CoroutineScope
@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /*
- * Parts of the app that most never use, so its installer doesn't carry them (people said Streamlah TV was as big as the whole app):
+ * Parts of the app that most never use, so its installer doesn't carry them (people said Movies Streaming TV was as big as the whole app):
  * downloaded once, when what needs them is turned on or first used. Android's; the computers and the iPhone carry theirs.
  */
 

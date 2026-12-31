@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.*
 import kotlinx.coroutines.*
@@ -142,8 +142,8 @@ class DeviceVideos(private val store: Store, private val platform: Platform, pri
         looking = true
         try {
             val got = withContext(Dispatchers.Default) { f.list() }
-            // Streamlah's own downloads are under Downloaded.
-            val mine = store.downloads.files(); val own = platform.places().filter { !it.shared || it.path.replace('\\', '/').substringAfterLast('/') == "StreamLah" }.map { it.path.replace('\\', '/') + "/" }
+            // Movies Streaming's own downloads are under Downloaded.
+            val mine = store.downloads.files(); val own = platform.places().filter { !it.shared || it.path.replace('\\', '/').substringAfterLast('/') == "Movies Streaming" }.map { it.path.replace('\\', '/') + "/" }
             val videos = got.videos.filter { v -> v.path !in mine && own.none { v.path.replace('\\', '/').startsWith(it) } }
             val dirs = videos.mapTo(HashSet()) { it.dir }
             list = DeviceList(if (f.all) got.folders.filter { it.id in dirs } else got.folders, videos)

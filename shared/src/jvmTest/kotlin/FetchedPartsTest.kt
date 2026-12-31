@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,8 +62,8 @@ class FetchedPartsTest {
         delay(200); assertEquals(1, pack.asked); assertEquals(2, s.asked.size); scope.cancel()
     }
 
-    /** Streamlah TV has no novels: their sounds aren't fetched there, on though they are for the person's phone. */
-    @Test fun noSoundsOnStreamlahTv() = runBlocking<Unit> {
+    /** Movies Streaming TV has no novels: their sounds aren't fetched there, on though they are for the person's phone. */
+    @Test fun noSoundsOnMoviesStreamingTv() = runBlocking<Unit> {
         val s = Sounds(); val scope = CoroutineScope(Dispatchers.Default + Job())
         try { Lite.on = true; scope.fetchParts(with(null, s)) { Prefs(ambience = Ambience().with(Scene.Sea)) }; delay(400); assertTrue(s.asked.isEmpty()) } finally { Lite.on = false; scope.cancel() }
     }

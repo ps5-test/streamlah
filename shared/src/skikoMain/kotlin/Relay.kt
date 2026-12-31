@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.*

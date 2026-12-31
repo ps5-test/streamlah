@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
@@ -201,7 +201,7 @@ class VegaTest {
     }
     /** A site that asks for a browser, said in the person's words where the provider wraps it in its own too. */
     @Test fun askedForABrowser() {
-        val i = installed(bundle("asked", modules + ("posts" to """"use strict"; exports.getPosts = async function () { throw new Error("UHDMovies posts failed: streamlah:webview"); };""")))
+        val i = installed(bundle("asked", modules + ("posts" to """"use strict"; exports.getPosts = async function () { throw new Error("UHDMovies posts failed: moviesstreaming:webview"); };""")))
         assertEquals("This source's site asks to be opened in a browser first, and that didn't work", assertFailsWith<EngineError> { call(i, "posts", JsonPrimitive("/"), JsonPrimitive(1)) }.message)
     }
 

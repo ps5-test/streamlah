@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
@@ -123,7 +123,7 @@ class KototoroImportTest {
         assertEquals(2, store.saved.history.size)
     }
 
-    /** What Streamlah can't open is left out where that is chosen on the page. */
+    /** What Movies Streaming can't open is left out where that is chosen on the page. */
     @Test fun closedLeftOut() = runBlocking<Unit> {
         val (store, _) = store()
         val m = MihonImport(store.planMihon(zip(parts))!!, false).also { it.keepClosed = false }

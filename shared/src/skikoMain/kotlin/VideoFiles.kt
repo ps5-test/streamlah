@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import okio.FileSystem
 import okio.Path

@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.streamlah.app</id>
-  <name>Streamlah</name>
+  <id>com.moviesstreaming.app</id>
+  <name>Movies Streaming</name>
   <summary>Films, series and anime from the sources you add</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
   <description>
-    <p>Streamlah plays CloudStream extensions, Stremio add-ons and Nuvio scrapers, with watch parties, sync between your devices, downloads and subtitles in many languages.</p>
+    <p>Movies Streaming plays CloudStream extensions, Stremio add-ons and Nuvio scrapers, with watch parties, sync between your devices, downloads and subtitles in many languages.</p>
   </description>
-  <launchable type="desktop-id">com.streamlah.app.desktop</launchable>
-  <url type="homepage">https://github.com/Latrixz/streamlah</url>
+  <launchable type="desktop-id">com.moviesstreaming.app.desktop</launchable>
+  <url type="homepage">https://github.com/Latrixz/moviesstreaming</url>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="@VERSION@" date="@DATE@"/>

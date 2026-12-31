@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -55,7 +55,7 @@ class RemoteLooksTest {
         putJsonArray("list") { for (i in 0..27) add(buildJsonObject { put("i", i); if (numbered) put("n", "${i + 1}"); put("s", 1); put("name", "The Hero's Party $i"); put("plot", "Frieren and the others come to a village where someone waits for them, and stay longer than they meant to."); put("score", 8.7); put("by", "Imdb"); if (i < 7) put("seen", 1) }) } })
 
     @Test fun playOn() { for (l in langs) {
-        shot("pick", lang = l, more = { _, nav -> onNodeWithText("Living room TV").assertExists(); onNodeWithText("MacBook").assertExists(); onNodeWithText(tr("Open Streamlah on it first")).assertExists()
+        shot("pick", lang = l, more = { _, nav -> onNodeWithText("Living room TV").assertExists(); onNodeWithText("MacBook").assertExists(); onNodeWithText(tr("Open Movies Streaming on it first")).assertExists()
             onNodeWithText(tr("This phone")).performClick(); waitForIdle(); assertTrue(nav.stack.lastOrNull() is Screen.Play); assertNull(nav.remote) }) { _, nav -> Box(Modifier.fillMaxSize()) { RemoteDrawer(nav, remember { RemoteView.Pick(ask()) }, Modifier) } }
         shot("busy", lang = l, state = live { plays() }, more = { s, nav -> onNodeWithText("Living room TV").performClick(); waitForIdle(); onNodeWithText(tr("{1} is playing", "Living room TV")).assertExists(); onNodeWithText(tr("Replace it now")).assertExists(); onNodeWithText(tr("Play next, when it ends")).assertExists() }) { _, nav -> Box(Modifier.fillMaxSize()) { RemoteDrawer(nav, remember { RemoteView.Pick(ask()) }, Modifier) } }
         // One added with a code never plays what is private.

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test

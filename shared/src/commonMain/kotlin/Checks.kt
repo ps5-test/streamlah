@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -69,11 +69,7 @@ fun wantsSite(error: String?) = error != null && Regex("web ?view", RegexOption.
  * Mihon or Aniyomi source's, as its extension names it, a CloudStream one's from the title, an LNReader one's as its plugin
  * gives it; not where it has none or this device no browser.
  */
-fun Store.visitable(t: Title?, page: String? = null): Boolean {
-    val source = t?.let { source(it.source) } ?: return false
-    if (!platform.visits) return false
-    return source.manga != null || (source.addon == null && source.server == null && !source.sky && (page?.takeIf { it.startsWith("http") } ?: sitePage(t)) != null)
-}
+fun Store.visitable(t: Title?, page: String? = null): Boolean = false // in-app browser removed
 
 /**
  * [t]'s page on its source's site ([page], else its own), in the app's own browser (as Mihon's and CloudStream's Open in WebView), until the
@@ -187,10 +183,7 @@ object SitePasses {
  * Android and computers sent), Atsumaru's a browser's without its cookies. The app's own name passed every one of Yorin's
  * sources' that any name did (79 of 85, 2026-12-16).
  */
-val PICTURE_AGENT get() = "StreamLah/$APP_VERSION"
-
-/** Pictures drawn as SVG: a website's icon often is one (cinezo's /icon.svg), and nothing read them. Each device's picture loader has it. */
-val SvgPictures: coil3.decode.Decoder.Factory get() = coil3.svg.SvgDecoder.Factory()
+val PICTURE_AGENT get() = "Movies Streaming/$APP_VERSION"
 
 /** A picture is asked for by the app's name ([PICTURE_AGENT]) where its request names nothing else. */
 object PictureAgent : coil3.intercept.Interceptor {

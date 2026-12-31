@@ -1,4 +1,4 @@
-// StreamLah's pages on Windows: WebView2 in a process of its own, told what to do line by line (JSON) and ending with the app.
+// Movies Streaming's pages on Windows: WebView2 in a process of its own, told what to do line by line (JSON) and ending with the app.
 #define UNICODE
 #define _UNICODE
 // Windows 10 and later (WebView2, and the window's DPI), whatever the compiler takes by default.
@@ -106,7 +106,7 @@ static std::vector<std::function<void()>> early;
 
 struct Page {
   long n; HWND window = nullptr; ICoreWebView2Controller *control = nullptr; ICoreWebView2 *view = nullptr; wstring stopAt; bool shown = false, gone = false, dead = false;
-  // A website the person browses (StreamLah's Websites): ad servers never asked, pop-ups and jumps to other sites stopped and told.
+  // A website the person browses (Movies Streaming's Websites): ad servers never asked, pop-ups and jumps to other sites stopped and told.
   bool site = false, popups = true, filtered = false; std::vector<wstring> blocked;
   // Off on a site the person let ads on ("shield"): its ad servers asked as any other.
   bool shielded = true;
@@ -114,7 +114,7 @@ struct Page {
   bool asked = false;
   // The page itself, on its way: whether it may be opened is said as it starts, never by the rules for what a page loads.
   wstring going;
-  // Drawn in StreamLah's window: its pictures sent there as they change, while this runs.
+  // Drawn in Movies Streaming's window: its pictures sent there as they change, while this runs.
   bool mirrored = false, capturing = false; string lastFrame;
   std::vector<std::function<void()>> early;
   void when(std::function<void()> f) { if (dead) f(); else if (view) f(); else early.push_back(f); }
@@ -149,7 +149,7 @@ static void frame(std::shared_ptr<Page> p) {
     s->Release(); return S_OK; }));
   if (FAILED(r)) { p->capturing = false; s->Release(); }
 }
-/** Its page drawn in StreamLah's window, [w]×[h] points: it stays out of sight here, its pictures sent as they change. */
+/** Its page drawn in Movies Streaming's window, [w]×[h] points: it stays out of sight here, its pictures sent as they change. */
 static void mirror(std::shared_ptr<Page> p, double w, double h) {
   UINT d = GetDpiForWindow(p->window);
   RECT r = {0, 0, MulDiv((int)w, d, 96), MulDiv((int)h, d, 96)};
@@ -170,7 +170,7 @@ static HWND browserWindow(HWND top) {
     return TRUE; }, (LPARAM)&f);
   return f.render ? f.render : f.widget;
 }
-/** The person's pointer in StreamLah's window, at [x], [y] points from the page's top left. */
+/** The person's pointer in Movies Streaming's window, at [x], [y] points from the page's top left. */
 static void pointer(Page &p, const wstring &kind, double x, double y) {
   HWND to = browserWindow(p.window); if (!to) return;
   UINT d = GetDpiForWindow(p.window);
@@ -221,7 +221,7 @@ static void open(long n, wstring watch = L"", std::vector<wstring> block = {}, b
   auto p = std::make_shared<Page>(); p->n = n; pages[n] = p; p->shielded = shielded;
   p->site = site; p->popups = popups; p->filtered = !filters.empty() && filters == filterId; p->blocked = std::move(block); for (auto &h : p->blocked) h = lower(h); std::sort(p->blocked.begin(), p->blocked.end());
   // Drawn, so that it runs as a page in view does, but nowhere to be seen.
-  p->window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"StreamLahWeb", L"Streamlah", WS_OVERLAPPEDWINDOW, -20000, -20000, 1000, 760, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+  p->window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"MoviesStreamingWeb", L"Movies Streaming", WS_OVERLAPPEDWINDOW, -20000, -20000, 1000, 760, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
   SetWindowLongPtrW(p->window, GWLP_USERDATA, (LONG_PTR)p.get());
   ShowWindow(p->window, SW_SHOWNOACTIVATE);
   auto make = [p, watch, privately] {
@@ -433,7 +433,7 @@ int WINAPI wWinMain(HINSTANCE self, HINSTANCE, LPWSTR, int) {
   InitializeCriticalSection(&outLock); mainThread = GetCurrentThreadId();
   MSG first; PeekMessageW(&first, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
   CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-  WNDCLASSW c = {}; c.lpfnWndProc = proc; c.hInstance = self; c.lpszClassName = L"StreamLahWeb"; c.hCursor = LoadCursorW(nullptr, (LPCWSTR)IDC_ARROW); c.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1); RegisterClassW(&c);
+  WNDCLASSW c = {}; c.lpfnWndProc = proc; c.hInstance = self; c.lpszClassName = L"MoviesStreamingWeb"; c.hCursor = LoadCursorW(nullptr, (LPCWSTR)IDC_ARROW); c.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1); RegisterClassW(&c);
   int count = 0; LPWSTR *args = CommandLineToArgvW(GetCommandLineW(), &count); wstring data = count > 1 ? args[1] : L"";
   CreateThread(nullptr, 0, reads, nullptr, 0, nullptr);
   wchar_t here[MAX_PATH]; GetModuleFileNameW(nullptr, here, MAX_PATH); PathRemoveFileSpecW(here);

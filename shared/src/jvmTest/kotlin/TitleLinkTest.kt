@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.*
 import java.io.File
@@ -31,8 +31,8 @@ class TitleLinkTest {
     private val drama = Title("Queen of Tears", "https://k.example/Drama/9", "Kisskh/Kisskh", "https://i.example/q.jpg", type = "AsianDrama", year = 2024)
 
     @Test fun codesAndLinks() {
-        for (x in listOf("$ASSISTANT/title/Q6QDH4", "$ASSISTANT/title/q6qdh4/", "$ASSISTANT/title/Q6QDH4?fbclid=x", "streamlah://title?code=Q6QDH4")) assertEquals(Link(Gives.Title, "Q6QDH4"), parseLink(x), x)
-        for (x in listOf("$ASSISTANT/title/", "$ASSISTANT/title/Q6QDH", "streamlah://title", "streamlah://title?code=../x")) assertNull(parseLink(x), x)
+        for (x in listOf("$ASSISTANT/title/Q6QDH4", "$ASSISTANT/title/q6qdh4/", "$ASSISTANT/title/Q6QDH4?fbclid=x", "moviesstreaming://title?code=Q6QDH4")) assertEquals(Link(Gives.Title, "Q6QDH4"), parseLink(x), x)
+        for (x in listOf("$ASSISTANT/title/", "$ASSISTANT/title/Q6QDH", "moviesstreaming://title", "moviesstreaming://title?code=../x")) assertNull(parseLink(x), x)
         assertEquals("Queen of Tears (2024)\n$ASSISTANT/title/Q6QDH4", TitleLinks.message(TitleLink("Queen of Tears", 2024), "Q6QDH4"))
     }
 

@@ -1,4 +1,4 @@
-package com.streamlah.manga
+package com.moviesstreaming.manga
 
 import kotlinx.serialization.encodeToByteArray
 import kotlinx.serialization.protobuf.ProtoBuf

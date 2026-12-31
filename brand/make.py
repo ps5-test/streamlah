@@ -1,4 +1,4 @@
-"""Draws every Streamlah logo and app icon from one shape.
+"""Draws every Movies Streaming logo and app icon from one shape.
 
 Needs: pip install fonttools; rsvg-convert, magick; iconutil (Mac only, for the .icns).
 Run:   python3 brand/make.py

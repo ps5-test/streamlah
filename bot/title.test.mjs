@@ -21,11 +21,11 @@ test("what the app sends is held to what may be kept", () => {
 test("a title is kept under a code, the same one each time; its page and its json", async () => {
   const env = { STATE: kv() };
   const a = await make(env, req(drama)); assert.equal(a.status, 200); assert.match(a.body.code, /^[A-HJ-NP-Z2-9]{6}$/);
-  assert.equal(a.body.link, `https://streamlah-assistant.airroom.workers.dev/title/${a.body.code}`);
+  assert.equal(a.body.link, `https://moviesstreaming-assistant.airroom.workers.dev/title/${a.body.code}`);
   assert.equal((await make(env, req(drama))).body.code, a.body.code);
   const o = await (await show(env, a.body.code.toLowerCase() + ".json")).json(); assert.equal(o.code, a.body.code); assert.equal(o.plugin, "Kisskh");
   const h = await (await show(env, a.body.code)).text();
-  assert.ok(h.includes(`og:title" content="Queen of Tears (2024)"`)); assert.ok(h.includes(`og:image" content="https://i.example/q.jpg"`)); assert.ok(h.includes(`streamlah://title?code=${a.body.code}`));
+  assert.ok(h.includes(`og:title" content="Queen of Tears (2024)"`)); assert.ok(h.includes(`og:image" content="https://i.example/q.jpg"`)); assert.ok(h.includes(`moviesstreaming://title?code=${a.body.code}`));
   assert.equal((await show(env, "ABC234")).status, 404); assert.equal((await show(env, "x.json")).status, 404);
 });
 
@@ -43,4 +43,4 @@ test("held back: too many from one address, too much at once", async () => {
   assert.equal((await make(env, req("x".repeat(9000)))).status, 413); assert.equal((await make(env, req("{"))).status, 400);
 });
 
-test("Android is told the app may open the links", () => { const [a] = assetLinks(); assert.equal(a.target.package_name, "com.streamlah.app"); assert.match(a.target.sha256_cert_fingerprints[0], /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/); });
+test("Android is told the app may open the links", () => { const [a] = assetLinks(); assert.equal(a.target.package_name, "com.moviesstreaming.app"); assert.match(a.target.sha256_cert_fingerprints[0], /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/); });

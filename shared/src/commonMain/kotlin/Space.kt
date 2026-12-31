@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -81,7 +81,7 @@ fun dropFor(box: String, d: SpaceDrop): String? = sealFor(box, spaceJson.encodeT
 fun openDrop(seed: ByteArray, sealed: String): SpaceDrop? = openSealed(Identity(seed), sealed)?.let { runCatching { spaceJson.decodeFromString(SpaceDrop.serializer(), it) }.getOrNull() }
 
 /** Whose a space is, without saying which profile to whoever reads the file. */
-fun spaceOwner(profile: String) = sha256("streamlah-space:$profile").take(24)
+fun spaceOwner(profile: String) = sha256("moviesstreaming-space:$profile").take(24)
 fun spaceFileName(id: String) = "space-$id.txt"
 /** The spaces here, by id. */
 const val SPACES = "spaces.json"

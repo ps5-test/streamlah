@@ -1,5 +1,5 @@
 <resources>
-    <style name="App" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="App" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#0B0C0F</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>

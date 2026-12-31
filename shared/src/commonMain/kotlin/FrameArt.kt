@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -1082,7 +1082,7 @@ private fun DrawScope.limeGem(path: Path, l: Float, t: Float, r: Float, b: Float
     drawPath(path, Color(0xFF2B3A06), style = Stroke(edgeW, join = StrokeJoin.Round))
 }
 
-// Founder: gold and StreamLah's lime.
+// Founder: gold and Movies Streaming's lime.
 
 private val FEATHER by lazy { svg("M0 0 C-30 -13 -78 -14 -118 -2 C-80 9 -34 10 0 0Z") }
 private val FEATHERS_BACK = floatArrayOf(-52f, 1.05f, -38f, 1.25f, -23f, 1.38f, -8f, 1.3f, 8f, 1.1f, 22f, .85f)

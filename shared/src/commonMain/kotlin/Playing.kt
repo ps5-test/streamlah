@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
@@ -113,9 +113,9 @@ enum class EpisodeLayout(val word: String) {
     val homeSearch: Boolean = false,
     /** Search as it was before: every source asked, a row for each. Off: each title once, the best sources asked first (TitleSearch.kt). Each profile's own. */
     val rowsSearch: Boolean = false,
-    /** Streamlah TV's Home has the categories (Movies & Dramas, Shorts, Anime) in its top line; off, as at first, only Home's button does. Each profile's own. */
+    /** Movies Streaming TV's Home has the categories (Movies & Dramas, Shorts, Anime) in its top line; off, as at first, only Home's button does. Each profile's own. */
     val homeKinds: Boolean = false,
-    /** Streamlah TV's Search has a remote's keys on the page ([TvSearchKeys]); off, only its box, for a remote app's or the system's keyboard. Each profile's own. */
+    /** Movies Streaming TV's Search has a remote's keys on the page ([TvSearchKeys]); off, only its box, for a remote app's or the system's keyboard. Each profile's own. */
     val tvKeys: Boolean = true,
     /** How many seconds a video is paused before its details come over it ([Prefs.pauseDetails], [PAUSE_WAITS]). Here as Prefs has no room for a field of its own. */
     val pauseAfter: Int = 5,
@@ -175,7 +175,7 @@ fun trailersMoved(o: JsonObject, mine: JsonObject): JsonObject {
 @Serializable @Immutable data class AppLook(
     /** The icon on the home screen, the Dock or the taskbar ([AppIcon]); Classic's turns Reindeer at Christmas where it can ([shownIcon]). Prefs' own "appIcon" until there was no room. */
     val icon: AppIcon = AppIcon.Classic,
-    /** The opening animation as Streamlah starts (issue 41, [Opening]): the icon in glass, then a glint that sweeps into the app. */
+    /** The opening animation as Movies Streaming starts (issue 41, [Opening]): the icon in glass, then a glint that sweeps into the app. */
     val opening: Boolean = true,
     /** Extensions, Installed says which sources were added from more than one list, and compares them ([SameSourcesScreen]). Off at first; nothing is removed by itself. */
     val twins: Boolean = false,
@@ -264,14 +264,39 @@ val SOURCES_AT_ONCE = listOf(0, 1, 2, 3, 4, 6, 8, 10, 12, 16)
  * An older app reading a newer one's takes its default for what moved.
  */
 object PrefsSerializer : JsonTransformingSerializer<Prefs>(Prefs.generatedSerializer()) {
+    private val movedToMore = listOf("lookAsked", "greetedYear", "christmasOffered", "fillOffered", "torrentStats", "discord", "focusNames", "hideSidePoster", "startAdvice", "startRating", "wholeStreamNames", "clickControls", "floatAway", "holdFast")
     override fun transformDeserialize(element: JsonElement): JsonElement {
         var o = element as? JsonObject ?: return element
+        // Older flat fields now in "extras" (MorePrefs): moved over, keeping what the person had chosen.
+        val oldMore = movedToMore.mapNotNull { k -> o[k]?.let { k to it } }.toMap()
+        if (oldMore.isNotEmpty()) {
+            val had = o["extras"] as? JsonObject ?: JsonObject(emptyMap())
+            o = JsonObject(o - movedToMore.toSet() + ("extras" to JsonObject(oldMore + had)))
+        }
         o["tags"]?.let { tags -> val posters = o["posters"] as? JsonObject ?: JsonObject(emptyMap()); o = JsonObject(o - "tags" + ("posters" to JsonObject(mapOf("tags" to tags) + posters))) }
         o["turn"]?.let { turn -> val turning = o["turning"] as? JsonObject ?: JsonObject(emptyMap()); o = JsonObject(o - "turn" + ("turning" to JsonObject(mapOf("withVideo" to turn) + turning))) }
         o = prefsMoved(o, o)
         return o
     }
 }
+
+/** Rarely changed settings, kept together so [Prefs.copy] stays under the DEX 255-register invoke limit on Android 17. */
+@Serializable @Immutable data class MorePrefs(
+    val lookAsked: Boolean = false,
+    val greetedYear: Int = 0,
+    val christmasOffered: Boolean = false,
+    val fillOffered: Boolean = false,
+    val torrentStats: Boolean = false,
+    val discord: Boolean = true,
+    val focusNames: Boolean = false,
+    val hideSidePoster: Boolean = true,
+    val startAdvice: Boolean = true,
+    val startRating: Boolean = true,
+    val wholeStreamNames: Boolean = false,
+    val clickControls: Boolean = false,
+    val floatAway: Boolean = true,
+    val holdFast: Boolean = true,
+)
 
 /** What a person chose in the player, kept for every video. */
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) @kotlinx.serialization.KeepGeneratedSerializer
@@ -319,21 +344,21 @@ data class Prefs(
     /** A computer's: 5.1 and 7.1 sent as they are, to speakers that are really there; else two channels, the rest mixed into them (a laptop that says it has 5.1, and earbuds on it, heard no voices). This device's. */
     val surround: Boolean = false,
     /** What plays, or is read, shows on Discord where it runs on the computer. */
-    val discord: Boolean = true,
+    
     /** A torrent's speed, peers and how much is in, over the video while it plays. */
-    val torrentStats: Boolean = false,
+    
     val history: Boolean = true, val checkNew: Boolean = true, val banner: Boolean = true,
     /** A notification when what is saved or being watched has a new episode or chapter ([Notifier]): while the app is closed too, where the device lets it. */
     val notifyNew: Boolean = true,
     /** A title's trailer plays without sound in the picture at the top of its page, once found (not on mobile data). */
     val heroTrailers: Boolean = true,
     /** A wide title page leaves out the poster beside its head where it has a wide picture and its logo: they show the same. */
-    val hideSidePoster: Boolean = true,
+    
     /** How it begins, and in which language ([TrailerLook]). */
     val trailer: TrailerLook = TrailerLook(),
     val autoUpdate: Boolean = true,
     /** Where Discover finds extensions: a directory's address (where its code led); empty for none, the person's own lists alone. */
-    val directory: String = "",
+    val directory: String = DEFAULT_DIRECTORY,
     /** Discover's Start here, closed for these picks ([Discovery.picksMark]); new picks show it again. */
     val picksClosed: String = "",
     /** Seconds that left and right move by. */
@@ -382,7 +407,7 @@ data class Prefs(
     /** The player's choices (Subtitles, Sound, Streams…) with their names beside their pictures; off, the pictures alone, each named under the mouse. */
     val buttonNames: Boolean = false,
     /** On a TV, a round button's name while the remote is on it (a title's page, the player's bar); off (as it starts), the pictures alone. This screen's, not synced. */
-    val focusNames: Boolean = false,
+    
     /** Pictures of other moments over the timeline, as the mouse or a finger goes along it. */
     val previews: Boolean = true,
     /** After a while paused, the title, the episode and its story over the picture. */
@@ -390,22 +415,22 @@ data class Prefs(
     /** While a video opens, the streams being tried and what is being done; off, only the title's picture. */
     val openingStreams: Boolean = true,
     /** Which stream? shows each stream's name whole, as its source writes it (its emojis, every tag and number), rather than tidied into lines and tags. */
-    val wholeStreamNames: Boolean = false,
+    
     /** Its age rating a moment as a video starts, where it has one. */
-    val startRating: Boolean = true,
+    
     /** As it starts, what IMDb's parents guide says is in it (violence, nudity and the like, and how much) in place of the age rating alone. */
-    val startAdvice: Boolean = true,
+    
     /** The speed a video starts at, each type's own; a watch party, Live TV and music play at 1, and a private space has one of its own ([SpaceData.speed]). */
     val speeds: Speeds = Speeds(),
     /** How fast audiobooks are heard (their player's Speed), the voice's pitch kept. */
     val listenSpeed: Float = 1f,
     val leftSwipe: Swipe = Swipe.Brightness, val rightSwipe: Swipe = Swipe.Volume, val doubleTap: Boolean = true,
     /** A double tap in the middle third plays and pauses (issue 18); the left and right thirds still move back and ahead. */
-    val tapMiddle: Boolean = true, val swipeSeek: Boolean = true, val turning: Turning = Turning(), val holdFast: Boolean = true,
+    val tapMiddle: Boolean = true, val swipeSeek: Boolean = true, val turning: Turning = Turning(), 
     /** On a computer, a click shows and hides the controls, as a tap does on a phone; off, moving the mouse brings them up. */
-    val clickControls: Boolean = false,
+    
     /** Leaving the app in the middle of a video leaves it in a small window. */
-    val floatAway: Boolean = true,
+    
     val text: Tint = Tint.White, val textSolid: Int = 100, val edge: Edge = Edge.Outline, /** Its outline's thickness and how wide its lines go ([SubtitleLook]). */ val subtitles: SubtitleLook = SubtitleLook(), val bold: Boolean = true, val font: Letters = Letters.Plain,
     /** How dark the box behind is; -1 is from before it could be set. */
     val box: Int = -1, val boxTint: Tint = Tint.Black,
@@ -413,7 +438,7 @@ data class Prefs(
      *  [text] and [boxTint] still say the nearest of the old few, for a version before; one changed there (no longer the nearest) stands over these. */
     val textRgb: Int = -1, val edgeRgb: Int = -1, val edgeSolid: Int = 100, val boxRgb: Int = -1,
     /** A TV asked once, as it starts, which look it is to have: Smooth or the full one (LookChoice.kt). This device's. */
-    val lookAsked: Boolean = false,
+    
     val graphics: Graphics = Graphics.Auto, val room: Room = Room.Ink, val accent: Accent = Accent.Lime, val start: Tab = Tab.Home, val names: Names = Names.Below,
     /** A phone's tabs at the bottom. */
     val dock: Dock = Dock.Classic,
@@ -485,9 +510,9 @@ data class Prefs(
     /** The theme and colour to go back to on the 26th, where a look of the season was taken ([christmasLooks]). */
     val roomBack: Room? = null, val accentBack: Accent? = null,
     /** The looks of the season have been offered on Home, once ([ChristmasCards]); they stay in Appearance. */
-    val christmasOffered: Boolean = false,
+    
     /** The year whose Merry Christmas was said on the 25th, so it is said once. */
-    val greetedYear: Int = 0,
+    
     /** A press clicks on a television and buzzes lightly on a phone. */
     val feel: Boolean = false,
     /** Home: the banner big or low; rows and cards closer together; an episode's picture and name hidden until it is watched. */
@@ -508,7 +533,7 @@ data class Prefs(
     /** Each source's Home as the person dragged it ([homeLines]): its rows by name and Home's parts among them; and its rows hidden. By source id. */
     val homeMix: Map<String, List<String>> = emptyMap(), val rowsOff: Map<String, Set<String>> = emptyMap(),
     /** The ready-made collections that fill themselves were offered (made, or put away): not again. */
-    val fillOffered: Boolean = false,
+    
     /** The library's order, and what it shows only (unread, downloaded, started) where a shelf holds what is read: the person's. */
     val librarySort: LibrarySort = LibrarySort.Saved, val libraryOnly: Set<LibraryOnly> = emptySet(),
     /** The library's manga and novels asked for new chapters every so many hours while the app is open (0: only by hand), those their source says are finished left out ([Store.updateLibrary]). This device's. */
@@ -585,7 +610,23 @@ data class Prefs(
     val addonGroups: List<AddonGroup> = emptyList(),
     /** Add-ons' and groups' rows on Home as the person arranged them: by the add-on's address, or [ADDON_GROUP] and the group's id. */
     val catalogs: Map<String, RowsLayout> = emptyMap(),
+    /** Rarely changed settings, kept together so [copy] stays under the DEX 255-argument limit on Android 17. */
+    val extras: MorePrefs = MorePrefs(),
 ) {
+    val lookAsked get() = extras.lookAsked
+    val greetedYear get() = extras.greetedYear
+    val christmasOffered get() = extras.christmasOffered
+    val fillOffered get() = extras.fillOffered
+    val torrentStats get() = extras.torrentStats
+    val discord get() = extras.discord
+    val focusNames get() = extras.focusNames
+    val hideSidePoster get() = extras.hideSidePoster
+    val startAdvice get() = extras.startAdvice
+    val startRating get() = extras.startRating
+    val wholeStreamNames get() = extras.wholeStreamNames
+    val clickControls get() = extras.clickControls
+    val floatAway get() = extras.floatAway
+    val holdFast get() = extras.holdFast
     val outline get() = subtitles.outline
     val boxSolid get() = if (box >= 0) box else if (ground) 70 else 0
     /** Novels: the room after each paragraph, in tenths of the words' size ([BOOK_GAPS]; [Ambience.gap]), and that room in dp. */
@@ -759,14 +800,14 @@ fun Prefs.withLines(source: String, lines: List<HomeLine>): Prefs {
     val kept = homeMix[source].orEmpty().filter { it !in keys }
     return copy(homeMix = homeMix + (source to keys + kept), homeRows = (lines.mapNotNull { (it as? HomeLine.Part)?.part } + HomePart.entries).distinct())
 }
-/** Whether Streamlah TV's Home has [l]: the source's rows, Keep watching and Live TV. The rest is only on the other app's. */
+/** Whether Movies Streaming TV's Home has [l]: the source's rows, Keep watching and Live TV. The rest is only on the other app's. */
 fun onLiteHome(l: HomeLine) = l is HomeLine.Of || l is HomeLine.Part && (l.part == HomePart.Live || l.part == HomePart.Watching)
 /** [some] of these lines as they were put in order, in the places those same ones had: the ones not among them stay where they are. */
 fun List<HomeLine>.withOrder(some: List<HomeLine>): List<HomeLine> { val next = some.iterator(); val keys = some.map { it.key }.toSet(); return map { if (it.key in keys && next.hasNext()) next.next() else it } }
 enum class Corners(val word: String, val dp: Int) { Square("Square", 3), Soft("Soft", 10), Round("Round", 20); val label get() = tr(word) }
 enum class TopBar(val word: String) { Fades("Fades in"), Fixed("Always solid"), Hides("Hides, then back"), Scrolls("With the page"); val label get() = tr(word) }
 /** New ones go at the end: a look's code holds the place. The fancy ones are Latin, Cyrillic or Vietnamese letters; others are the device's. */
-enum class AppLetters(val word: String) { Own("Streamlah's"), Device("This device's"), Serif("Serif"), Rounded("Rounded"), Condensed("Bold display"), Hand("Handwritten"), Pixel("Retro"); val label get() = tr(word) }
+enum class AppLetters(val word: String) { Own("Movies Streaming's"), Device("This device's"), Serif("Serif"), Rounded("Rounded"), Condensed("Bold display"), Hand("Handwritten"), Pixel("Retro"); val label get() = tr(word) }
 enum class HomeStyle(val word: String) { Standard("Standard"), Spotlight("Spotlight"); val label get() = tr(word) }
 enum class BannerSize(val word: String) { Big("Big"), Low("Compact"); val label get() = tr(word) }
 enum class Names(val word: String) { Below("Below the picture"), On("On the picture"), Hidden("Hidden"); val label get() = tr(word) }
@@ -845,7 +886,7 @@ enum class SubHue(val word: String, val deg: Float) {
     }
 }
 enum class Edge(val word: String) { None("None"), Outline("Outline"), Shadow("Shadow"); val label get() = tr(word) }
-/** A subtitle's letters: the three every device has, StreamLah's own fonts ([bundledSubFont]), and the person's own font file ([SUB_FONT_FILE]). */
+/** A subtitle's letters: the three every device has, Movies Streaming's own fonts ([bundledSubFont]), and the person's own font file ([SUB_FONT_FILE]). */
 enum class Letters(val word: String) { Plain("Plain"), Serif("Serif"), Mono("Typewriter"), Rounded("Rounded"), Condensed("Bold display"), Hand("Handwritten"), Pixel("Retro"), Own("Your own font"); val label get() = tr(word) }
 val encodings: Map<String, String> = linkedMapOf(
     "Chinese, simplified" to "GB18030", "Chinese, traditional" to "Big5", "Japanese" to "Shift_JIS", "Korean" to "EUC-KR", "Thai" to "windows-874", "Vietnamese" to "windows-1258", "Western European" to "windows-1252",
@@ -1111,7 +1152,7 @@ fun introDbBody(imdb: String, film: Boolean, season: Int?, episode: Int?, kind: 
 /** As AniSkip takes it: [sender] is this device's own random id, which it asks for; [provider] the source it played from. */
 fun aniSkipBody(kind: SkipKind, fromMs: Long, toMs: Long, durationMs: Long, provider: String, sender: String): String = JsonObject(mapOf(
     "skipType" to JsonPrimitive(when (kind) { SkipKind.Intro -> "op"; SkipKind.Recap -> "recap"; SkipKind.Credits -> "ed" }),
-    "providerName" to JsonPrimitive(provider.ifBlank { "Streamlah" }.take(60)),
+    "providerName" to JsonPrimitive(provider.ifBlank { "Movies Streaming" }.take(60)),
     "startTime" to sec(fromMs), "endTime" to sec(toMs), "episodeLength" to sec(durationMs),
     "submitterId" to JsonPrimitive(sender),
 )).toString()
@@ -1214,7 +1255,7 @@ fun lookupName(name: String): String = releaseless(name)
  * that plays, of another of the streams, or none at all.
  */
 /** What the player says it is where a browser is turned away (403, 428): some servers let players in, as Nuvio's player finds. */
-const val PLAYER_AGENT = "StreamLahPlayer/1.0"
+const val PLAYER_AGENT = "MoviesStreamingPlayer/1.0"
 /** Where that was so, this time the app is open. */
 val playerHosts: MutableSet<String> = HashSet()
 /** Those that turned mpv away and gave their files to the app's own client (MpvVideo): asked through it at once from then on. */

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -453,10 +453,10 @@ fun ExploredScreen(screen: Screen.DetailsOf, nav: Nav) {
     val head = @Composable { m: Modifier ->
         Column(m) {
             Box(bar.ofName) { TitleName(t, d) { how, logo -> named = how; bar.named(how, logo) } }
-            // Its scores on IMDb, Rotten Tomatoes, Metacritic, TMDB and the rest, as a source's title shows them; its own score among them, not beside. Each opens its page in StreamLah's own browser.
+            // Its scores on IMDb, Rotten Tomatoes, Metacritic, TMDB and the rest, as a source's title shows them; its own score among them, not beside. Each opens its page in Movies Streaming's own browser.
             val scores by produceState(emptyList<Score>(), d) { if (d != null) value = store.scoresOf(t, d) { value = it } }
             Meta(if (scores.isNotEmpty()) t.copy(score = null) else t, d?.minutes, Modifier.padding(top = 12.dp), d?.rating)
-            ArrivingPart(scores.isNotEmpty()) { Scores(scores, Modifier.padding(top = 10.dp)) { s -> s.page?.let { nav.push(Screen.Site(it)) } } }
+            ArrivingPart(scores.isNotEmpty()) { Scores(scores, Modifier.padding(top = 10.dp)) { } }
             // The series it is in: Part 5 of 10 · its collection, and a universe's.
             ArrivingPart(series.second.isNotEmpty()) { SeriesLines(t, series, nav, Modifier.padding(top = 10.dp).widthIn(max = 620.dp)) }
             about?.line?.let { Txt(it, type.label.copy(color = Ink.ivory.copy(alpha = .8f)), Modifier.padding(top = 10.dp), 2) }

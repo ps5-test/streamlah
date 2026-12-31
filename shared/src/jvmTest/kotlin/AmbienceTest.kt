@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -89,12 +89,12 @@ class AmbienceTest {
         scope.cancel()
     }
 
-    @Test fun everySoundIsHere() = runBlocking<Unit> { for (s in NatureSound.entries) assertTrue(com.streamlah.res.Res.readBytes("files/ambience/${s.key}.m4a").size in 100_000..900_000, s.key) }
+    @Test fun everySoundIsHere() = runBlocking<Unit> { for (s in NatureSound.entries) assertTrue(com.moviesstreaming.res.Res.readBytes("files/ambience/${s.key}.m4a").size in 100_000..900_000, s.key) }
 
     /** The computer's own loops, on the real mpv, too quiet to hear: AMBIENCE_LIVE=1. */
-    @Test fun live() { if (System.getenv("AMBIENCE_LIVE") == null) return; System.setProperty("streamlah.native", java.io.File("../desktopApp/native/macos").canonicalPath); runBlocking {
+    @Test fun live() { if (System.getenv("AMBIENCE_LIVE") == null) return; System.setProperty("moviesstreaming.native", java.io.File("../desktopApp/native/macos").canonicalPath); runBlocking {
         val scope = CoroutineScope(coroutineContext + Job()); val opened = ArrayList<SoundLoop?>()
-        val p = AmbiencePlayer(scope) { s -> desktopLoop(s.key, com.streamlah.res.Res.readBytes("files/ambience/${s.key}.m4a")).also { opened += it } }
+        val p = AmbiencePlayer(scope) { s -> desktopLoop(s.key, com.moviesstreaming.res.Res.readBytes("files/ambience/${s.key}.m4a")).also { opened += it } }
         val all = NatureSound.entries.associateWith { 5 }
         val t = System.currentTimeMillis(); p.play(all); until("not all open") { p.sounding.size == all.size }; println("live: ${opened.size} loops open in ${System.currentTimeMillis() - t} ms"); assertTrue(opened.none { it == null })
         delay(1500); p.stop(); until("some play on") { p.sounding.isEmpty() }; delay(500); scope.cancel()

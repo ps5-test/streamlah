@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
@@ -82,10 +82,10 @@ internal fun LibraryPhone(nav: Nav, kept: SaveableStateHolder) {
     val store = LocalStore.current
     LibraryOpens(nav)
     val part = libraryPart(nav)
-    store.platform.BackHandler(part != LibraryPart.Mine && nav.stack.isEmpty() && (nav.tab == Tab.Library || nav.tab == Tab.Downloads)) { nav.backToShelves() }
+    store.platform.BackHandler(part != LibraryPart.Downloads && nav.stack.isEmpty() && (nav.tab == Tab.Library || nav.tab == Tab.Downloads)) { nav.backToShelves() }
     AnimatedContent(part, Modifier.fillMaxSize().clipToBounds(), transitionSpec = {
         if (store.light) return@AnimatedContent EnterTransition.None togetherWith ExitTransition.None
-        val way = if (targetState != LibraryPart.Mine) SlideDirection.Start else SlideDirection.End
+        val way = if (targetState == LibraryPart.Downloads) SlideDirection.End else SlideDirection.Start
         val time = tween<IntOffset>(300, easing = FastOutSlowInEasing)
         slideIntoContainer(way, time) togetherWith slideOutOfContainer(way, time)
     }) { down ->
@@ -101,9 +101,10 @@ internal fun LibraryPhone(nav: Nav, kept: SaveableStateHolder) {
                         val go = nav.libraryMenu; val dots = !wheelOn()
                         // A narrow phone or a long name: Bookmarks goes under ··· rather than the name being cut.
                         val keys = 2 + (if (bellHere(store)) 1 else 0) + (if (dots) 1 else 0)
-                        val tucked = with(LocalDensity.current) { measurer.measure(name, said, maxLines = 1).size.width.toDp() } + EDGE + 12.dp + 46.dp * keys > maxWidth
+                        val tucked = with(LocalDensity.current) { measurer.measure(name, said, maxLines = 1).size.width.toDp() } + EDGE + 56.dp + 46.dp * keys > maxWidth
                         SideEffect { nav.marksTucked = tucked }
-                        Row(Modifier.padding(start = EDGE, end = 10.dp, bottom = 6.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
+                        Row(Modifier.padding(start = EDGE - 12.dp, end = 10.dp, bottom = 6.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
+                            Box(Modifier.pressable(22.dp) { nav.downloadsPart = true; nav.shelfOver = null }.semantics { contentDescription = tr("Back") }.size(44.dp), Alignment.Center) { Icon(Icons.back, 21.dp, Ink.ivory) }
                             Txt(name, said, Modifier.weight(1f), 1)
                             UpdatesAndBookmarks(nav, marks = !tucked)
                             DownloadsKey(nav)

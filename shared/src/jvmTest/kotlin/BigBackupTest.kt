@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -45,7 +45,7 @@ class BigBackupTest {
             assertEquals(null, p.placeOf(backups))
             // The first time, where downloads are kept.
             assertEquals(first, p.placeOf(FilePlace("backup", first.path)))
-            p.keepPlace(backups, File(kept, "Streamlah-backup.json"))
+            p.keepPlace(backups, File(kept, "Movies Streaming-backup.json"))
             // A log or a list saved elsewhere moves nothing.
             p.keepPlace(null, File(dir, "log.txt"))
             assertEquals(kept, DesktopPlatform(File(dir, "data"), File("/tmp/none"), scope).placeOf(FilePlace("backup", first.path)))

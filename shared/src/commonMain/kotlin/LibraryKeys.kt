@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -30,14 +30,24 @@ import androidx.compose.ui.unit.sp
 internal enum class LibraryPart(val at: String) { Mine("library-mine"), Downloads("library-downloads"), Updates("library-updates"), Bookmarks("library-bookmarks") }
 
 internal fun libraryPart(nav: Nav) = when {
-    nav.downloadsPart -> LibraryPart.Downloads
     nav.shelfOver == UPDATES_SHELF -> LibraryPart.Updates
     nav.shelfOver == BOOKMARKS_SHELF -> LibraryPart.Bookmarks
+    nav.downloadsPart -> LibraryPart.Downloads
     else -> LibraryPart.Mine
 }
 
-/** Back to the Library's shelves from a page opened by its keys. */
-internal fun Nav.backToShelves() { if (downloadsPart) downloadsPart = false else shelfOver = null }
+/** Back from the Library's shelves to Downloads, and from Updates or Bookmarks to the shelves. */
+internal fun Nav.backToShelves() { if (!downloadsPart && shelfOver != null) shelfOver = null else { downloadsPart = true; shelfOver = null } }
+
+/** The small way into the Library's shelves from the top of Downloads. */
+@Composable
+internal fun LibraryTopButton(nav: Nav, modifier: Modifier = Modifier) {
+    val type = LocalType.current
+    Row(modifier.pressable(20.dp) { nav.downloadsPart = false; nav.shelfOver = null }.semantics { contentDescription = tr("Library") }.height(36.dp).background(Ink.raised, RoundedCornerShape(18.dp)).padding(horizontal = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Icon(Icons.library, 16.dp, Ink.ivory)
+        Txt(tr("Library"), type.small.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+    }
+}
 
 /** A category's Library opens on that category's titles; another category chosen, a page of the last one's is left. */
 @Composable

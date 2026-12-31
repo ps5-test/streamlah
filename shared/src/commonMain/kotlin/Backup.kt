@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
@@ -29,7 +29,8 @@ data class Backup(@kotlinx.serialization.EncodeDefault val app: String = BACKUP_
     }
 }
 
-const val BACKUP_APP = "StreamLah"
+const val BACKUP_APP = "Movies Streaming"
+const val OLD_BACKUP_APP = "Movies Streaming"
 internal val backupJson = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNulls = false }
 
 /** [b]'s JSON, packed (gzip). On Android and computers written as a stream: all of it as one text, 100 MB with many extensions' lists, was more than a phone's memory held. */
@@ -64,14 +65,14 @@ private fun outside(text: String): Outside? = runCatching {
     val at = text.take(1000).indexOf(mark); if (at < 0) return null
     val from = at + mark.length; val to = text.indexOf('"', from); if (to < 0) return null
     val o = backupJson.parseToJsonElement(text.substring(0, from) + text.substring(to)).jsonObject
-    o.takeIf { it["app"]?.jsonPrimitive?.contentOrNull == BACKUP_APP && ("locked" in it || "packed" in it) }?.let { Outside(it, text, from, to) }
+    o.takeIf { it["app"]?.jsonPrimitive?.contentOrNull in setOf(BACKUP_APP, OLD_BACKUP_APP) && ("locked" in it || "packed" in it) }?.let { Outside(it, text, from, to) }
 }.getOrNull()
 
 /** Null when [text] isn't a backup of this app's, or is locked ([lockedBackup]). Reads those from before they were packed too. */
 fun parseBackup(text: String): Backup? = runCatching {
     outside(text)?.let { x -> return if ("locked" in x.says) null else unpackBackup(x.bytes()) }
     val o = backupJson.parseToJsonElement(text.trim()).jsonObject
-    if (o["app"]?.jsonPrimitive?.contentOrNull != BACKUP_APP || "locked" in o || "packed" in o) null else backupJson.decodeFromJsonElement<Backup>(o)
+    if (o["app"]?.jsonPrimitive?.contentOrNull !in setOf(BACKUP_APP, OLD_BACKUP_APP) || "locked" in o || "packed" in o) null else backupJson.decodeFromJsonElement<Backup>(o)
 }.getOrNull()
 
 /** Whether [text] is a backup of this app's locked with a password. */

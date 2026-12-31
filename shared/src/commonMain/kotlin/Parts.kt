@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -457,7 +457,7 @@ private fun placeholderBrush(name: String, size: Size): Brush {
     return Brush.linearGradient(listOf(a, b), Offset.Zero, Offset(size.width, size.height))
 }
 
-/** What stands in for a picture: the StreamLah mark, faint, and the title's name where there is room for it. */
+/** What stands in for a picture: the Movies Streaming mark, faint, and the title's name where there is room for it. */
 @Composable
 private fun PosterStandIn(name: String, w: Dp, h: Dp) {
     val light = Ink.light
@@ -515,6 +515,35 @@ internal fun Modifier.watched(over: androidx.compose.runtime.MutableState<Boolea
     awaitPointerEventScope { while (true) { val e = awaitPointerEvent(PointerEventPass.Initial); if (e.changes.firstOrNull()?.type == PointerType.Mouse) { if (e.type == PointerEventType.Enter) over.value = true else if (e.type == PointerEventType.Exit) over.value = false } } }
 }
 
+/** A poster's scores: IMDb, Rotten Tomatoes' Tomatometer and Popcornmeter, stacked small at its top right; its source's own star while those are looked for or absent. */
+@Composable
+internal fun PosterRatings(t: Title, modifier: Modifier = Modifier) {
+    val store = LocalStore.current
+    val got = store.posterRatings(t)
+    if (got == null && store.prefs.posters.scores) LaunchedEffect(t.key) { store.loadPosterRatings(t) }
+    val fallback = shownStar(t.score)
+    if (got.isNullOrEmpty()) { if (fallback != null) ScoreTag(fallback, modifier); return }
+    val imdb = got.firstOrNull { it.by == Rater.Imdb }
+    val critics = got.firstOrNull { it.by == Rater.Tomatoes }
+    val pop = got.firstOrNull { it.by == Rater.Popcorn }
+    Column(modifier.padding(6.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        imdb?.let { PosterStarPill("IMDb", it.shown.removeSuffix("/10"), Color(0xFFF5C542)) }
+        critics?.let { PosterStarPill("RT", it.shown, if (it.good) Color(0xFFFF6A5A) else Color(0xFF5FE08B)) }
+        pop?.let { PosterStarPill("POP", it.shown, Color(0xFFFFC857)) }
+        if (imdb == null && fallback != null) ScoreTag(fallback, Modifier)
+    }
+}
+
+/** One of [PosterRatings]' small lines: the service's short name in its colour, then its score. */
+@Composable
+private fun PosterStarPill(label: String, value: String, hue: Color) = Txt(
+    androidx.compose.ui.text.buildAnnotatedString {
+        pushStyle(androidx.compose.ui.text.SpanStyle(color = hue)); append(label); pop(); append(" $value")
+    },
+    LocalType.current.small.copy(color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = .1.sp, lineHeight = 11.sp),
+    Modifier.drawBehind { drawRoundRect(Color(0xBF000000), cornerRadius = CornerRadius(6.dp.toPx())) }.padding(horizontal = 5.dp, vertical = 2.dp),
+)
+
 /**
  * A poster's tags: its quality at the top left and DUB · SUB under it, as its source tells; and with Details from names (issue 53), what its name says:
  * its quality where the source tells none, the languages it is heard in under it (HI · KO, DUAL, MULTI; all of them by name while it is [over]), and the
@@ -522,16 +551,25 @@ internal fun Modifier.watched(over: androidx.compose.runtime.MutableState<Boolea
  */
 @Composable
 internal fun androidx.compose.foundation.layout.BoxScope.PosterTags(t: Title, w: Dp, look: CardLook, start: Dp, starred: Boolean, over: Boolean, low: Boolean) {
-    val facts = if (look.nameTags && !t.explored && !t.read) remember(t.whole) { factsIn(t.whole) } else null
-    val q = (if (look.tags) qualityTag(t.quality) else null) ?: facts?.quality
+    val store = LocalStore.current
+    val facts = if (!t.explored && !t.read) remember(t.whole) { factsIn(t.whole) } else null
+    // Stream sources' own qualities and release kinds, asked for a poster's corners: 4K / 1080p, WEB-DL / BluRay.
+    val src = if (look.tags && !t.read) store.posterSource(t) else null
+    if (look.tags && src == null && !t.read) LaunchedEffect(t.key) { store.loadPosterSource(t) }
+    val streamQ = src?.takeIf { it.height > 0 }?.let { heightName(it.height)?.uppercase() }
+    val nameRel = facts?.release
+    // The sources' best quality first, else the title's own; what its name says adds languages and parts only with name tags.
+    val q = if (look.tags) streamQ ?: qualityTag(t.quality) ?: facts?.quality ?: nameRel else null
+    val rawKinds = src?.releases?.takeIf { it.isNotEmpty() } ?: listOfNotNull(nameRel)
+    val kinds = if (look.tags) rawKinds.map { when (it) { "BluRay" -> "BLURAY"; "WEBRip" -> "WEBRIP"; else -> it } }.filter { it != q }.distinct().take(2) else emptyList()
     val d = if (look.tags) dubTag(t.dub) else null
-    val heard = facts?.heard?.let { h -> if (over && facts.languages.isNotEmpty()) facts.languages.joinToString(listComma()) { tr(it) } else h }
-    val lines = listOfNotNull(q?.let { it to ("CAM" in it) }, d?.let { it to false }, heard?.let { it to false }, facts?.parts?.takeIf { !low }?.let { it to false })
-    // Only the first line shares the top with the score.
+    val heard = if (look.nameTags) facts?.heard?.let { h -> if (over && facts.languages.isNotEmpty()) facts.languages.joinToString(listComma()) { tr(it) } else h } else null
+    val lines = listOfNotNull(q?.let { it to ("CAM" in it) }) + kinds.map { it to ("CAM" in it) } + listOfNotNull(d?.let { it to false }, heard?.let { it to false }, facts?.parts?.takeIf { look.nameTags && !low }?.let { it to false })
+    // Only the first line shares the top with the scores.
     if (lines.isNotEmpty()) Column(Modifier.align(Alignment.TopStart).padding(start = start)) {
-        lines.forEachIndexed { i, (text, warn) -> Tag(text, if (i == 0) Modifier.widthIn(max = w - start - if (starred) 46.dp else 0.dp) else Modifier.widthIn(max = w - start).offset(y = (-6 * i).dp), warn) }
+        lines.forEachIndexed { i, (text, warn) -> Tag(text, if (i == 0) Modifier.widthIn(max = w - start - if (starred) 58.dp else 0.dp) else Modifier.widthIn(max = w - start).offset(y = (-6 * i).dp), warn) }
     }
-    if (low) facts?.parts?.let { Tag(it, Modifier.align(Alignment.BottomEnd)) }
+    if (low) facts?.parts?.takeIf { look.nameTags }?.let { Tag(it, Modifier.align(Alignment.BottomEnd)) }
 }
 
 @Composable
@@ -564,14 +602,14 @@ fun PosterCard(t: Title, w: Dp, modifier: Modifier = Modifier, progress: Float? 
             Poster(t, w, w * tall, radius = look.corners)
             if (store.christmasDressed && christmasSnowed(t.key)) ChristmasCardSnow(w, Modifier.align(Alignment.TopStart))
             if (saved) Ribbon(Modifier.align(Alignment.TopStart).padding(start = 9.dp))
-            // Its quality, DUB · SUB under it, at the top left (beside a ribbon); its score at the top right: as sites that show both do.
-            val star = if (look.scores && !done && chosen == null) shownStar(t.score) else null
-            // A mark (Part 12, New · E10) and the score share the top when both fit; else the score goes under it, at the right, never over its words.
+            // Its quality, DUB · SUB under it, at the top left (beside a ribbon); its scores at the top right: as sites that show both do.
+            val starred = look.scores && !done && chosen == null
+            // A mark (Part 12, New · E10) and the scores share the top when both fit; else the scores go under it, at the right, never over its words.
             if (badge != null) androidx.compose.ui.layout.Layout({
                 Box(Modifier.padding(start = besideRibbon).padding(7.dp).widthIn(max = w - besideRibbon - if (done) 44.dp else 14.dp).background(Ink.pandan, RoundedCornerShape(9.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) {
                     Txt(badge, type.small.copy(color = Ink.on, fontWeight = FontWeight.Black), maxLines = 1)
                 }
-                if (star != null) ScoreTag(star, Modifier)
+                if (starred) PosterRatings(t, Modifier)
             }, Modifier.matchParentSize()) { parts, c ->
                 val free = c.copy(minWidth = 0, minHeight = 0)
                 val mark = parts[0].measure(free); val score = parts.getOrNull(1)?.measure(free)
@@ -583,8 +621,8 @@ fun PosterCard(t: Title, w: Dp, modifier: Modifier = Modifier, progress: Float? 
                     }
                 }
             }
-            if (badge == null) PosterTags(t, w, look, besideRibbon, star != null, over.value, low = names != Names.On && progress == null)
-            if (star != null && badge == null) ScoreTag(star, Modifier.align(Alignment.TopEnd))
+            if (badge == null) PosterTags(t, w, look, besideRibbon, starred, over.value, low = names != Names.On && progress == null)
+            if (starred && badge == null) PosterRatings(t, Modifier.align(Alignment.TopEnd))
             if (done && chosen == null) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).size(22.dp).background(Ink.pandan, CircleShape).semantics { contentDescription = tr("Completed") }, Alignment.Center) { Icon(Icons.check, 13.dp, Ink.on) }
             if (names == Names.On) Txt(called ?: look.nameOf(t), type.small.copy(color = Color.White), Modifier.align(Alignment.BottomStart).width(w).drawBehind {
                 drawRoundRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000))), Offset(0f, -18.dp.toPx()), Size(size.width, size.height + 18.dp.toPx()), CornerRadius(look.corners.toPx()))

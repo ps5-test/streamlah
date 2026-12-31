@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 /**
  * What an AI (a small one most of all) slips into a translation: a word of another language in the midst of it, as the Hebrew

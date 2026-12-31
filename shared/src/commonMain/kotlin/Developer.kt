@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,7 +35,7 @@ fun BoxScope.DeveloperPanel(nav: Nav) {
     Box(Modifier.fillMaxSize().dimsPage().clickable(null, null) { close() }.focusProperties { canFocus = false })
     Column(Modifier.align(Alignment.Center).width(360.dp).background(Ink.panel, RoundedCornerShape(26.dp)).padding(26.dp).keepsFocus(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
         Txt("Latrixz", type.title)
-        Txt(tr("Developer of Streamlah"), type.small)
+        Txt(tr("Developer of Movies Streaming"), type.small)
         Row(Modifier.padding(top = 18.dp, bottom = 14.dp), Arrangement.spacedBy(22.dp)) {
             places.forEachIndexed { i, p ->
                 Column(Modifier.width(84.dp), horizontalAlignment = Alignment.CenterHorizontally) {

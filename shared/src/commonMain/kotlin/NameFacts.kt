@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 /** What only a release's name has: sizes, how it was made, its sounds. A title's own name has none of them. */
 private val releaseMark = Regex("(?i)\\b(?:480|576|720|1080|1440|2160)[pi]\\b|\\bweb-?(?:dl|rip)\\b|\\bblu-?ray\\b|\\b(?:hd|dvd|br|bd)-?rip\\b|\\b(?:dual|multi)[\\s-]*audio\\b|\\bx26[45]\\b|\\bhevc\\b|\\{\\s*S\\d{1,2}\\s*E\\d{1,3}[^}]*\\}")
@@ -33,14 +33,14 @@ fun trailerNames(name: String): List<String> {
  * What a site's name for a title says of it (issue 53), for its poster's corners: [languages] it is heard in ([languagesOf]' names, in the order written),
  * [sounds] where it only says that there are several ("DUAL", "MULTI"), [parts] out so far ("P1–3", "E1–6"), and its [quality] ("WEB-DL").
  */
-data class NameFacts(val languages: List<String> = emptyList(), val sounds: String? = null, val parts: String? = null, val quality: String? = null) {
+data class NameFacts(val languages: List<String> = emptyList(), val sounds: String? = null, val parts: String? = null, val quality: String? = null, /** What it was made from (WEB-DL, BluRay...), where its name says. */ val release: String? = null) {
     /** Its sounds on a poster: HI · KO, else DUAL or MULTI. */
     val heard: String? get() = when {
         languages.size > 2 -> "MULTI"
         languages.isNotEmpty() -> languages.joinToString(" · ") { languagesOf[it]!!.first().uppercase() }
         else -> sounds
     }
-    val any get() = heard != null || parts != null || quality != null
+    val any get() = heard != null || parts != null || quality != null || release != null
 }
 
 /** Languages by the words a name says them with: not their codes, which are words of their own. */
@@ -53,10 +53,14 @@ private val wordOf = Regex("(?i)(?<![\\p{L}\\d])$anyLanguage(?![\\p{L}\\d])")
 private val dual = Regex("(?i)\\bdual[\\s-]*audio\\b"); private val multi = Regex("(?i)\\bmulti(?:ple)?[\\s-]*audio\\b")
 private val partsIn = Regex("(?i)(?<![\\p{L}\\d])(?:P\\.?|parts?\\.?)\\s*(\\d{1,2})\\s*(?:[-–&]|to)\\s*(?:P\\.?|parts?\\.?)?\\s*(\\d{1,2})(?!\\d|p\\b)")
 private val episodesIn = Regex("(?i)(?<!\\p{L})(?:E|EPs?|episodes?)[\\s.]*0*(\\d{1,4})(?:\\s*(?:[-–&]|to)\\s*(?:E|EPs?|episodes?)?[\\s.]*0*(\\d{1,4}))?\\s*(?:is\\s+)?added\\b")
-private val qualities = listOf(
-    "CAM" to Regex("(?i)\\bhd-?cam(?:-?rip)?\\b|\\bcam-?rip\\b|\\bhd-?t[sc]\\b|\\btelesync\\b"), "4K" to Regex("(?i)\\b(?:2160p|4k|uhd)\\b"), "BLURAY" to Regex("(?i)\\b(?:blu-?ray|bd-?rip|br-?rip)\\b"),
-    "WEB-DL" to Regex("(?i)\\bweb-?dl\\b"), "WEBRIP" to Regex("(?i)\\bweb-?rip\\b"), "WEB-HD" to Regex("(?i)\\bweb-?hd\\b"), "HDRIP" to Regex("(?i)\\bhd-?rip\\b"),
-    "1080P" to Regex("(?i)\\b1080p\\b"), "720P" to Regex("(?i)\\b720p\\b"),
+private val camName = Regex("(?i)\\bhd-?cam(?:-?rip)?\\b|\\bcam-?rip\\b|\\bhd-?t[sc]\\b|\\btelesync\\b")
+private val nameQualities = listOf(
+    "CAM" to camName, "4K" to Regex("(?i)\\b(?:2160p|4k|uhd)\\b"), "1080P" to Regex("(?i)\\b1080p\\b"), "720P" to Regex("(?i)\\b720p\\b"), "480P" to Regex("(?i)\\b480p\\b"),
+)
+private val nameReleases = listOf(
+    "CAM" to camName, "REMUX" to Regex("(?i)\\bremux\\b"), "BluRay" to Regex("(?i)\\b(?:blu-?ray|bd-?rip|br-?rip)\\b"),
+    "WEBRip" to Regex("(?i)\\bweb-?rip\\b"), "WEB-DL" to Regex("(?i)\\bweb-?dl\\b"), "WEB-HD" to Regex("(?i)\\bweb-?hd\\b"),
+    "HDRIP" to Regex("(?i)\\bhd-?rip\\b"), "HDTV" to Regex("(?i)\\b(?:hdtv|pdtv|tv-?rip)\\b"), "DVD" to Regex("(?i)\\b(?:dvd-?rip|dvd(?:5|9)?)\\b"),
 )
 
 /**
@@ -71,5 +75,6 @@ fun factsIn(name: String): NameFacts {
         return if (b != null && b > a) "$letter$a–$b" else if (b == null) "$letter$a" else null
     }
     val parts = episodesIn.find(name)?.let { span(it, "E") } ?: partsIn.find(name)?.let { span(it, "P") }
-    return NameFacts(languages, if (multi.containsMatchIn(name)) "MULTI" else if (dual.containsMatchIn(name)) "DUAL" else null, parts, qualities.firstOrNull { (_, r) -> r.containsMatchIn(name) }?.first)
+    return NameFacts(languages, if (multi.containsMatchIn(name)) "MULTI" else if (dual.containsMatchIn(name)) "DUAL" else null, parts,
+        nameQualities.firstOrNull { (_, r) -> r.containsMatchIn(name) }?.first, nameReleases.firstOrNull { (_, r) -> r.containsMatchIn(name) }?.first)
 }

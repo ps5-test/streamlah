@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -106,7 +106,7 @@ internal class ExoThumbs(private val context: Context, private val sources: Medi
             if (abs(at - ms) > near) failed += ms
             while (made.size > MOST) made.remove(made.keys.maxBy { abs(it - looking.coerceAtLeast(0)) })
         }.onFailure {
-            android.util.Log.w("StreamLah", "No preview at $ms (${if (chip) "chip" else "processor"}): ${generateSequence(it) { e -> e.cause }.last()}")
+            android.util.Log.w("Movies Streaming", "No preview at $ms (${if (chip) "chip" else "processor"}): ${generateSequence(it) { e -> e.cause }.last()}")
             close()
             if (made.isEmpty() && !chip) chip = true
             else { failed += ms; if (made.isEmpty() || ++fails >= 3) broken = true }

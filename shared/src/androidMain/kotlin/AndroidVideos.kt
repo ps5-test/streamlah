@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.Manifest
 import android.content.ContentUris

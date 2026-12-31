@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.*
 import java.io.File
@@ -9,7 +9,7 @@ import kotlin.test.*
 class MpvRealLive {
     @Test fun channels() {
         val lines = System.getenv("CHANNELS")?.let { File(it).readLines().filter(String::isNotBlank) } ?: return
-        System.setProperty("streamlah.native", File("../desktopApp/native/macos").canonicalPath)
+        System.setProperty("moviesstreaming.native", File("../desktopApp/native/macos").canonicalPath)
         val apart = System.getenv("APART") != null
         runBlocking(Dispatchers.IO) { coroutineScope { for ((i, l) in lines.withIndex()) launch {
             val (kind, url) = l.split(" ", limit = 2)
@@ -27,7 +27,7 @@ class MpvRealLive {
     /** A film from a server about as fast as it plays, or slower: SMOOTH=<url> [SMOOTHSECS=45] says how often it stopped to load, for how long, and how far it came. */
     @Test fun smooth() {
         val url = System.getenv("SMOOTH") ?: return
-        System.setProperty("streamlah.native", File("../desktopApp/native/macos").canonicalPath)
+        System.setProperty("moviesstreaming.native", File("../desktopApp/native/macos").canonicalPath)
         val one = java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
         runBlocking(one) {
             val p = mpvVideo(okhttp3.OkHttpClient(), File("/tmp/none/smooth"), 0, false, previews = false); p.size(640, 360); p.look(Prefs(volume = 0))

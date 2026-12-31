@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.net.Uri
 import android.util.SparseArray

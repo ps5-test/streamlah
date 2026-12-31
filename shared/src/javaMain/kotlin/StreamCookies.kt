@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import okhttp3.Cookie
 import okhttp3.Interceptor

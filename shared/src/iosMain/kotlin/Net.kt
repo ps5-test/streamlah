@@ -1,5 +1,5 @@
 @file:OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-package com.streamlah
+package com.moviesstreaming
 
 import coil3.annotation.ExperimentalCoilApi
 import coil3.network.*

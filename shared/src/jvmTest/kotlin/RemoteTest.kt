@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.text.input.TextFieldState
 import kotlinx.coroutines.*
@@ -39,7 +39,7 @@ class RemoteTest {
     }
     private inner class Device(real: Platform, val relay: Relay, override val isTv: Boolean, var net: String) : Platform by real {
         val files = HashMap<String, String>(); val pressed = ArrayList<RemoteKey>(); var level = .5f
-        override val hasWindow = false; override val hasTouch = !isTv; override val deviceName = if (isTv) "Android TV · Streamlah · Bravia" else "Pixel 9"
+        override val hasWindow = false; override val hasTouch = !isTv; override val deviceName = if (isTv) "Android TV · Movies Streaming · Bravia" else "Pixel 9"
         override suspend fun read(name: String) = files[name]
         override suspend fun write(name: String, text: String) { files[name] = text }
         override fun nudgeVolume(by: Float): Float { level = (level + by).coerceIn(0f, 1f); return level }
@@ -104,9 +104,9 @@ class RemoteTest {
         return RemoteAsk(Screen.Play(t, e, i, at), PartyMedia(name, "Kisskh", t.url, token(e[i].data), 2024, season = 1, episode = i + 1), hushed) }
 
     @Test fun links() {
-        val l = parseLink(remoteLink("123456", "abc")); assertEquals(Gives.Remote, l?.gives); assertNull(parseLink("streamlah://remote?code=12&k=x"))
+        val l = parseLink(remoteLink("123456", "abc")); assertEquals(Gives.Remote, l?.gives); assertNull(parseLink("moviesstreaming://remote?code=12&k=x"))
         val code = "k1-secret"; assertEquals(32, syncRoom(code).length); assertEquals(32, syncRemoteKey(code).size)
-        assertNotEquals(syncRoom(code), sha256("streamlah-remote-key|$code").take(32)); assertNotEquals(pairRoom("123456"), pairRoom("123457"))
+        assertNotEquals(syncRoom(code), sha256("moviesstreaming-remote-key|$code").take(32)); assertNotEquals(pairRoom("123456"), pairRoom("123457"))
     }
     @Test fun kept() {
         val s = RemoteScreen("a".repeat(32), "me", newRemoteKey(), "Bravia", true, 5); val all = mapOf(s.room to s)

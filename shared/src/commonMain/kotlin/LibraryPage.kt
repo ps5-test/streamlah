@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -105,7 +105,7 @@ fun LibraryScreen(nav: Nav, under: Boolean = false) {
         val shelves: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
             if (own == null) item(key = " all") { ShelfWord(tr("All"), onAll, count = all.size) { nav.shelf = null } }
             items(kinds, key = { "media:" + it.first.name }) { (k, titles) -> ShelfWord(k.label, on == null && kind == k, Modifier.leftFrom(nav, "shelf " + k.name, menu = true), count = titles.size, mark = k, onLong = { if (titles.isNotEmpty()) { nav.leftFrom = "shelf " + k.name; categorySheet(store, nav, k, titles) } }) {
-                // A TV's own category, open already: pressed, another is chosen (Streamlah TV had a pill of them here).
+                // A TV's own category, open already: pressed, another is chosen (Movies Streaming TV had a pill of them here).
                 if (own != null && on == null && shown == null && !elsewhere && store.platform.isTv) { nav.leftFrom = "shelf " + k.name; kindSheet(store, nav) } else nav.shelf = "media:" + k.name } }
             if (doneShown) item(key = " done") { ShelfWord(tr("Completed"), atDone, if (atDone && finished.isEmpty()) Modifier.focusRequester(nav.entry) else Modifier, count = finished.size) { nav.shelf = DONE_SHELF } }
             items(trackers, key = { "tracker:" + it.id }) { t -> ShelfWord(t.label, on?.first == t) { if (on?.first == t) lists.pull(true) else { nav.shelf = "tracker:" + t.id; lists.pull() } } }
@@ -289,7 +289,7 @@ private fun FillOffer(store: Store, offer: List<Triple<String, String, Int>>, mo
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(tr("Make them"), Icons.plus, Look.Primary) { store.makeFilled(offer.map { it.first }) }
-            Button(tr("Not now")) { store.setPrefs { it.copy(fillOffered = true) } }
+            Button(tr("Not now")) { store.setPrefs { it.copy(extras = it.extras.copy(fillOffered = true)) } }
         }
     }
 }

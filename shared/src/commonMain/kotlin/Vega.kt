@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -260,7 +260,7 @@ class VegaPlugins(private val platform: Platform, private val keep: (key: String
 
     /** Its modules made ready for QuickJS (files/vega-tidy.js); null where that failed, and they are kept as they came. */
     internal suspend fun tidy(modules: JsonObject): JsonObject? = runCatching {
-        val js = com.streamlah.res.Res.readBytes("files/vega-tidy.js").decodeToString()
+        val js = com.moviesstreaming.res.Res.readBytes("files/vega-tidy.js").decodeToString()
         val o = lax.parseToJsonElement(platform.sky(listOf(js), "", "__vega_tidy(${script(modules.toString())});", 60_000)).jsonObject
         (o["value"] as? JsonObject)?.takeIf { v -> modules.keys.all { (v[it] as? JsonPrimitive)?.isString == true } }
     }.getOrNull()
@@ -277,8 +277,8 @@ class VegaPlugins(private val platform: Platform, private val keep: (key: String
 
     private suspend fun run(path: String, key: String, info: PluginInfo, prefs: Map<String, String>, fn: String, args: JsonArray, timeoutMs: Long): JsonElement? {
         val mods = modulesOf(path)
-        val nuvio = nuvioJs ?: com.streamlah.res.Res.readBytes("files/nuvio.js").decodeToString().also { nuvioJs = it }
-        val vega = env ?: com.streamlah.res.Res.readBytes("files/vega.js").decodeToString().also { env = it }
+        val nuvio = nuvioJs ?: com.moviesstreaming.res.Res.readBytes("files/nuvio.js").decodeToString().also { nuvioJs = it }
+        val vega = env ?: com.moviesstreaming.res.Res.readBytes("files/vega.js").decodeToString().also { env = it }
         if (fn == "episodes" && "episodes" !in mods) throw EngineError(tr("The source gave nothing for this title"))
         val setup = listOf(
             nuvio.replace("__NUVIO_SCRAPER_ID__", JsonPrimitive(info.internalName).toString()).replace("__NUVIO_SETTINGS__", "{}").replace("__NUVIO_TMDB_KEY__", "\"\""),
@@ -303,8 +303,8 @@ class VegaPlugins(private val platform: Platform, private val keep: (key: String
     private fun said(error: String) = error.substringAfter("Error: ").trim().let { e ->
         when {
             // A provider puts its own words before it ("UHDMovies metadata failed: …").
-            "streamlah:webview" in e -> tr("This source's site asks to be opened in a browser first, and that didn't work")
-            e.startsWith("streamlah:missing:") -> tr("The source failed")
+            "moviesstreaming:webview" in e -> tr("This source's site asks to be opened in a browser first, and that didn't work")
+            e.startsWith("moviesstreaming:missing:") -> tr("The source failed")
             else -> error
         }
     }

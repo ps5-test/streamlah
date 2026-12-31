@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Streamlah's own three steps of the conversion (OutOfSsa, Registers, CopiesGone) against dex2jar's they stand in for:
+ * Movies Streaming's own three steps of the conversion (OutOfSsa, Registers, CopiesGone) against dex2jar's they stand in for:
  * each method, brought to where the step begins, goes through both and must come out the same. On the test extension;
  * CS3=<a .cs3, or a folder of them> on others too (methods over 3000 statements are left out unless BIG=1: dex2jar's own
  * take minutes and gigabytes on those).

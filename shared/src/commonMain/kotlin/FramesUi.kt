@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,7 +33,7 @@ private const val TIP_PAGE = "https://buymeacoffee.com/latrixz"
 private fun Rarity.hue() = when (this) { Rarity.Common -> Color(0xFF8A8D96); Rarity.Epic -> Color(0xFFC08CFF); Rarity.Legendary -> Color(0xFFFFB14A); Rarity.Mythic -> Color(0xFFFF7EA0); Rarity.Team -> Color(0xFFDDFB7C) }
 
 /** Which frames the page shows. */
-private enum class FrameFilter(val word: String) { All("All"), Yours("Yours"), Ranks("Ranks"), Seasons("Seasons"), Deeds("Things you do"), Supporters("Supporters"), Pictures("Moving pictures"), Team("Streamlah team");
+private enum class FrameFilter(val word: String) { All("All"), Yours("Yours"), Ranks("Ranks"), Seasons("Seasons"), Deeds("Things you do"), Supporters("Supporters"), Pictures("Moving pictures"), Team("Movies Streaming team");
     val label get() = tr(word)
     fun shows(k: FrameKind, got: Boolean) = when (this) { All -> true; Yours -> got; Ranks -> k.group == FrameGroup.Ranks; Seasons -> k.group == FrameGroup.Seasons; Deeds -> k.group == FrameGroup.Deeds
         Supporters -> k.group == FrameGroup.Supporters; Pictures -> k.group == FrameGroup.Pictures; Team -> k.group == FrameGroup.Team } }
@@ -182,8 +182,8 @@ private fun BoxScope.FrameDetails(me: Profile, k: FrameKind, facts: FrameFacts, 
             got -> k.season?.let { s -> facts.firstYear(s)?.let { tr("Got in {1}", it) } } ?: look.earned[k.id]?.let { tr("Got on {1}", dayText(localDay(it))) }
             k.measure == Measure.Days || k.measure == Measure.Nights -> tr("Any day counts. No streak needed")
             k.season != null -> k.season.nextFrom(today)?.let { r -> if (today in r) tr("On now: it comes within a minute") else tr("Next: {1} to {2}", dayText(r.first), dayText(r.last)) }
-            k.measure == Measure.Tips -> tr("Tips keep Streamlah going. Thank you!")
-            k.team -> tr("Only those the Streamlah team names wear it, and everyone sees it's real.")
+            k.measure == Measure.Tips -> tr("Tips keep Movies Streaming going. Thank you!")
+            k.team -> tr("Only those the Movies Streaming team names wear it, and everyone sees it's real.")
             else -> null
         }
         note?.let { Txt(it, type.small.copy(textAlign = TextAlign.Center), Modifier.padding(top = 4.dp), 2) }
@@ -206,7 +206,7 @@ private val months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Au
 fun monthWords() = months
 private fun monthWord(m: Int) = tr(months[m - 1])
 
-/** Supporting StreamLah: the page for tips, the code that brings a tip to this profile, and tips made before, by their email. */
+/** Supporting Movies Streaming: the page for tips, the code that brings a tip to this profile, and tips made before, by their email. */
 @Composable
 fun SupportBox(modifier: Modifier = Modifier, wide: Boolean = false) {
     val store = LocalStore.current; val type = LocalType.current; val scope = rememberCoroutineScope()
@@ -215,7 +215,7 @@ fun SupportBox(modifier: Modifier = Modifier, wide: Boolean = false) {
     val email = remember { TextFieldState() }
     LaunchedEffect(Unit) { code = store.friends.tipCode().first }
     val words: @Composable ColumnScope.() -> Unit = {
-        Txt(tr("Support Streamlah"), type.row)
+        Txt(tr("Support Movies Streaming"), type.row)
         Txt(tr("A tip gets you the Supporter frame, and three get you Seraph. Put your code in the tip's message so it comes to this profile."), type.body, maxLines = 5)
     }
     val acts: @Composable ColumnScope.() -> Unit = {

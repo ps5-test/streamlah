@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleCountryCode

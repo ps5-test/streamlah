@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
  * device. [source]: its source's name, the same everywhere; [repo] and [plugin]: the list its extension came from and its name
  * there, for one who hasn't it to install it. [byId]: a Stremio add-on's or Nuvio's, [url] its kind and id ("movie|tt123"),
  * [imdb] its IMDb id where that is another. [site]: the website it is on, one added by its address.
- * Kept by StreamLah Assistant under a code of six letters (bot/title.js).
+ * Kept by Movies Streaming Assistant under a code of six letters (bot/title.js).
  */
 @Serializable data class TitleLink(
     val name: String = "", val year: Int? = null, val type: String? = null, val poster: String? = null, val url: String = "", val source: String = "",
@@ -71,7 +71,7 @@ object TitleLinks {
     /** What is sent: its name, then the link alone on a line, as chat apps make a link of it only so. */
     fun message(l: TitleLink, code: String) = (if (l.year != null) "${l.name} (${l.year})" else l.name) + "\n" + link(code)
 
-    /** The title kept by StreamLah Assistant: its code, or why it couldn't be. */
+    /** The title kept by Movies Streaming Assistant: its code, or why it couldn't be. */
     suspend fun make(platform: Platform, l: TitleLink): Pair<String?, String?> = answered(tr("The link couldn't be made. Try again")) {
         val a = platform.send("$ASSISTANT/title", mapOf("content-type" to "application/json"), json.encodeToString(l))
         val o = runCatching { Json.parseToJsonElement(a.text).jsonObject }.getOrNull()

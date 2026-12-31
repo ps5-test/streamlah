@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import com.sun.jna.*
 import com.sun.jna.ptr.IntByReference
@@ -39,7 +39,7 @@ internal interface LibMpv : Library {
         val it: LibMpv? by lazy {
             // mpv only starts with numbers written the C way; on Linux, Java has set them to the system's language.
             if (System.getProperty("os.name").startsWith("Linux")) runCatching { (Native.load("c", CLib::class.java) as CLib).setlocale(1 /* LC_NUMERIC */, "C") }
-            val dir = File(System.getProperty("streamlah.native") ?: System.getProperty("compose.application.resources.dir")?.let { "$it/native" } ?: ".")
+            val dir = File(System.getProperty("moviesstreaming.native") ?: System.getProperty("compose.application.resources.dir")?.let { "$it/native" } ?: ".")
             val file = listOf("libmpv.dylib", "libmpv-2.dll", "mpv-2.dll", "libmpv.so.2", "libmpv.so.1").map { File(dir, it) }.firstOrNull { it.exists() }
             // Linux: the library bundled with the app (its folder on the library path), or the system's.
             val names = if (file != null) listOf(file.path) else listOf("mpv", "libmpv.so.2", "libmpv.so.1")
@@ -130,7 +130,7 @@ internal class JvmMpv private constructor(private val lib: LibMpv, private val h
         live(Unit) {
             // Written as files beside the others of the app's for a while; the list set in one go (between paths mpv takes ':', on Windows ';'):
             // one by one, each waited its turn, and a picture could come between them with half of the list.
-            val dir = File(System.getProperty("java.io.tmpdir"), "streamlah-shaders").apply { mkdirs() }
+            val dir = File(System.getProperty("java.io.tmpdir"), "moviesstreaming-shaders").apply { mkdirs() }
             val paths = glsl.map { g -> File(dir, "${g.hashCode().toUInt()}-${g.length}.glsl").also { if (!it.exists()) it.writeText(g) }.path }
             lib.mpv_set_property_string(h, "glsl-shaders", paths.joinToString(File.pathSeparator))
         }
@@ -309,7 +309,7 @@ internal class JvmHost(http: OkHttpClient, private val cache: File, private val 
     override val log: String? get() = System.getenv("MPVLOG")
     override val surroundChoice get() = true
     // How an ASS file's lines are styled may be tried another way (MpvTest's ASSMODE): computers only, as the iPhone has no System.
-    override val options get() = System.getProperty("streamlah.assOverride")?.let { mapOf("sub-ass-override" to it) }.orEmpty()
+    override val options get() = System.getProperty("moviesstreaming.assOverride")?.let { mapOf("sub-ass-override" to it) }.orEmpty()
     override fun now() = System.currentTimeMillis()
     override suspend fun load(url: String, headers: Map<String, String>, most: Int) = withContext(Dispatchers.IO) { runCatching {
         client.newCall(Request.Builder().url(url).apply { headers.forEach { (k, v) -> header(k, v) } }.build()).execute().use { if (it.isSuccessful) it.request.url.toString() to (if (most == Int.MAX_VALUE) it.body.bytes() else it.peekBody(most.toLong()).bytes()) else null }

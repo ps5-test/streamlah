@@ -1,18 +1,18 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.*
 import java.io.File
 import kotlin.test.*
 
 /**
- * A title sent by link from one Streamlah to another that has nothing installed, with a real extension: TITLE_LINK=<the Assistant's
+ * A title sent by link from one Movies Streaming to another that has nothing installed, with a real extension: TITLE_LINK=<the Assistant's
  * address, as `npx wrangler dev --local` in bot/ gives it>. Shared from the first; followed on the second, its extension
  * installed, its page read and a stream of it found.
  */
 class TitleLinkLive {
     @Test fun sentAndOpened() {
         val at = System.getenv("TITLE_LINK") ?: return
-        System.setProperty("streamlah.native", File("../desktopApp/native/macos").canonicalPath)
+        System.setProperty("moviesstreaming.native", File("../desktopApp/native/macos").canonicalPath)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main); var copied = ""
         fun <T> main(f: suspend () -> T) = runBlocking(Dispatchers.Main) { f() }
         fun until(what: String, ms: Long = 90_000, ok: () -> Boolean) { val t = System.currentTimeMillis(); while (!main { ok() }) { if (System.currentTimeMillis() - t > ms) fail("waited for $what"); Thread.sleep(200) } }

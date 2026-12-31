@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -47,7 +47,7 @@ class MusicLyrics(private val platform: Platform, private val source: suspend (S
     /** Where each one's words came from ("lrclib" for LRCLIB's). */
     val from = HashMap<String, String>()
     private val one = Mutex()
-    private val agent = mapOf("User-Agent" to "Streamlah v$APP_VERSION (https://github.com/Latrixz/streamlah)", "Accept" to "application/json")
+    private val agent = mapOf("User-Agent" to "Movies Streaming v$APP_VERSION (https://github.com/Latrixz/moviesstreaming)", "Accept" to "application/json")
 
     suspend fun of(s: Song): Lyrics? = one.withLock {
         if (s.live) return null
@@ -80,7 +80,7 @@ class MusicFacts(private val platform: Platform) {
     private val known = HashMap<String, Song?>()
     private val one = Mutex()
     private var last = 0L
-    private val agent = mapOf("User-Agent" to "StreamLah/$APP_VERSION ( https://github.com/Latrixz/streamlah )", "Accept" to "application/json")
+    private val agent = mapOf("User-Agent" to "Movies Streaming/$APP_VERSION ( https://github.com/Latrixz/moviesstreaming )", "Accept" to "application/json")
 
     /** [s] with an album and its picture where it had none; null where nothing was found. */
     suspend fun fill(s: Song): Song? = one.withLock {

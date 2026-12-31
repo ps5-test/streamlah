@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.*
 import java.io.File
@@ -104,7 +104,7 @@ class DeviceVideosTest {
         File(home, "Trip/Boat ride.en.srt").writeText("1\n00:00:01,000 --> 00:00:02,000\nHi\n"); clip.copyTo(File(other, "x.mp4"))
         val p = DesktopPlatform(dir, dir, scope); val f = DesktopVideos(p, home, File(dir, "folders.txt"), scope) { it(other) }
         val v = f.list().videos.single(); assertEquals("${home.path}/Trip", v.dir); assertEquals(1, f.subtitles(v).size)
-        File("../desktopApp/native/macos").canonicalFile.takeIf { System.getProperty("streamlah.native") == null && File(it, "libmpv.dylib").exists() }?.let { System.setProperty("streamlah.native", it.path) }
+        File("../desktopApp/native/macos").canonicalFile.takeIf { System.getProperty("moviesstreaming.native") == null && File(it, "libmpv.dylib").exists() }?.let { System.setProperty("moviesstreaming.native", it.path) }
         if (JvmMpv.make()?.also { it.end() } != null) {
             val out = File(dir, "pictures/p.jpg"); val ms = assertNotNull(f.peek(v, out.path), "no frame"); assertTrue(ms in 7_500..8_500, "$ms")
             val img = javax.imageio.ImageIO.read(out); assertEquals(480 to 270, img.width to img.height); assertTrue((0 until 480 step 40).map { img.getRGB(it, 60) }.distinct().size > 4, "one colour"); assertEquals(1, out.parentFile.listFiles()!!.size)
@@ -126,7 +126,7 @@ class DeviceVideosTest {
     /** The computer's own player on videos filmed upright, on their head and lying down, one after another: each in its shape, none ending the app. */
     @Test fun filmedUpright() {
         val native = File("../desktopApp/native/macos").canonicalFile; if (!File(native, "libmpv.dylib").exists() || !System.getProperty("os.name").startsWith("Mac")) return println("no mpv: not tried")
-        System.setProperty("streamlah.native", native.path)
+        System.setProperty("moviesstreaming.native", native.path)
         val lying = File(dir, "0.mp4"); if (runCatching { ProcessBuilder("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=640x360:r=25:d=20", "-pix_fmt", "yuv420p", lying.path).start().waitFor() }.getOrNull() != 0) return println("no ffmpeg: not tried")
         fun turned(by: Int) = File(dir, "$by.mp4").also { ProcessBuilder("ffmpeg", "-v", "error", "-display_rotation", "$by", "-i", lying.path, "-c", "copy", it.path).start().waitFor() }
         on {

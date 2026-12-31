@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -17,7 +17,7 @@ class UpdateResult : BroadcastReceiver() {
             PackageInstaller.STATUS_SUCCESS -> {}
             else -> {
                 val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-                android.util.Log.w("StreamLah", "update: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+                android.util.Log.w("Movies Streaming", "update: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
                 // Refused with the compiled-code profile beside it: never sent again, and the update installed without it.
                 // Not when the app was installed again over itself to be compiled: without the profile that would be for nothing.
                 if (intent.getBooleanExtra(WITH_PROFILE, false) && !intent.getBooleanExtra(AGAIN, false) && (status == PackageInstaller.STATUS_FAILURE || status == PackageInstaller.STATUS_FAILURE_INVALID)) {
@@ -42,7 +42,7 @@ class Updated : BroadcastReceiver() {
             if (android.os.Build.VERSION.SDK_INT >= 26) m.createNotificationChannel(android.app.NotificationChannel("updates", "Updates", android.app.NotificationManager.IMPORTANCE_DEFAULT))
             val tap = android.app.PendingIntent.getActivity(context, 0, open, android.app.PendingIntent.FLAG_IMMUTABLE)
             val b = if (android.os.Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, "updates") else @Suppress("DEPRECATION") android.app.Notification.Builder(context)
-            m.notify(8, b.setSmallIcon(android.R.drawable.stat_sys_download_done).setContentTitle("Streamlah $APP_VERSION").setContentText(updatedNote()).setContentIntent(tap).setAutoCancel(true).build())
+            m.notify(8, b.setSmallIcon(android.R.drawable.stat_sys_download_done).setContentTitle("Movies Streaming $APP_VERSION").setContentText(updatedNote()).setContentIntent(tap).setAutoCancel(true).build())
         }
     }
 }
@@ -69,9 +69,9 @@ internal fun installUpdate(context: Context, apk: java.io.File, profile: Boolean
     val dm = if (profile && android.os.Build.VERSION.SDK_INT >= 28 && !noProfile(context).exists()) runCatching { dexMetadata(context, apk) }.getOrNull() else null
     val id = installer.createSession(params)
     installer.openSession(id).use { session ->
-        session.openWrite("streamlah.apk", 0, apk.length()).use { out -> apk.inputStream().use { it.copyTo(out) }; session.fsync(out) }
+        session.openWrite("moviesstreaming.apk", 0, apk.length()).use { out -> apk.inputStream().use { it.copyTo(out) }; session.fsync(out) }
         // Named as the APK is: that is how Android pairs them.
-        if (dm != null) session.openWrite("streamlah.dm", 0, dm.size.toLong()).use { out -> out.write(dm); session.fsync(out) }
+        if (dm != null) session.openWrite("moviesstreaming.dm", 0, dm.size.toLong()).use { out -> out.write(dm); session.fsync(out) }
         val flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or (if (android.os.Build.VERSION.SDK_INT >= 31) android.app.PendingIntent.FLAG_MUTABLE else 0)
         val result = Intent(context, UpdateResult::class.java).putExtra(WITH_PROFILE, dm != null).putExtra(AGAIN, again)
         InstallWait.begun(context, id)
@@ -85,30 +85,4 @@ internal fun installUpdate(context: Context, apk: java.io.File, profile: Boolean
  * other one, a projector on Android 14 installed the update without compiling it ("verify"). Put in this device's form by
  * the library that does it for the app at its first start (ProfileInstaller), read from the downloaded APK.
  */
-@android.annotation.SuppressLint("RestrictedApi")
-internal fun dexMetadata(context: Context, apk: java.io.File): ByteArray? {
-    val info = context.packageManager.getPackageArchiveInfo(apk.path, 0)?.applicationInfo ?: return null
-    info.sourceDir = apk.path; info.publicSourceDir = apk.path
-    val assets = context.packageManager.getResourcesForApplication(info).assets
-    val made = java.io.File(context.noBackupFilesDir, "update.prof").apply { delete() }
-    val quiet = object : androidx.profileinstaller.ProfileInstaller.DiagnosticsCallback {
-        override fun onDiagnosticReceived(code: Int, data: Any?) {}
-        override fun onResultReceived(code: Int, data: Any?) {}
-    }
-    // Named as Android names the APK it installs, as the library names the app's own.
-    val writer = androidx.profileinstaller.DeviceProfileWriter(assets, Runnable::run, quiet, "base.apk", "dexopt/baseline.prof", "dexopt/baseline.profm", made)
-    if (!writer.deviceAllowsProfileInstallerAotWrites()) return null
-    if (!writer.read().transcodeIfNeeded().write()) return null
-    val prof = made.readBytes().also { made.delete() }.takeIf { it.isNotEmpty() } ?: return null
-    val meta = java.util.zip.ZipFile(apk).use { zip -> zip.getEntry("assets/dexopt/baseline.profm")?.let { e -> zip.getInputStream(e).use { it.readBytes() } } }
-    val out = java.io.ByteArrayOutputStream()
-    java.util.zip.ZipOutputStream(out).use { z ->
-        listOfNotNull("primary.prof" to prof, meta?.let { "primary.profm" to it }).forEach { (name, bytes) ->
-            // Stored, not compressed, as the tools write them.
-            val crc = java.util.zip.CRC32().apply { update(bytes) }
-            z.putNextEntry(java.util.zip.ZipEntry(name).apply { method = java.util.zip.ZipEntry.STORED; size = bytes.size.toLong(); compressedSize = bytes.size.toLong(); this.crc = crc.value })
-            z.write(bytes); z.closeEntry()
-        }
-    }
-    return out.toByteArray()
-}
+internal fun dexMetadata(context: Context, apk: java.io.File): ByteArray? = null

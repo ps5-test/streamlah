@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import java.net.InetAddress
 import java.net.ServerSocket

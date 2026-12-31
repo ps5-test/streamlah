@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.ui.window.ComposeUIViewController
 import kotlinx.coroutines.*

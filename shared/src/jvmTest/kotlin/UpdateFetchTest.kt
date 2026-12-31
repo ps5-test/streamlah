@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import com.sun.net.httpserver.HttpServer
 import okhttp3.OkHttpClient
@@ -20,7 +20,7 @@ class UpdateFetchTest {
     private val servers = ArrayList<HttpServer>()
     @AfterTest fun over() { servers.forEach { it.stop(0) }; dir.deleteRecursively() }
 
-    /** [file] served as a release's is; [cut] bytes at most each time, then the connection drops; [ranges] false: always all of it; [odd]: as streamlah-get once said its pieces. */
+    /** [file] served as a release's is; [cut] bytes at most each time, then the connection drops; [ranges] false: always all of it; [odd]: as moviesstreaming-get once said its pieces. */
     private inner class Serving(val file: File, val cut: Long = Long.MAX_VALUE, val ranges: Boolean = true, val odd: Boolean = false, var down: Boolean = false) {
         val sent = AtomicLong(); @Volatile var asked = 0
         private val s = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {

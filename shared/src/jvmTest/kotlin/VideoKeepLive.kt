@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.*
@@ -17,7 +17,7 @@ class VideoKeepLive {
     private fun here() = OkHttpClient.Builder().dns { listOf(java.net.InetAddress.getByName("127.0.0.1")) }.build()
     @Test fun kept() {
         System.getenv("KEPT") ?: return
-        System.setProperty("streamlah.native", File("../desktopApp/native/macos").canonicalPath)
+        System.setProperty("moviesstreaming.native", File("../desktopApp/native/macos").canonicalPath)
         val d = File("/tmp/kept").apply { mkdirs() }; File(d, "cache").deleteRecursively()
         fun ff(vararg a: String) = ProcessBuilder(listOf("ffmpeg", "-loglevel", "error", "-y") + a).directory(d).inheritIO().start().waitFor()
         if (!File(d, "film.mp4").exists()) {

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import com.dokar.quickjs.QuickJs
 import com.dokar.quickjs.binding.AsyncFunctionBinding

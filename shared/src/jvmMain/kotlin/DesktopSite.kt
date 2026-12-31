@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,7 +31,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * A website on a computer ([SiteBrowser]): the system's browser laid over the part of StreamLah's window that holds it (a
+ * A website on a computer ([SiteBrowser]): the system's browser laid over the part of Movies Streaming's window that holds it (a
  * Mac's), or in a window of its own (Windows', Linux's). Its shield is the helper's: ad servers never asked, pop-ups and jumps stopped.
  */
 internal class DesktopSiteView(private val page: WebHelper.Page, start: String, popups: Boolean, private val own: Boolean) : SiteView(start, popups) {
@@ -86,7 +86,7 @@ internal class DesktopSiteView(private val page: WebHelper.Page, start: String, 
             if (own) Txt(ownWindowSaid(), LocalType.current.body, Modifier.padding(24.dp), 2)
         }
     }
-    // Docked on a Mac, a window floats over it; Windows' and Linux's is a window of its own, not over StreamLah's drawing.
+    // Docked on a Mac, a window floats over it; Windows' and Linux's is a window of its own, not over Movies Streaming's drawing.
     override val overlays get() = true
     @Composable override fun Over(modifier: Modifier, on: Boolean, keys: Boolean, content: @Composable () -> Unit) {
         if (!page.docks) super.Over(modifier, on, keys, content) else FloatingOver(page, page.owner, modifier, on, content, keys)
@@ -131,17 +131,17 @@ internal class DesktopSiteView(private val page: WebHelper.Page, start: String, 
 
 /**
  * What is laid over a docked page (a Mac's), in a window of its own at the pop-up level, above the page's window (at the floating
- * one): borderless and clear, its size its [content]'s, its top right at the place [modifier] gives it in StreamLah's window.
- * Shown while the page is, StreamLah or the helper is in front, and it holds something ([on], or still going away).
+ * one): borderless and clear, its size its [content]'s, its top right at the place [modifier] gives it in Movies Streaming's window.
+ * Shown while the page is, Movies Streaming or the helper is in front, and it holds something ([on], or still going away).
  *
- * Neither its showing nor its size waits for StreamLah's window to be drawn: a Mac stops drawing a window another app's covers,
+ * Neither its showing nor its size waits for Movies Streaming's window to be drawn: a Mac stops drawing a window another app's covers,
  * and a window too small to be drawn never learns its content's size. So it is given room (the most it holds) as soon as it is [on],
  * and what is in front is looked at every fifth of a second, as well as when the helper says.
  */
 @Composable
 internal fun FloatingOver(page: WebHelper.Page, helper: WebHelper, modifier: Modifier, on: Boolean, content: @Composable () -> Unit, keys: Boolean = false) {
     var at by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
-    // Its place: a speck where the card's top right would be, in StreamLah's window, beneath the page.
+    // Its place: a speck where the card's top right would be, in Movies Streaming's window, beneath the page.
     Box(modifier.size(1.dp).onGloballyPositioned { c -> val p = c.positionInWindow(); at = androidx.compose.ui.geometry.Offset(p.x + c.size.width, p.y) })
     val o = page.drawnAt; val a = at
     if (o == null || a == null || !page.shownNow) return
@@ -151,7 +151,7 @@ internal fun FloatingOver(page: WebHelper.Page, helper: WebHelper, modifier: Mod
     val measured = size.width > 1 && size.height > 1
     val holds = on || measured
     // Its size what it holds (a clear part of it would take the page's clicks), laid as soon as that is measured, there (laid
-    // from StreamLah's window, a frame or two later, it trailed the card and jerked); room enough before it is.
+    // from Movies Streaming's window, a frame or two later, it trailed the card and jerked); room enough before it is.
     val (wide, high) = if (measured) size.width to size.height else ROOM
     val made = remember { arrayOfNulls<java.awt.Window>(1) }
     val wanted = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
@@ -165,7 +165,7 @@ internal fun FloatingOver(page: WebHelper.Page, helper: WebHelper, modifier: Mod
     }
     // A menu's: the keyboard its window's as it opens (its arrows, Escape, its search box), not as a box in it is first pressed:
     // a clear window taking the keyboard is drawn again whole, and the menu blinked under the mouse (the owner, 2026-12-21).
-    // StreamLah's own window has it back as it closes.
+    // Movies Streaming's own window has it back as it closes.
     LaunchedEffect(keys) {
         // (Shown a moment after it is asked for: looked for a little while.)
         if (keys) for (i in 0 until 20) { kotlinx.coroutines.delay(25); val w = made[0]; if (w != null && w.isVisible) { if (!w.isFocused) { w.toFront(); w.requestFocus() }; break } }
@@ -198,7 +198,7 @@ internal fun FloatingOver(page: WebHelper.Page, helper: WebHelper, modifier: Mod
     }
 }
 
-/** One of StreamLah's own windows is the active one (so StreamLah is in front, whatever the helper last said). */
+/** One of Movies Streaming's own windows is the active one (so Movies Streaming is in front, whatever the helper last said). */
 private fun ownActive() = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().activeWindow != null
 
 /** The room a window laid over a page is given before it knows its content's size (points): a card's width, and its tallest. */

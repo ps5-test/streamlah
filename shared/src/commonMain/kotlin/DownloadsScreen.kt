@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -68,7 +68,8 @@ fun sizeName(s: Int) = if (s == 0) tr("The best there is") else "${s}p"
     /** How large one comes to at each size, and the room left, where they are known already rather than found out (a test's). */ val known: Map<Int, Long>? = null, val knownFree: Long? = null,
     /** The stream each size would be downloaded from, where known already (a test's). */ val knownFrom: Map<Int, Stream>? = null,
     /** The heights inside its lists of streams, by address, where known already (a test's). */ val knownHeights: Map<String, List<Int>> = emptyMap(),
-    /** The subtitles' languages inside its video, where known already (a test's): its source then has none apart. */ val knownInside: List<String>? = null)
+    /** The subtitles' languages inside its video, where known already (a test's): its source then has none apart. */ val knownInside: List<String>? = null,
+    /** The stream the person chose to download this from, by its name; null for the best each size finds. */ val pickedName: String? = null, val pickedQuality: Int = 0)
 
 /** Asks which, how large, and whether it fits, and begins. */
 fun askDownload(store: Store, nav: Nav, t: Title, choices: List<Pair<String, List<Episode>>>, film: Boolean, art: String?, reading: Boolean, chosen: Int = 0, hint: String? = null, seeKept: Boolean = false, pool: List<Episode> = emptyList()) {
@@ -77,30 +78,36 @@ fun askDownload(store: Store, nav: Nav, t: Title, choices: List<Pair<String, Lis
     nav.downloadAsk = DownloadAsk(t, kept, chosen.coerceIn(0, kept.size - 1), film, art, reading, hint, seeKept, pool)
 }
 
-/** Its streams to choose one from, with each one's size as it is found out; [found] are those already asked for. */
-private fun chooseStream(store: Store, nav: Nav, scope: CoroutineScope, t: Title, episodes: List<Episode>, film: Boolean, art: String?, found: Deferred<List<Stream>>, back: () -> Unit = {}) {
-    // A source that looks in many places takes up to half a minute: the wait is shown, and may be left.
-    var job: Job? = null
-    val waiting = Sheet(tr("Which stream?"), tr("Asking for its streams"), listOf(tr("Cancel") to { job?.cancel(); found.cancel(); back() }))
-    // Closed with none chosen (Back, Esc, a tap beside it): the download's panel again, where it came from.
+/** Its streams to choose one from, listed as they are found; each shows its size as it is asked for. */
+private fun chooseStream(store: Store, nav: Nav, scope: CoroutineScope, t: Title, episode: Episode, film: Boolean, onPick: (Stream) -> Unit) {
+    val rows = mutableStateListOf<Pair<String, () -> Unit>>()
+    val found = ArrayList<Stream>()
+    val bytes = mutableStateMapOf<Int, String>()
+    val asking = mutableStateOf(true)
     var chosen = false
-    nav.sheet = waiting
-    job = scope.launch {
-        val all = try { found.await() } catch (e: CancellationException) { currentCoroutineContext().ensureActive(); emptyList() }
-        // A torrent through the debrid service only: peers are asked while one plays.
-        val links = all.filter { it.type != "DASH" && store.torrents.saveable(it) }
-        // Closed meanwhile: not wanted any more.
-        if (nav.sheet !== waiting) { found.cancel(); return@launch }
-        if (links.isEmpty()) { nav.sheet = null; nav.closedSheet++; store.notice = if (all.any { it.torrent }) store.torrents.unsaveable() else tr("No streams to download") }
-        else {
-            val named = links.distinctBy { it.name }; val bytes = mutableStateMapOf<Int, String>()
-            whileShown(nav, scope, Sheet(tr("Which stream?"), null, named.map { l -> listOfNotNull(l.name, l.quality.takeIf { it > 0 && !l.name.contains("${it}p", true) }?.let { "${it}p" }).joinToString("  ·  ") to { chosen = true; store.downloads.add(t, episodes, film, art, 0, l.name) } }, streams = true, stream = { named.getOrNull(it) }, aside = { bytes[it] }), after = { if (!chosen) back() }) {
-                // Each one's size, a few asked at a time, as they are in the list.
-                val gate = Semaphore(4)
-                named.forEachIndexed { i, l -> launch { gate.withPermit { store.streamBytes(l, 0).takeIf { it > 0 }?.let { bytes[i] = sizeText(it) } } } }
-            }
+    val about = listOfNotNull(t.year?.toString(), episode.takeIf { it.season != null || it.number != null }?.full()).joinToString("  ·  ").ifEmpty { null }
+    val sheet = Sheet(tr("Which stream?"), tr("Asking for its streams"), rows, coming = { asking.value }, streams = true,
+        stream = { found.getOrNull(it) }, aside = { bytes[it] }, about = t, aboutNote = about)
+    fun add(l: Stream) {
+        if (l.type == "DASH" || !store.torrents.saveable(l)) return
+        if (found.any { it.url == l.url }) return
+        val i = found.size
+        found += l
+        rows += listOfNotNull(l.name, l.quality.takeIf { it > 0 && !l.name.contains("${it}p", true) }?.let { "${it}p" }).joinToString("  ·  ") to { chosen = true; onPick(l) }
+        scope.launch { runCatching { withTimeoutOrNull(25_000) { store.streamBytes(l, 0) } }.getOrNull()?.takeIf { it > 0 }?.let { bytes[i] = sizeText(it) } }
+    }
+    nav.sheet = sheet
+    val job = scope.launch {
+        var why: String? = null
+        val got = try { store.linksAsFound(t, episode.data) { l, _ -> l?.let(::add) } } catch (e: CancellationException) { throw e } catch (e: Throwable) { why = (e as? EngineError)?.message; null }
+        got?.links?.forEach(::add)
+        asking.value = false
+        if (found.isEmpty() && nav.sheet === sheet) {
+            nav.sheet = null; nav.closedSheet++
+            store.notice = why ?: if (got?.links?.any { it.torrent } == true) store.torrents.unsaveable() else tr("No streams to download")
         }
     }
+    scope.launch { snapshotFlow { nav.sheet === sheet }.first { !it }; job.cancel() }
 }
 
 /** Room kept free on the device: below it a download stops (see [Downloads]). */
@@ -142,6 +149,9 @@ fun BoxScope.DownloadPanel(a: DownloadAsk, nav: Nav, slide: Modifier) {
     val each = remember { mutableStateMapOf<Int, Long>() }
     // The stream each size would be downloaded from, as [Downloads] picks it.
     val from = remember { mutableStateMapOf<Int, Stream>() }
+    // A stream the person chose for this download by name; null lets each size pick the best one.
+    var chosenName by remember(a) { mutableStateOf(a.pickedName) }
+    var chosenQuality by remember(a) { mutableIntStateOf(a.pickedQuality) }
     // The heights inside each list of streams (HLS) among them, by its address; none where it couldn't be read.
     val inside = remember { mutableStateMapOf<String, List<Int>>() }
     // Which file each size leads to is known (or can't be): until then no rows, rather than four that become two.
@@ -192,8 +202,7 @@ fun BoxScope.DownloadPanel(a: DownloadAsk, nav: Nav, slide: Modifier) {
         val s = try { ranked(found!!.await().filter { it.type == "VIDEO" && !it.torrent && it.url.startsWith("http") }, wanted, sound = soundsOf(store.prefs), files = if (larger) 1 else -1).firstOrNull() } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
         inVideo = if (s == null) emptyList() else try { withTimeoutOrNull(20_000) { store.platform.streamHead(s, 2_000_000) }?.let(::mkvSubtitles).orEmpty() } catch (e: CancellationException) { throw e } catch (_: Throwable) { emptyList() }
     }
-    var choosing by remember { mutableStateOf(false) }
-    DisposableEffect(Unit) { onDispose { if (!choosing) found?.cancel() } }
+    DisposableEffect(Unit) { onDispose { found?.cancel() } }
     // The room left where downloads are kept, found again as downloads are taken away.
     var free by remember { mutableLongStateOf(-1L) }
     val done = all.all.count { it.state == Saved2.Done }
@@ -210,7 +219,7 @@ fun BoxScope.DownloadPanel(a: DownloadAsk, nav: Nav, slide: Modifier) {
     fun begin() {
         if (!a.reading) store.setPrefs { it.copy(downloadSize = wanted, downloadLarger = larger) }
         if (list.isEmpty()) return
-        store.downloads.add(a.t, list, a.film, a.art, if (a.reading) 0 else wanted, langs = if (a.reading) null else langs, translate = translate, larger = larger, translateFrom = translateFrom,
+        store.downloads.add(a.t, list, a.film, a.art, if (chosenName != null) chosenQuality else if (a.reading) 0 else wanted, from = chosenName, langs = if (a.reading) null else langs, translate = translate, larger = larger, translateFrom = translateFrom,
             readIn = store.downloads.readInFor(a.t))
         close()
     }
@@ -266,7 +275,13 @@ fun BoxScope.DownloadPanel(a: DownloadAsk, nav: Nav, slide: Modifier) {
             if (a.reading && (a.t.type == NovelParts.KIND || a.t.type == MangaParts.KIND && store.platform.readsPictures)) TranslateTooCard(a.t, nav)
             val more = listOfNotNull<MenuRow>(
                 if (!a.reading) MenuRow(tr("Subtitles"), Icons.captions, value = if (langs.isEmpty()) tr("None") else langs.joinToString(", ") { tr(it) }, opens = true) { choosingSubs = true } else null,
-                if (!a.reading && list.size == 1) MenuRow(tr("Stream"), Icons.lines, value = tr("Picked for you"), opens = true) { choosing = true; close(); chooseStream(store, nav, store.scope, a.t, list, a.film, a.art, found!!) { nav.downloadAsk = a } } else null,
+                if (!a.reading) MenuRow(tr("Download source"), Icons.lines, value = chosenName ?: tr("Best available"), opens = true) {
+                    chooseStream(store, nav, store.scope, a.t, list.first(), a.film) { stream ->
+                        chosenName = stream.name
+                        chosenQuality = if (stream.quality > 0) stream.quality else if (wanted == 0) 0 else wanted
+                        if (chosenQuality == 0) wanted = 0
+                    }
+                } else null,
                 // Over mobile data or not, where this device has it.
                 if (store.platform.hasMobile) MenuRow(tr("Only over Wi-Fi"), Icons.wifi, toggle = store.prefs.downloadWifi) { store.setPrefs { it.copy(downloadWifi = !it.downloadWifi) } } else null,
                 if (a.seeKept) MenuRow(tr("See what is downloaded"), Icons.download, opens = true) { close(); nav.stack.clear(); nav.showDownloads() } else null)
@@ -572,7 +587,7 @@ internal fun titleSheet(store: Store, nav: Nav, t: Title, ids: List<String>) {
 
 /** One episode or film: pressed it plays, or pauses and goes on while it comes. */
 @Composable
-fun DownloadRow(d: Download, named: Boolean, nav: Nav, modifier: Modifier = Modifier, onPress: () -> Unit) {
+fun DownloadRow(d: Download, named: Boolean, nav: Nav, modifier: Modifier = Modifier, onTest: (() -> Unit)? = null, onPress: () -> Unit) {
     val store = LocalStore.current; val type = LocalType.current; val all = store.downloads; val t = d.title
     val done = d.state == Saved2.Done; val seen = store.marks(t)[d.episode.id] == 1f
     fun press() { onPress(); when (d.state) { Saved2.Done -> all.play(d)?.let { nav.push(it) }; Saved2.Running, Saved2.Waiting -> if (store.platform.isTv) downloadSheet(store, nav, d) else all.pause(d.id); else -> all.resume(d.id) } }
@@ -596,6 +611,8 @@ fun DownloadRow(d: Download, named: Boolean, nav: Nav, modifier: Modifier = Modi
             }
             // Its subtitles, pressed to see and change them.
             if (done && !d.reading && d.song == null) TextsLine(d) { onPress(); nav.push(Screen.DownloadSubtitles(d.id)) }
+            // Try the kept file in the small upright player here, before it goes anywhere else.
+            if (done && !d.reading && d.song == null && onTest != null) Chip(tr("Test video"), false, Modifier.padding(top = 8.dp).border(1.dp, Ink.line, RoundedCornerShape(18.dp)), icon = Icons.play, iconTint = Ink.pandan) { onPress(); onTest() }
             // Stopped: another stream than the one that stopped it, which is what most often brings it in.
             if (d.state == Saved2.Failed && d.from != null && !d.reading && d.song == null) Chip(tr("Try another stream"), false, Modifier.padding(top = 8.dp).border(1.dp, Ink.line, RoundedCornerShape(18.dp)), icon = Icons.refresh, iconTint = Ink.pandan) { onPress(); all.another(d.id) }
         }
@@ -641,12 +658,27 @@ fun DownloadedScreen(s: Screen.Downloaded, nav: Nav) {
     val store = LocalStore.current; val type = LocalType.current; val wide = LocalWide.current
     val edge = if (wide) 56.dp else 20.dp
     val mine = store.downloads.all.filter { it.title.key == s.title.key }.sortedWith(compareBy({ it.season ?: 1 }, { it.number ?: 0 }))
+    var testing by remember { mutableStateOf<String?>(null) }
+    val testingDownload = testing?.let { id -> mine.firstOrNull { it.id == id && it.state == Saved2.Done && !it.reading && it.song == null } }
+    val testingStream = testingDownload?.let { d -> store.downloads.local(d.title, d.data) }
     LaunchedEffect(mine.isEmpty()) { if (mine.isEmpty()) nav.pop() }
     val first = remember { FocusRequester() }; val back = remember { FocusRequester() }
     if (store.platform.keys) LaunchedEffect(Unit) { if (s.opened == null || !back.take()) first.take() }
     Column(Modifier.fillMaxSize().ground().clearOfTop().padding(top = 28.dp)) {
         PageName(s.title.name, nav, Modifier.padding(horizontal = edge))
         Txt(listOf(counted(mine.size, if (s.title.read) "chapter" else if (s.title.type == MUSIC) "song" else "episode"), sizeText(mine.sumOf { it.bytes }), s.title.source.substringAfter('/').takeIf { s.title.source != DIRECT }).filterNotNull().joinToString("  ·  "), type.small, Modifier.padding(start = edge, end = edge, top = 6.dp))
+        // The kept file tried here in a small upright player, never full screen.
+        val testD = testingDownload; val testS = testingStream; val testFirst = testS?.links?.firstOrNull()
+        if (testD != null && testFirst != null) Row(Modifier.padding(start = edge, end = edge, top = 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            key(testD.id) { SmallVideoTest(testFirst, testS.subtitles, width = 168.dp) }
+            Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
+                Txt(tr("Test video"), type.small.copy(color = Ink.mute))
+                Txt(testD.label, type.label, maxLines = 4)
+                Row(Modifier.pressable(12.dp) { testing = null }.background(Ink.raised, RoundedCornerShape(12.dp)).border(1.dp, Ink.line, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 7.dp)) {
+                    Txt(tr("Close test"), type.small.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+                }
+            }
+        }
         // On lines of their own where they don't fit along (Tamil's).
         FlowRow(Modifier.padding(start = edge, end = edge, top = 12.dp, bottom = 12.dp).focusGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // YouTube's folder is no title to show: its playlist in Music is.
@@ -660,7 +692,7 @@ fun DownloadedScreen(s: Screen.Downloaded, nav: Nav) {
             androidx.compose.foundation.lazy.grid.GridCells.Adaptive(if (wide) 360.dp else 420.dp), Modifier.fillMaxSize().focusGroup().scrollBar(barred), barred,
             contentPadding = PaddingValues(edge, 4.dp, edge, 120.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(mine, key = { it.id }) { d -> DownloadRow(d, false, nav, (if (s.opened == d.id) Modifier.focusRequester(back) else if (d === mine[0]) Modifier.focusRequester(first) else Modifier)) { s.opened = d.id } }
+            items(mine, key = { it.id }) { d -> DownloadRow(d, false, nav, (if (s.opened == d.id) Modifier.focusRequester(back) else if (d === mine[0]) Modifier.focusRequester(first) else Modifier), onTest = { testing = d.id }) { s.opened = d.id } }
         } }
     }
 }

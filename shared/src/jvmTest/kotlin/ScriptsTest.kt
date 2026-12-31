@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 import kotlinx.serialization.json.*
 import kotlinx.coroutines.*
 import okhttp3.OkHttpClient

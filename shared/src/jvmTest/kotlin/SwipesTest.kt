@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,7 +49,7 @@ class SwipesTest {
     }
 
     /**
-     * The owner's own swipes on a Mac's trackpad, as StreamLah was sent them (time in ms, along, down): small and big ones down,
+     * The owner's own swipes on a Mac's trackpad, as Movies Streaming was sent them (time in ms, along, down): small and big ones down,
      * a dozen up, some begun as the one before still glided. Each starts where a step is wanted, no more.
      */
     @Test fun aMacTrackpadsRealSwipes() {

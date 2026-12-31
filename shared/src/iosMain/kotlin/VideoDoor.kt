@@ -1,5 +1,5 @@
 @file:OptIn(ExperimentalForeignApi::class, UnsafeNumber::class)
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.cinterop.*
 import kotlinx.coroutines.CoroutineScope

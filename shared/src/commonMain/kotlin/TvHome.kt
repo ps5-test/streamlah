@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 internal class TvLead(val title: Title, val picture: String?, val wide: Boolean, val kicker: String, val line: List<String>, val part: Float = 0f, /** One of Live TV's: its logo, not a picture. */ val channel: Channel? = null)
 
 /**
- * Streamlah TV's Home ([Lite]): still and premium, drawn for a slow television. A still top describes the title the remote is on and
+ * Movies Streaming TV's Home ([Lite]): still and premium, drawn for a slow television. A still top describes the title the remote is on and
  * changes only once it has rested there (one quick fade); under it Keep watching and the source's rows, whose posters never grow,
  * cast no shadows and lie on no glass, and which jump to the card in focus rather than sliding: a press is a frame or two, not twenty.
  */
@@ -110,7 +110,7 @@ fun TvHome(nav: Nav) {
         for (i in 0 until 20) { runCatching { (if (i < 12) b else first).requestFocus() }; delay(60); if (inside) break }
     } }
     val lines = store.prefs.homeLines(store.current?.id, rows.map { it.name }).filter { l -> !store.prefs.hidden(store.current?.id, l) && when (l) {
-        is HomeLine.Part -> l.part == HomePart.Live && live || l.part == HomePart.Watching && watching.isNotEmpty()
+        is HomeLine.Part -> l.part == HomePart.Watching && watching.isNotEmpty()
         is HomeLine.Of -> true; is HomeLine.Friend -> false } }
         // All of the source's rows hidden for a phone's Home, which has others: they are what this one is made of.
         .let { l -> if (l.none { it is HomeLine.Of } && l.none { it is HomeLine.Part && it.part == HomePart.Watching }) l + rows.map { HomeLine.Of(it.name) } else l }
@@ -147,8 +147,7 @@ fun TvHome(nav: Nav) {
                 LazyColumn(Modifier.weight(1f).fillMaxWidth().focusGroup(), list, PaddingValues(bottom = 200.dp)) {
                     for ((n, line) in lines.withIndex()) when (line) {
                         is HomeLine.Friend -> {}
-                        is HomeLine.Part -> if (line.part == HomePart.Live) item(key = " live", contentType = 3) { LiveRow(nav, edge, if (n == 0) first else null) { c -> lead = TvLead(c.title, c.title.poster, false, tr("Live TV"), emptyList(), channel = c) } }
-                        else item(key = " watching", contentType = 1) {
+                        is HomeLine.Part -> if (line.part != HomePart.Live) item(key = " watching", contentType = 1) {
                             val cards = store.prefs.cards(store.platform); val tall = media == Media.Shorts || cards == WatchCards.Posters
                             TvRow(keepName, edge) {
                                 LazyRow(Modifier.then(if (n == 0) Modifier.focusRestorer(first) else Modifier).focusGroup(), contentPadding = PaddingValues(horizontal = edge), horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -262,9 +261,9 @@ private fun TvPosterCard(t: Title, w: Dp, look: CardLook, modifier: Modifier, on
         Box(Modifier.onPlaced { at[0] = it }.drawWithContent { if (lifter?.now?.token !== at) drawContent() }.focusRequester(back).then(modifier).then(if (look.nameTags) Modifier.watched(over) else Modifier).pressable(look.corners + 2.dp, onFocus = onFocus, hoverRing = false,
             onLong = lifter?.let { l -> { at[0]?.takeIf { it.isAttached }?.let { c -> l.now = Lift(t, c.boundsInRoot(), { open() }, true, back, at) }; Unit } }, onClick = onClick).testTag("tvPoster")) {
             Poster(t, w, w * 1.5f, radius = look.corners)
-            val star = if (look.scores) shownStar(t.score) else null
-            PosterTags(t, w, look, 0.dp, star != null, over.value, low = look.names != Names.On)
-            if (star != null) ScoreTag(star, Modifier.align(Alignment.TopEnd))
+            val starred = look.scores
+            PosterTags(t, w, look, 0.dp, starred, over.value, low = look.names != Names.On)
+            if (starred) PosterRatings(t, Modifier.align(Alignment.TopEnd))
             if (look.names == Names.On) Txt(look.nameOf(t), type.small.copy(color = Color.White), Modifier.align(Alignment.BottomStart).width(w).drawWithCache {
                 val shade = Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000))); val r = CornerRadius(look.corners.toPx())
                 onDrawBehind { drawRoundRect(shade, Offset(0f, -18.dp.toPx()), Size(size.width, size.height + 18.dp.toPx()), r) }

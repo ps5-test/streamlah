@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -36,12 +36,12 @@ class CastService : Service() {
         val n = note()
         val shown = runCatching { if (Build.VERSION.SDK_INT >= 29) startForeground(8, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(8, n) }
         if (shown.isFailure) { end(); return START_NOT_STICKY }
-        if (wake == null) wake = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "streamlah:cast").apply { setReferenceCounted(false); acquire() }
+        if (wake == null) wake = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "moviesstreaming:cast").apply { setReferenceCounted(false); acquire() }
         val wm = getSystemService(Context.WIFI_SERVICE) as? WifiManager
         if (wm != null) {
-            if (wifi == null) wifi = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "streamlah:cast").apply { setReferenceCounted(false) }
+            if (wifi == null) wifi = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "moviesstreaming:cast").apply { setReferenceCounted(false) }
             if (wifi?.isHeld == false) runCatching { wifi?.acquire() }
-            if (multi == null) multi = wm.createMulticastLock("streamlah:cast-look").apply { setReferenceCounted(false) }
+            if (multi == null) multi = wm.createMulticastLock("moviesstreaming:cast-look").apply { setReferenceCounted(false) }
             if (multi?.isHeld == false) runCatching { multi?.acquire() }
         }
         return START_STICKY
@@ -51,7 +51,7 @@ class CastService : Service() {
         if (Build.VERSION.SDK_INT >= 26) m.createNotificationChannel(NotificationChannel("cast", tr("Casting"), NotificationManager.IMPORTANCE_LOW))
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let { PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
         @Suppress("DEPRECATION") val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "cast") else Notification.Builder(this)
-        return b.setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(tr("Casting to your TV")).setContentText(tr("StreamLah is keeping the connection to your TV")).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open).build()
+        return b.setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(tr("Casting to your TV")).setContentText(tr("Movies Streaming is keeping the connection to your TV")).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open).build()
     }
     private fun end() {
         @Suppress("DEPRECATION") stopForeground(true)

@@ -1,11 +1,11 @@
 @file:OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
-import com.streamlah.engine.engine_ask
-import com.streamlah.engine.engine_listen
+import com.moviesstreaming.engine.engine_ask
+import com.moviesstreaming.engine.engine_listen
 import kotlinx.cinterop.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.IO
@@ -66,7 +66,7 @@ class IosPlatform(private val scope: CoroutineScope) : Platform {
     override suspend fun allowNotifications() = IosNotes.ask()
     override fun checkClosed(hours: Int) = IosNotes.every(hours)
     private val files = FileSystem.SYSTEM
-    private val root: Path = (NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String).toPath() / "StreamLah"
+    private val root: Path = (NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String).toPath() / "Movies Streaming"
     init { files.createDirectories(root) }
     override val isTv = false
     override val clockTaps get() = true
@@ -248,7 +248,7 @@ class IosPlatform(private val scope: CoroutineScope) : Platform {
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     @Composable override fun BackHandler(enabled: Boolean, onBack: () -> Unit) = androidx.compose.ui.backhandler.BackHandler(enabled, onBack)
 
-    private val music by lazy { MpvAudio({ IosMpv.make(shown = false) }, "StreamLah/$APP_VERSION", IosControls()) }
+    private val music by lazy { MpvAudio({ IosMpv.make(shown = false) }, "Movies Streaming/$APP_VERSION", IosControls()) }
     override fun audio(): AudioOut? = music
     override suspend fun loop(name: String, sound: ByteArray): SoundLoop? = iosLoop(sound, besideMusic = music.playing)
     override val buffers = listOf(50, 100, 200)
@@ -326,7 +326,7 @@ class IosPlatform(private val scope: CoroutineScope) : Platform {
     override fun socket(url: String, onText: (String) -> Unit, onEnd: (Int) -> Unit) = Net.socket(url, onText, onEnd)
     override val canSignIn = true
     override suspend fun signIn(name: String, url: String, back: String) = withContext(Dispatchers.Main) { browsing.signIn(name, url, back) }
-    override val deviceName = (if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) "iPad" else "iPhone") + " · Streamlah"
+    override val deviceName = (if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) "iPad" else "iPhone") + " · Movies Streaming"
     private fun inside(zip: Path, most: Int, size: Long, wanted: (Path) -> Boolean): List<Pair<String, ByteArray>> {
         val z = files.openZip(zip)
         return z.listRecursively("/".toPath()).filter { z.metadata(it).isRegularFile && (z.metadata(it).size ?: 0) <= size && wanted(it) }.take(most).map { p -> p.name to z.read(p) { readByteArray() } }.toList()
@@ -342,7 +342,7 @@ class IosPlatform(private val scope: CoroutineScope) : Platform {
         setUnhandledExceptionHook { e ->
             runCatching {
                 files.createDirectories(crashes)
-                files.write(crashes / "crash-${now()}.txt") { writeUtf8("StreamLah $APP_VERSION on ${UIDevice.currentDevice.systemName} ${UIDevice.currentDevice.systemVersion}: not caught\n${e.stackTraceToString().take(16_000)}\n") }
+                files.write(crashes / "crash-${now()}.txt") { writeUtf8("Movies Streaming $APP_VERSION on ${UIDevice.currentDevice.systemName} ${UIDevice.currentDevice.systemVersion}: not caught\n${e.stackTraceToString().take(16_000)}\n") }
                 files.list(crashes).sortedBy { it.name }.dropLast(3).forEach { files.delete(it) }
             }
             before?.invoke(e)
@@ -395,7 +395,7 @@ class IosPlatform(private val scope: CoroutineScope) : Platform {
     override fun here(path: String) = hereNow(path)
     override val hasWindow = false
     /** The unsigned .ipa a sideloading app (SideStore, AltStore, Sideloadly, LiveContainer) puts in this one's place. */
-    override fun sideloadFile(names: List<String>) = names.firstOrNull { Regex("streamlah-ios-.*\\.ipa").matches(it) }
+    override fun sideloadFile(names: List<String>) = names.firstOrNull { Regex("moviesstreaming-ios-.*\\.ipa").matches(it) }
     override fun openPage(url: String): Boolean { val u = NSURL.URLWithString(url) ?: return false; UIApplication.sharedApplication.openURL(u, emptyMap<Any?, Any>(), null); return true }
     override val deviceFiles: DeviceFiles? by lazy { IosVideos(this, dataPath("device-folders.json"), scope) }
     private var picking: NSObject? = null

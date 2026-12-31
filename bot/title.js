@@ -1,7 +1,7 @@
 /**
  * Titles sent by link: POST /title from the app keeps what a person shares of one film, show, manga or novel (its name, year,
  * kind and poster, where it is on its source, and the list its extension comes from) under a code of six letters; GET
- * /title/<code> is its page, which a chat app previews and which opens Streamlah on the title (streamlah://title?code=…), and
+ * /title/<code> is its page, which a chat app previews and which opens Movies Streaming on the title (moviesstreaming://title?code=…), and
  * GET /title/<code>.json what the app reads.
  *
  * Anyone can make one (the app carries no secret), so what comes is held short, as a shared set's is (pack.js). The same title
@@ -19,11 +19,11 @@ const KEPT = 365 * 24 * 3600; // s
 /** The app's kinds of title that can be shared, and what each is called on its page. */
 const TYPES = { Movie: "Film", AnimeMovie: "Anime film", TvSeries: "Series", AsianDrama: "Drama", Anime: "Anime", OVA: "Anime", Cartoon: "Cartoon", Documentary: "Documentary", Manga: "Manga", Novel: "Novel" };
 /** The app the links open by themselves on Android, and the certificate its releases are signed with (public: it is in every APK). */
-const APP = "com.streamlah.app";
+const APP = "com.moviesstreaming.app";
 const CERTIFICATE = "CA:E5:5B:88:D1:BA:FD:58:75:51:0D:24:E1:27:94:DF:DF:53:92:3F:4D:72:C2:A5:D0:59:24:AD:F4:51:35:52";
 
 export const link = (code) => `https://${SHORT}/title/${code}`;
-export const deep = (code) => `streamlah://title?code=${code}`;
+export const deep = (code) => `moviesstreaming://title?code=${code}`;
 
 /** A web address with no spaces or sign-in in it, not too long; else null. */
 function address(u, most) {
@@ -81,20 +81,20 @@ export const says = (t) => [TYPES[t.type], t.year].filter(Boolean).join(" · ");
 
 /** GET /title/<code>: its poster and name, a button that opens it in the app, and where to get the app; with a preview for chat apps. */
 export function page(code, t) {
-  const head = t.year ? `${t.name} (${t.year})` : t.name, about = [TYPES[t.type], "Open it in Streamlah"].filter(Boolean).join(" · ");
+  const head = t.year ? `${t.name} (${t.year})` : t.name, about = [TYPES[t.type], "Open it in Movies Streaming"].filter(Boolean).join(" · ");
   const poster = t.poster?.startsWith("https://") ? t.poster : null;
-  const picture = poster ?? "https://raw.githubusercontent.com/Latrixz/streamlah/main/brand/icon-1024.png";
+  const picture = poster ?? "https://raw.githubusercontent.com/Latrixz/moviesstreaming/main/brand/icon-1024.png";
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
-<title>${esc(head)} · Streamlah</title>
-<meta property="og:title" content="${esc(head)}"><meta property="og:description" content="${esc(about)}"><meta property="og:site_name" content="Streamlah">
+<title>${esc(head)} · Movies Streaming</title>
+<meta property="og:title" content="${esc(head)}"><meta property="og:description" content="${esc(about)}"><meta property="og:site_name" content="Movies Streaming">
 <meta property="og:image" content="${esc(picture)}"><meta name="theme-color" content="#c6f04e">
 <style>body{font:16px system-ui,sans-serif;background:#0b0c0f;color:#f3efe6;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center}
 main{padding:24px;max-width:28em}img{width:180px;border-radius:14px;background:#17181d}h1{font-size:1.5rem;margin:.8em 0 .2em;overflow-wrap:anywhere}
 a.b{display:inline-block;background:#c6f04e;color:#0b0c0f;font-weight:600;text-decoration:none;padding:14px 26px;border-radius:26px;margin-top:.6em}
 p{color:#a7a9b0;line-height:1.5}p a{color:#c6f04e}</style>
 <main>${poster ? `<img src="${esc(poster)}" alt="">` : ""}<h1>${esc(t.name)}</h1><p>${esc(says(t))}</p>
-<a class="b" href="${deep(code)}">Open in Streamlah</a>
-<p>No Streamlah yet? <a href="${GUIDE}">Get it here</a>, then open this page again.${t.source && t.repo ? `<br>It is on ${esc(plain(t.source, 80))}: Streamlah offers to install it where it is missing.` : ""}</p></main></html>`;
+<a class="b" href="${deep(code)}">Open in Movies Streaming</a>
+<p>No Movies Streaming yet? <a href="${GUIDE}">Get it here</a>, then open this page again.${t.source && t.repo ? `<br>It is on ${esc(plain(t.source, 80))}: Movies Streaming offers to install it where it is missing.` : ""}</p></main></html>`;
 }
 
 /** GET /title/<code> and /title/<code>.json. */

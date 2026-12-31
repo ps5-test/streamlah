@@ -1,5 +1,5 @@
-# Streamlah's phone remote (worker.js, rules.js): deployed as streamlah-remote. npx wrangler deploy here. It keeps nothing.
-name = "streamlah-remote"
+# Movies Streaming's phone remote (worker.js, rules.js): deployed as moviesstreaming-remote. npx wrangler deploy here. It keeps nothing.
+name = "moviesstreaming-remote"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 

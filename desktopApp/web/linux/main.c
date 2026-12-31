@@ -1,4 +1,4 @@
-// StreamLah's pages on Linux: WebKitGTK in a process of its own, told what to do line by line (JSON) and ending with the app.
+// Movies Streaming's pages on Linux: WebKitGTK in a process of its own, told what to do line by line (JSON) and ending with the app.
 // The system's own WebKitGTK (4.1): where it lacks that, this doesn't start and the app says what to install.
 #define _GNU_SOURCE
 #include <dlfcn.h>
@@ -192,11 +192,11 @@ static void show(Page *p, const char *title) {
     gtk_widget_destroy(p->off); p->off = NULL;
     webkit_web_view_set_is_muted(p->view, FALSE);
   }
-  gtk_window_set_title(GTK_WINDOW(p->window), title ? title : "Streamlah");
+  gtk_window_set_title(GTK_WINDOW(p->window), title ? title : "Movies Streaming");
   gtk_widget_show_all(p->window); gtk_window_present(GTK_WINDOW(p->window)); gtk_widget_grab_focus(GTK_WIDGET(p->view));
 }
 
-// ---- Drawn in StreamLah's window: its pictures sent there as they change, the person's pointer sent here. ----
+// ---- Drawn in Movies Streaming's window: its pictures sent there as they change, the person's pointer sent here. ----
 static void pictured(GObject *v, GAsyncResult *r, gpointer d) {
   cairo_surface_t *s = webkit_web_view_get_snapshot_finish(WEBKIT_WEB_VIEW(v), r, NULL); Page *p = there(GPOINTER_TO_INT(d));
   if (p) p->capturing = FALSE;
@@ -297,8 +297,8 @@ static WebKitWebContext *contextOf(gboolean privately) {
     m = webkit_website_data_manager_new("base-data-directory", data, "base-cache-directory", cache, NULL); g_free(data); g_free(cache);
   }
   webkit_website_data_manager_set_persistent_credential_storage_enabled(m, FALSE);
-  // The proxy set in StreamLah (host:port): every page goes through it but this computer's own and its network's.
-  const char *to = g_getenv("STREAMLAH_PROXY");
+  // The proxy set in Movies Streaming (host:port): every page goes through it but this computer's own and its network's.
+  const char *to = g_getenv("MOVIESSTREAMING_PROXY");
   if (to && *to) {
     const char *near[] = {"localhost", "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "::1", "*.local", "*.lan", NULL};
     char *u = g_strdup_printf("http://%s", to); WebKitNetworkProxySettings *s = webkit_network_proxy_settings_new(u, near);
@@ -448,7 +448,7 @@ int main(int argc, char **argv) {
   if (argc > 1 && !strcmp(argv[1], "--there")) return 0;
   // NVIDIA's own driver draws WebKitGTK's pages blank by way of DMA-BUF.
   if (g_file_test("/proc/driver/nvidia/version", G_FILE_TEST_EXISTS)) g_setenv("WEBKIT_DISABLE_DMABUF_RENDERER", "1", FALSE);
-  g_set_prgname("streamlah"); gdk_set_program_class("Streamlah");
+  g_set_prgname("moviesstreaming"); gdk_set_program_class("Movies Streaming");
   // X11, as the app's own window is (XWayland's under Wayland, which lets no window be off the screen).
   gdk_set_allowed_backends("x11");
   if (!gtk_init_check(&argc, &argv)) return 1;

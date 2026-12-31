@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 /**
  * Certificate authorities trusted together: [system]'s own and those of a PEM list (Mozilla's, assets/cacert.pem),
@@ -23,7 +23,7 @@ fun trustWith(system: List<java.security.cert.X509Certificate>, pem: String): Pa
  * worked), Java's default SSLContext and whatever asks TrustManagerFactory for its default with no keys.
  */
 fun trustedByDefault(trust: javax.net.ssl.X509TrustManager) = runCatching {
-    val name = "StreamLahPKIX"
+    val name = "MoviesStreamingPKIX"
     val provider = TrustProvider(name, trust)
     java.security.Security.removeProvider(provider.name); java.security.Security.addProvider(provider)
     java.security.Security.setProperty("ssl.TrustManagerFactory.algorithm", name)
@@ -31,7 +31,7 @@ fun trustedByDefault(trust: javax.net.ssl.X509TrustManager) = runCatching {
 }
 
 /** [trustedByDefault]'s TrustManagerFactory, [name]. */
-private class TrustProvider(name: String, trust: javax.net.ssl.X509TrustManager) : java.security.Provider("StreamLahTrust", 1.0, "Today's certificate authorities on old Android") {
+private class TrustProvider(name: String, trust: javax.net.ssl.X509TrustManager) : java.security.Provider("MoviesStreamingTrust", 1.0, "Today's certificate authorities on old Android") {
     init {
         putService(object : Service(this, "TrustManagerFactory", name, OldAndroidTrust::class.java.name, null, null) {
             override fun newInstance(constructorParameter: Any?): Any = OldAndroidTrust(trust)

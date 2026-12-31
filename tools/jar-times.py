@@ -3,7 +3,7 @@
 
 The Mac app's jars are packed again at each build with the hour of it, so each differed from the last release's though
 nothing in it had changed, and the app's update (UpdateFetch.kt) took them all again. Before the app is signed.
-  python3 -I tools/jar-times.py <StreamLah.app>
+  python3 -I tools/jar-times.py <Movies Streaming.app>
 """
 import pathlib, struct, sys
 

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,7 +55,7 @@ val BarsKind.bars get() = if (this == BarsKind.Tv) listOf(ControlBar.Bottom) els
 
 /** A button of the player's, that may go on any bar (Minimise only on the top one). */
 enum class Ctl(val word: String) {
-    Minimise("Minimise"), Bookmark("Bookmark"), /** To another device: a phone, TV or computer with Streamlah, or a TV cast to. */ Cast("Play on another device"), Party("Watch party"), Float("Picture in picture"), Turn("Turn the screen"), Lock("Lock"),
+    Minimise("Minimise"), Bookmark("Bookmark"), /** To another device: a phone, TV or computer with Movies Streaming, or a TV cast to. */ Cast("Play on another device"), Party("Watch party"), Float("Picture in picture"), Turn("Turn the screen"), Lock("Lock"),
     Rewind("{1} seconds back"), Play("Play"), Ahead("{1} seconds ahead"),
     /** 85 seconds on, past an anime's opening in one press (asked for): on no bar until put on one. */ Skip("{1} seconds ahead"), Previous("Previous episode"), Next("Next episode"), Time("Time and length"),
     Episodes("Episodes"), Subtitles("Subtitles"), Speech("Time by speech"), Audio("Audio"), Sources("Sources"), Quality("Quality"), More("More"), Fit("Picture"),

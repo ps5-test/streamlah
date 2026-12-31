@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 class ReadAheadLiveTest {
     @Test fun readsInside() = runBlocking<Unit> {
         val video = System.getenv("VIDEO") ?: return@runBlocking
-        System.setProperty("streamlah.native", System.getenv("MPV_DIR") ?: return@runBlocking)
+        System.setProperty("moviesstreaming.native", System.getenv("MPV_DIR") ?: return@runBlocking)
         val cache = kotlin.io.path.createTempDirectory("mpv").toFile()
         val v = mpvVideo(okhttp3.OkHttpClient(), cache, 64, true)
         try {

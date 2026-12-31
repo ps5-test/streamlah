@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.zIndex
@@ -323,7 +323,7 @@ fun HomeScreen(nav: Nav) {
         val theirs = store.friendLines()
         for (l in store.prefs.homeLines(store.current?.id, rows.map { it.name }, theirs)) if (!store.prefs.hidden(store.current?.id, l, theirs)) when (l) {
             is HomeLine.Friend -> friendRow(l.row)
-            is HomeLine.Part -> when (l.part) { HomePart.Friends -> friendsNow(); HomePart.Live -> liveRow(); HomePart.Watching -> { watchingRow(); christmasRow() }; HomePart.Categories -> categoryRows(); HomePart.Rows, HomePart.Banner -> {}
+            is HomeLine.Part -> when (l.part) { HomePart.Friends -> friendsNow(); HomePart.Live -> {}; HomePart.Watching -> { watchingRow(); christmasRow() }; HomePart.Categories -> categoryRows(); HomePart.Rows, HomePart.Banner -> {}
                 HomePart.JustOut -> freshRow(" just out", tr("Just out for you"), out, false); HomePart.Coming -> freshRow(" coming", tr("Coming this week"), coming, true)
                 HomePart.ForYou -> forYouRow(); HomePart.Because -> becauseRows() }
             is HomeLine.Of -> byName[l.name]?.let { sourceRow(it, leadRow); leadRow = false }
@@ -394,7 +394,7 @@ internal fun Welcome(nav: Nav) {
             Row(verticalAlignment = Alignment.Top) { Logo(30.dp, Modifier.padding(bottom = 26.dp)); if (store.christmasDressed) Holly(20.dp, Modifier.padding(start = 6.dp).offset(y = (-6).dp)) }
             Txt(if (store.platform.hour in 5..16) tr("What are you\nwatching today?") else tr("What are you\nwatching tonight?"), type.hero, maxLines = 3)
             // Said plainly on a new install (GitHub issue 38): no sources come with the app, and it can't load any by itself.
-            Txt(tr("Streamlah comes with no sources and can't load any by itself. Add extensions to fill this screen."), type.body, Modifier.padding(top = 14.dp, bottom = 24.dp), 4)
+            Txt(tr("Movies Streaming comes with no sources and can't load any by itself. Add extensions to fill this screen."), type.body, Modifier.padding(top = 14.dp, bottom = 24.dp), 4)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(tr("Add extensions"), Icons.plus, Look.Primary, Modifier.focusRequester(first)) { nav.adding = Adding() }
                 Button(tr("Explore"), Icons.compass) { nav.tab = Tab.Explore }
@@ -700,10 +700,10 @@ fun DetailsScreen(screen: Screen.DetailsOf, nav: Nav) {
                     // Its age rating: its source's, else TMDB's by the ids the source gives.
                     val rating by produceState(d?.rating, d) { value = d?.rating ?: d?.let { store.ratingOf(t, it).first } }
                     // Its scores on IMDb, Rotten Tomatoes (critics and audience), Metacritic, TMDB, Trakt, AniList and MyAnimeList, each by its name; a title from TMDB or AniList shows its own score among them, not beside.
-                    // Each opens its page there in StreamLah's own browser ([SiteBrowser]): a television's too, moved by its pointer.
+                    // Each opens its page there in Movies Streaming's own browser ([SiteBrowser]): a television's too, moved by its pointer.
                     val scores by produceState(emptyList<Score>(), d) { if (d != null) value = store.scoresOf(t, d) { value = it } }
                     Meta(if (t.explored && scores.isNotEmpty()) t.copy(score = null) else t, d?.minutes, Modifier.padding(top = 12.dp), rating)
-                    ArrivingPart(scores.isNotEmpty()) { Scores(scores, Modifier.padding(top = 10.dp)) { s -> s.page?.let { nav.push(Screen.Site(it)) } } }
+                    ArrivingPart(scores.isNotEmpty()) { Scores(scores, Modifier.padding(top = 10.dp)) { } }
                     // A film seen to its end, or marked so, and a show finished (Completed): it says so here, as its episodes do for a show.
                     val doneHere = store.done(start)
                     val filmSeen = d != null && !reading && d.episodes.isEmpty() && d.movieData != null && store.filmWatched(start)
@@ -779,7 +779,6 @@ fun DetailsScreen(screen: Screen.DetailsOf, nav: Nav) {
                         share.takeIf { wide },
                         if (befriended) Act(Icons.chat, tr("Send to a friend"), hue = Hue.pink) { sendToFriend(store, nav, t.copy(url = start.url, source = start.source)) } else null,
                         if (!live && start.source != DIRECT) Act(Icons.search, tr("Search every source"), hue = Hue.blue) { nav.searchEverywhere(store, t.name) } else null,
-                        page?.let { web -> Act(Icons.globe, tr("Open the site"), hue = Hue.teal) { nav.openSite(store, scope, start, web) { attempt++ } } },
                     )
                     // Wide, that line goes under Play where it doesn't fit beside it (Tamil): Down from Play goes to it first.
                     var under by remember { mutableStateOf(false) }; var onPlay by remember { mutableStateOf(false) }; val density = androidx.compose.ui.platform.LocalDensity.current
@@ -1301,7 +1300,7 @@ fun SearchScreen(nav: Nav) {
     LaunchedEffect(pressed) { if (pressed > 0 && typed.isNotBlank()) known = store.known(typed) }
     // On a remote the first title found takes the focus, once.
     if (store.platform.keys) LaunchedEffect(made) { if (made > 0) { snapshotFlow { finder.results.isNotEmpty() || once && store.titles.run?.arrivals?.any { a -> a.items.isNotEmpty() } == true || xf?.pager?.items?.isNotEmpty() == true }.first { it }; found.take() } }
-    // Nothing typed, the searches made before are on the page itself (but under Streamlah TV's keys).
+    // Nothing typed, the searches made before are on the page itself (but under Movies Streaming TV's keys).
     val underKeys = Lite.on && store.prefs.orders.tvKeys
     val lines = remember(typed, known, open, store.saved.searches, underKeys) { if (open && settled && (underKeys || typed.isNotBlank())) hints(typed, store.saved.searches, store.saved.history.map { it.title }, store.saved.library, known) else emptyList() }
     // Gone with the focus in it, it has nothing left to tell that by.
@@ -1341,7 +1340,7 @@ fun SearchScreen(nav: Nav) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Searched in one source, its own size.
         val cardW = cardWidth(source = here?.id)
-        // Streamlah TV: the box, a remote's own keys and what is suggested on the left, what is found on the right (design board tv-lite-search).
+        // Movies Streaming TV: the box, a remote's own keys and what is suggested on the left, what is found on the right (design board tv-lite-search).
         // Without its keys (Settings › Appearance › Keys on the Search page), the page is the other app's, its box typed in with the system's keyboard or a remote app's.
         val tvKeys = Lite.on && store.prefs.orders.tvKeys
         val roomH = maxHeight
@@ -1367,7 +1366,7 @@ fun SearchScreen(nav: Nav) {
         Row(Modifier.fillMaxSize()) {
         if (tvKeys) TvSearchKeys(nav.query, first, box, { if (lines.isNotEmpty()) hints(Modifier.padding(top = 12.dp).fillMaxWidth(), roomH - TV_KEYS_HEIGHT - 28.dp - 12.dp - 20.dp) }, Modifier.padding(start = edge, top = 28.dp))
         // Pressing anywhere else puts the card away.
-        // Beside Streamlah TV's keys, what is found is a place of its own: the remote comes back from the keys to what it was on.
+        // Beside Movies Streaming TV's keys, what is found is a place of its own: the remote comes back from the keys to what it was on.
         Column(Modifier.weight(1f).fillMaxHeight().then(if (tvKeys) Modifier.focusRestorer().focusGroup() else Modifier).pointerInput(Unit) { detectTapGestures { close() } }.clearOfTop().padding(top = 28.dp)) {
             // Come from a title page: a way back to it, beside the box (Back and Esc go there too).
             val backTo = nav.backTo
@@ -1423,7 +1422,7 @@ fun SearchScreen(nav: Nav) {
                 // Where, films or shows, and Explore's filters in use (each taken away with a press), in one line that wraps:
                 // a row that scrolls would cut the ring of the chip the focus is on.
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Streamlah TV: the category, as at Home's top; searched again in it.
+                    // Movies Streaming TV: the category, as at Home's top; searched again in it.
                     if (Lite.on) store.prefs.mediaPill().let { kinds -> if (kinds.size > 1) SlidingChoice(kinds.map { it.label }, kinds.indexOf(media).coerceAtLeast(0), height = 36.dp) { i -> store.useMedia(kinds[i]) } }
                     if (tvKeys || !wide) { wherePill(Modifier); kindPill(Modifier) }
                     if (xf != null) {

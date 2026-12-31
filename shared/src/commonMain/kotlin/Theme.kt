@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.streamlah.res.*
+import com.moviesstreaming.res.*
 import org.jetbrains.compose.resources.Font
 
 object Ink {
@@ -96,7 +96,7 @@ fun Room.palette(accent: Accent): Palette {
 
 /**
  * What a page lies on: its colour, or as glass ([Room.Glass], [Prefs.glassy]) soft lights of colour for the glass to be over. Opaque either way.
- * Streamlah TV ([Lite]) always its colour: the lights are drawn again with every frame of the page, most of a frame's time on a TV's graphics.
+ * Movies Streaming TV ([Lite]) always its colour: the lights are drawn again with every frame of the page, most of a frame's time on a TV's graphics.
  */
 fun Modifier.ground(): Modifier = if (!Ink.glass || Lite.on) background(Ink.base) else drawBehind { glassLight() }
 
@@ -168,7 +168,7 @@ fun rememberType(big: Boolean = false, letters: AppLetters = AppLetters.Own): Ty
     return remember(display, body, ivory, mute, code, big) { Type(display, body, ivory, mute, if (code == "en") null else androidx.compose.ui.text.intl.LocaleList(when (code) { "zh" -> "zh-Hans"; else -> code }), big) }
 }
 
-/** The fancy letters: titles and the rest. Nunito, Oswald (titles, StreamLah's for the rest), Patrick Hand and Pixelify Sans, all under the OFL. */
+/** The fancy letters: titles and the rest. Nunito, Oswald (titles, Movies Streaming's for the rest), Patrick Hand and Pixelify Sans, all under the OFL. */
 @Composable
 fun lettersOf(letters: AppLetters): Pair<FontFamily, FontFamily>? = when (letters) {
     AppLetters.Rounded -> FontFamily(Font(Res.font.rounded_bold, FontWeight.Bold)) to FontFamily(Font(Res.font.rounded_400, FontWeight.Normal), Font(Res.font.rounded_600, FontWeight.SemiBold), Font(Res.font.rounded_bold, FontWeight.Bold))

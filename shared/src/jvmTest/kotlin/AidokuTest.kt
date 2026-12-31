@@ -1,11 +1,11 @@
-package com.streamlah
+package com.moviesstreaming
 
-import com.streamlah.AidokuWire.chapter
-import com.streamlah.AidokuWire.filterValue
-import com.streamlah.AidokuWire.manga
-import com.streamlah.AidokuWire.pageResult
-import com.streamlah.AidokuWire.page
-import com.streamlah.AidokuWire.setting
+import com.moviesstreaming.AidokuWire.chapter
+import com.moviesstreaming.AidokuWire.filterValue
+import com.moviesstreaming.AidokuWire.manga
+import com.moviesstreaming.AidokuWire.pageResult
+import com.moviesstreaming.AidokuWire.page
+import com.moviesstreaming.AidokuWire.setting
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 import java.io.File
@@ -43,7 +43,7 @@ class AidokuTest {
     @Test fun live() = runBlocking {
         val names = System.getenv("AIDOKU_LIVE") ?: return@runBlocking
         // The Mac's WebKit helper, for sites behind a check.
-        if (System.getProperty("streamlah.native") == null) System.setProperty("streamlah.native", File("../desktopApp/native/macos").canonicalPath)
+        if (System.getProperty("moviesstreaming.native") == null) System.setProperty("moviesstreaming.native", File("../desktopApp/native/macos").canonicalPath)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val platform = DesktopPlatform(File("/tmp/sl-aidoku").apply { mkdirs() }, File("../engine-desktop/lib").canonicalFile, scope)
         val plugins = AidokuPlugins(platform, { setOf("en") }) { _, p -> println("  kept ${p.keys}") }

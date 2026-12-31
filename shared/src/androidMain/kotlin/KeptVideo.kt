@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.content.Context
 import android.net.Uri
@@ -36,8 +36,8 @@ internal class KeptVideo private constructor(private val context: Context) : Vid
     val cache: SimpleCache? by lazy {
         val db = StandaloneDatabaseProvider(context)
         fun made() = SimpleCache(dir, oldest, db).let { c -> try { c.checkInitialization(); c } catch (e: Throwable) { c.release(); throw e } }
-        runCatching { made() }.recoverCatching { android.util.Log.w("StreamLah", "The video cache is made anew", it); SimpleCache.delete(dir, db); made() }
-            .onFailure { android.util.Log.w("StreamLah", "No video cache", it) }.getOrNull()
+        runCatching { made() }.recoverCatching { android.util.Log.w("Movies Streaming", "The video cache is made anew", it); SimpleCache.delete(dir, db); made() }
+            .onFailure { android.util.Log.w("Movies Streaming", "No video cache", it) }.getOrNull()
     }
     override val there get() = dir.walk().any { it.extension == "exo" }
     override fun owners(): Map<String, Long> { val c = cache ?: return emptyMap()

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 /** A file read where it is asked, not all at once: a downloaded video of some GB. */
 interface ReadAt {

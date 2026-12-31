@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 /**
- * YouTube's own player, shown in StreamLah as YouTube has other apps show it (its embedded player, in the system's web view): its
+ * YouTube's own player, shown in Movies Streaming as YouTube has other apps show it (its embedded player, in the system's web view): its
  * controls and what it shows are its own. Used from the window's own thread.
  */
 interface TubePlayer {
@@ -28,7 +28,7 @@ interface TubePlayer {
     var onLink: ((String?) -> Unit)?
     @Composable fun Page(modifier: Modifier)
     fun go(url: String)
-    /** Something of StreamLah's is over it: put out of sight meanwhile where it lies above StreamLah's own drawing (a Mac's). */
+    /** Something of Movies Streaming's is over it: put out of sight meanwhile where it lies above Movies Streaming's own drawing (a Mac's). */
     fun covered(on: Boolean) {}
     /** Out of its full screen; false where it isn't in it. */
     fun back(): Boolean = false
@@ -36,7 +36,7 @@ interface TubePlayer {
 }
 
 /** Who asks, as YouTube wants to be told by an app that shows its player (else it plays nothing): the app, never the person. */
-val TUBE_HEADERS = mapOf("Referer" to "https://com.streamlah.app/")
+val TUBE_HEADERS = mapOf("Referer" to "https://com.moviesstreaming.app/")
 /** YouTube's player for the video [id], from its address that keeps no cookies until it is played. */
 fun tubeAddress(id: String) = "https://www.youtube-nocookie.com/embed/$id?autoplay=1&playsinline=1&rel=0"
 

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.cancelAndJoin

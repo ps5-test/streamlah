@@ -1,15 +1,15 @@
-package com.streamlah
+package com.moviesstreaming
 
-import com.streamlah.AidokuWire.chapter
-import com.streamlah.AidokuWire.filter
-import com.streamlah.AidokuWire.filterValue
-import com.streamlah.AidokuWire.home
-import com.streamlah.AidokuWire.homePartial
-import com.streamlah.AidokuWire.listing
-import com.streamlah.AidokuWire.manga
-import com.streamlah.AidokuWire.page
-import com.streamlah.AidokuWire.pageResult
-import com.streamlah.AidokuWire.setting
+import com.moviesstreaming.AidokuWire.chapter
+import com.moviesstreaming.AidokuWire.filter
+import com.moviesstreaming.AidokuWire.filterValue
+import com.moviesstreaming.AidokuWire.home
+import com.moviesstreaming.AidokuWire.homePartial
+import com.moviesstreaming.AidokuWire.listing
+import com.moviesstreaming.AidokuWire.manga
+import com.moviesstreaming.AidokuWire.page
+import com.moviesstreaming.AidokuWire.pageResult
+import com.moviesstreaming.AidokuWire.setting
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex
@@ -204,7 +204,7 @@ class AidokuPlugins(private val platform: Platform, private val reads: () -> Set
             "settings" -> JsonArray(settingsOf(l).flatMap { flatten(it) }.mapNotNull { settingJson(l, it) })
             "setting" -> { set(l, i, a.str(0).orEmpty(), a.getOrNull(1)); JsonArray(settingsOf(l).flatMap { flatten(it) }.mapNotNull { settingJson(l, it) }) }
             "transform" -> JsonNull
-            else -> throw EngineError(tr("This source asks for something Streamlah doesn't do yet"))
+            else -> throw EngineError(tr("This source asks for something Movies Streaming doesn't do yet"))
         }
     }
 

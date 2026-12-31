@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 /*
  * Every language Google Translate translates into, for Subtitle 2 (and any translation that asks): the app's own languages by

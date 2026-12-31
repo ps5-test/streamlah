@@ -3,7 +3,7 @@
 # which the app downloads once "Play with peers" is on (AndroidParts.kt, TorrPack) instead of carrying it: libgojni.so, and
 # go.jar, gomobile's few classes as a DEX of their own (they load the library by its name, from beside them).
 #   sh tools/torrserver-pack.sh      into dist/parts-android; says each one's SHA-256 and size, for TorrPack
-# The same .aar makes the same zips. Published as files of a GitHub pre-release and on streamlah-get, by TorrPack's tag,
+# The same .aar makes the same zips. Published as files of a GitHub pre-release and on moviesstreaming-get, by TorrPack's tag,
 # before a release of the app that asks for them. The novel's sounds are there too, as they are in files/ambience.
 set -e
 cd "$(dirname "$0")/.."

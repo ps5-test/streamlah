@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.app.Activity
 import android.content.Context
@@ -52,8 +52,8 @@ object InstallWait {
         val page = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(32), dp(32), dp(32), dp(32)); setBackgroundColor(Color.rgb(0x0B, 0x0C, 0x0F))
             addView(ProgressBar(a).apply { indeterminateTintList = android.content.res.ColorStateList.valueOf(Color.rgb(0xC7, 0xF2, 0x4A)) }, LinearLayout.LayoutParams(dp(44), dp(44)))
-            addView(text(tr("Getting Streamlah ready"), 26f, Color.rgb(0xF5, 0xF1, 0xE8)).apply { typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(24), 0, dp(12)) }, WRAP_CONTENT, WRAP_CONTENT)
-            addView(text(tr("Android is still installing it, which can take a few minutes. Streamlah closes when that's done. If it doesn't open again by itself, open it then."), 16f, Color.rgb(0xA4, 0xA5, 0x9F)), WRAP_CONTENT, WRAP_CONTENT)
+            addView(text(tr("Getting Movies Streaming ready"), 26f, Color.rgb(0xF5, 0xF1, 0xE8)).apply { typeface = Typeface.DEFAULT_BOLD; setPadding(0, dp(24), 0, dp(12)) }, WRAP_CONTENT, WRAP_CONTENT)
+            addView(text(tr("Android is still installing it, which can take a few minutes. Movies Streaming closes when that's done. If it doesn't open again by itself, open it then."), 16f, Color.rgb(0xA4, 0xA5, 0x9F)), WRAP_CONTENT, WRAP_CONTENT)
         }
         a.setContentView(page, android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         if (Lang.rtl) a.window.decorView.layoutDirection = View.LAYOUT_DIRECTION_RTL

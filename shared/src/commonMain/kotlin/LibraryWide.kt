@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
@@ -69,12 +69,12 @@ internal fun LibraryWide(nav: Nav, kept: SaveableStateHolder) {
     val store = LocalStore.current; val still = store.light || store.platform.isTv
     LibraryOpens(nav)
     val part = libraryPart(nav)
-    store.platform.BackHandler(part != LibraryPart.Mine && nav.stack.isEmpty() && (nav.tab == Tab.Library || nav.tab == Tab.Downloads)) { nav.backToShelves() }
+    store.platform.BackHandler(part != LibraryPart.Downloads && nav.stack.isEmpty() && (nav.tab == Tab.Library || nav.tab == Tab.Downloads)) { nav.backToShelves() }
     // With a remote or keys: into Downloads, Updates or Bookmarks on what is first there, and back from them on the icon that opened them (after the page's own
     // first: the focus coming into the page from nowhere is always led to that one).
     if (store.platform.keys) { var was by remember { mutableStateOf(part) }
         LaunchedEffect(part) { if (was != part) { val left = was; was = part; delay(if (still) 60 else 340); nav.entry.take()
-            if (part == LibraryPart.Mine) (when (left) { LibraryPart.Updates -> nav.bellAt; LibraryPart.Bookmarks -> nav.marksAt; else -> nav.downloadsAt }).take() } } }
+            if (part == LibraryPart.Mine) (when (left) { LibraryPart.Updates -> nav.bellAt; LibraryPart.Bookmarks -> nav.marksAt; else -> nav.downloadsAt }).take() else if (part == LibraryPart.Downloads) nav.downloadsAt.take() } } }
     // A page opened from here left, or a sheet closed, a remote is where it was: it was on the profile's picture, as the first thing on the screen.
     if (store.platform.keys) {
         // Coming in from nowhere is always led to the page's first (where it is on the screen): there, then to what was left, twice should it not be.
@@ -93,7 +93,7 @@ internal fun LibraryWide(nav: Nav, kept: SaveableStateHolder) {
     AnimatedContent(part, Modifier.fillMaxSize().clearOfTop().clipToBounds(), transitionSpec = {
         // A TV: at once (the whole page sliding is two big layers a frame on its graphics).
         if (still) return@AnimatedContent EnterTransition.None togetherWith ExitTransition.None
-        val way = if (targetState != LibraryPart.Mine) SlideDirection.Start else SlideDirection.End
+        val way = if (targetState == LibraryPart.Downloads) SlideDirection.End else SlideDirection.Start
         val time = tween<IntOffset>(300, easing = FastOutSlowInEasing)
         slideIntoContainer(way, time) togetherWith slideOutOfContainer(way, time)
     }) { down ->
@@ -117,7 +117,12 @@ internal fun LibraryTop(nav: Nav, under: Boolean, grid: Boolean, pick: ((Boolean
             shelves()
             item(key = " new") { Box(Modifier.pressable(18.dp) { nav.naming = Naming() }.semantics { contentDescription = tr("New collection") }.size(36.dp), Alignment.Center) { Icon(Icons.plus, 17.dp, Ink.ivory.copy(alpha = .6f)) } }
         } } } }
-    @Composable fun Name() = Txt(tr("Library"), type.title.copy(fontSize = 26.sp, lineHeight = 30.sp), Modifier.padding(start = WIDE_EDGE), maxLines = 1)
+    @Composable fun Back() {
+        if (under) {
+            BackKey(nav, Modifier.padding(start = WIDE_EDGE - 8.dp)) { nav.downloadsPart = true; nav.shelfOver = null }
+        } else Unit
+    }
+    @Composable fun Name() = Txt(tr("Library"), type.title.copy(fontSize = 26.sp, lineHeight = 30.sp), Modifier.padding(start = if (under) 12.dp else WIDE_EDGE), maxLines = 1)
     @Composable fun Keys() = Row(Modifier.padding(end = WIDE_EDGE - 10.dp).focusGroup(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         if (pick != null) SlidingChoice(listOf(tr("Planner"), tr("All titles")), if (grid) 1 else 0, Modifier.padding(end = 8.dp), height = 38.dp, quiet = true) { pick(it == 1) }
         if (under) UpdatesAndBookmarks(nav)
@@ -125,11 +130,11 @@ internal fun LibraryTop(nav: Nav, under: Boolean, grid: Boolean, pick: ((Boolean
         if (menu != null && !wheelOn()) Box(Modifier.leftFrom(nav, "menu", menu = true)) { PlayerKey(Icons.dots, tr("More options"), 44, Ink.ivory) { nav.leftFrom = "menu"; menu() } }
     }
     if (lines) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) { Name(); Spacer(Modifier.weight(1f)); Keys() }
+        Row(verticalAlignment = Alignment.CenterVertically) { Back(); Name(); Spacer(Modifier.weight(1f)); Keys() }
         Shelves(Modifier.fillMaxWidth(), WIDE_EDGE)
     } else Row(verticalAlignment = Alignment.CenterVertically) {
-        if (under) Name()
-        Shelves(Modifier.weight(1f), if (under) 22.dp else WIDE_EDGE)
+        if (under) { Back(); Name() }
+        Shelves(Modifier.weight(1f), if (under) 18.dp else WIDE_EDGE)
         Keys()
     }
 }

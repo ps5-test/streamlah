@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -112,7 +112,7 @@ internal fun BoxScope.CastControls(
             Row(Modifier.fillMaxWidth().background(Color(0xCC1A1D24), RoundedCornerShape(22.dp)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(22.dp)).padding(horizontal = 6.dp, vertical = 6.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Round(if (r.muted) PlayerIcons.mute else PlayerIcons.sound, if (r.muted) tr("Unmute") else tr("Mute"), 52.dp) { r.setMuted(!r.muted) }
-                Round(Icons.less, tr("Quieter"), 52.dp) { r.setVolume(r.volume - .1f) }
+                Round(Icons.less, tr("Quieter"), 52.dp) { r.setVolume(((r.volume * 100).roundToInt() - 1).coerceIn(0, 100) / 100f) }
                 Column(Modifier.weight(1f)) {
                     val frac = if (r.muted) 0f else r.volume.coerceIn(0f, 1f)
                     Box(Modifier.fillMaxWidth().height(10.dp).background(Color(0x4DFFFFFF), RoundedCornerShape(5.dp))) {
@@ -123,7 +123,7 @@ internal fun BoxScope.CastControls(
                         Txt(if (r.muted) tr("Muted") else "${(r.volume * 100).roundToInt()}%", type.small.copy(color = Color.White))
                     }
                 }
-                Round(Icons.plus, tr("Louder"), 52.dp) { r.setVolume(r.volume + .1f) }
+                Round(Icons.plus, tr("Louder"), 52.dp) { r.setVolume(((r.volume * 100).roundToInt() + 1).coerceIn(0, 100) / 100f) }
             }
             if (hasPrevious || hasNext) {
                 Spacer(Modifier.height(8.dp))

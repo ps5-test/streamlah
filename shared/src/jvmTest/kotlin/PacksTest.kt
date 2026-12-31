@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -10,16 +10,16 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 
-/** Shared sets (Settings, Share setup): what goes in one, its links and codes, and StreamLah Assistant's answers. */
+/** Shared sets (Settings, Share setup): what goes in one, its links and codes, and Movies Streaming Assistant's answers. */
 class PacksTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @Test fun codesAndLinks() {
-        assertEquals("ABC234", packCode("abc 234")); assertEquals("ABC234", packCode("$ASSISTANT/pack/ABC234")); assertEquals("ABC234", packCode("streamlah://pack?code=abc-234"))
+        assertEquals("ABC234", packCode("abc 234")); assertEquals("ABC234", packCode("$ASSISTANT/pack/ABC234")); assertEquals("ABC234", packCode("moviesstreaming://pack?code=abc-234"))
         assertNull(packCode("csasian")); assertNull(packCode("ABC10O")); assertNull(packCode(""))
-        assertEquals(Link(Gives.Pack, "ABC234"), parseLink("streamlah://pack?code=ABC234"))
+        assertEquals(Link(Gives.Pack, "ABC234"), parseLink("moviesstreaming://pack?code=ABC234"))
         assertEquals(Link(Gives.Pack, "Q6QDH4"), parseLink("$ASSISTANT/pack/Q6QDH4"))
-        assertNull(parseLink("streamlah://pack?code=nope")); assertNull(parseLink("$ASSISTANT/pack/"))
+        assertNull(parseLink("moviesstreaming://pack?code=nope")); assertNull(parseLink("$ASSISTANT/pack/"))
         // A party's page is still a party's.
         assertEquals(Gives.Party, parseLink("$ASSISTANT/party/Q6QDH4")?.gives)
         assertEquals("$ASSISTANT/pack/Q6QDH4", Packs.link("Q6QDH4"))

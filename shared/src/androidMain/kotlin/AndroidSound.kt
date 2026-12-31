@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.media.AudioAttributes
 import android.media.MediaPlayer

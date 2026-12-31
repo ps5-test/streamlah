@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.Immutable
 
@@ -23,7 +23,7 @@ private val textEnds = setOf("srt", "ass", "ssa", "vtt", "ttml")
 
 /**
  * The films and episodes among [files], as this app puts them under [base] now and did before (Discord: jeckson, whose list was empty with
- * every file still in Download/StreamLah): "Anime/Title/Title S01E02 Name.mkv", "Title/S01E02 Name/file.mkv", "Movies/Title/file.mkv".
+ * every file still in Download/Movies Streaming): "Anime/Title/Title S01E02 Name.mkv", "Title/S01E02 Name/file.mkv", "Movies/Title/file.mkv".
  * [mark]: the open private space's own ("[3fa2]"); null outside. A private space's are listed nowhere else, not even that there are any:
  * neither one so marked, nor one hidden from galleries (.nomedia). [strict]: only those named as this app names them. Manga, novels and music too ([keptIn]), and audiobooks, their parts sounds; nothing of what isn't whole.
  */
@@ -34,6 +34,8 @@ fun foundIn(base: String, files: List<FoundFile>, mark: String? = null, strict: 
     for (f in files) {
         val path = f.path.replace('\\', '/')
         if (!path.startsWith("$root/")) continue
+        // Android's trashed files (.trashed-...) aren't downloads of ours.
+        if (path.removePrefix("$root/").split('/').any { it.startsWith(".trashed-") }) continue
         val parts = path.removePrefix("$root/").split('/')
         val kind = parts[0].takeIf { it in kindFolders && parts.size > 2 }
         val at = if (kind != null) 1 else 0

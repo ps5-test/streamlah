@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -219,7 +219,7 @@ internal val Part.hue get() = when (this) {
 }
 /** What a page is for: the words under its line on the first page. */
 internal val Part.about: String? get() = when (this) {
-    Part.Player -> tr("Playing, streams, sound, subtitles and skipping"); Part.Remote -> tr("Your phone controls Streamlah on a TV or computer, at home or away"); Part.Sync -> tr("Keep watching, lists, profiles and extensions on all your devices")
+    Part.Player -> tr("Playing, streams, sound, subtitles and skipping"); Part.Remote -> tr("Your phone controls Movies Streaming on a TV or computer, at home or away"); Part.Sync -> tr("Keep watching, lists, profiles and extensions on all your devices")
     Part.Trackers -> tr("Trakt, Simkl, AniList and MyAnimeList"); Part.Watching -> tr("What is kept, and the look for new episodes")
     Part.Downloads -> tr("Where they are kept, how large, and over what"); Part.Services -> tr("Subtitles, TMDB for Explore, and torrents")
     Part.Appearance -> tr("Colours, the home screen, and how much moves"); Part.Network -> tr("Secure DNS, a proxy and the GitHub mirror"); Part.Advanced -> tr("Logs, kept pictures and reset")

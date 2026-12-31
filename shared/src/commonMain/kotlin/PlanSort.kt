@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 /**
  * How a planner's Next to watch is kept sorted ([OwnList.sort]): chosen, the whole list is put in that order and titles added later fall into

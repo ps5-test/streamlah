@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import com.fleeksoft.ksoup.Ksoup
 import com.fleeksoft.ksoup.nodes.Comment

@@ -1,4 +1,4 @@
-import com.streamlah.manga.jvm.JvmHost
+import com.moviesstreaming.manga.jvm.JvmHost
 import com.sun.net.httpserver.HttpServer
 import kotlinx.serialization.json.*
 import java.io.File

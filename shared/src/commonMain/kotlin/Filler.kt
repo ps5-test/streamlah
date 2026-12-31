@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
@@ -65,9 +65,9 @@ private suspend fun Store.malOf(anilist: Int): Int? = withTimeoutOrNull(10_000) 
 private suspend fun Store.jikan(mal: Int): Map<Int, EpisodeKind>? = withContext(Dispatchers.Default) {
     val out = HashMap<Int, EpisodeKind>()
     for (page in 1..20) {
-        var a = withTimeoutOrNull(12_000) { platform.send("https://api.jikan.moe/v4/anime/$mal/episodes?page=$page", mapOf("User-Agent" to "StreamLah/${platform.version}"), null) }
+        var a = withTimeoutOrNull(12_000) { platform.send("https://api.jikan.moe/v4/anime/$mal/episodes?page=$page", mapOf("User-Agent" to "Movies Streaming/${platform.version}"), null) }
         // Too many at once: a moment, once.
-        if (a != null && !a.ok && a.text.contains("429")) { delay(1500); a = withTimeoutOrNull(12_000) { platform.send("https://api.jikan.moe/v4/anime/$mal/episodes?page=$page", mapOf("User-Agent" to "StreamLah/${platform.version}"), null) } }
+        if (a != null && !a.ok && a.text.contains("429")) { delay(1500); a = withTimeoutOrNull(12_000) { platform.send("https://api.jikan.moe/v4/anime/$mal/episodes?page=$page", mapOf("User-Agent" to "Movies Streaming/${platform.version}"), null) } }
         if (a == null || !a.ok) return@withContext if (page == 1) null else out
         val o = runCatching { lax.parseToJsonElement(a.text) as? JsonObject }.getOrNull() ?: return@withContext if (page == 1) null else out
         for (e in o["data"] as? JsonArray ?: JsonArray(emptyList())) {

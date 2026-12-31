@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer

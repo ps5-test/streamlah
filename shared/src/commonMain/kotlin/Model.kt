@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
@@ -383,7 +383,7 @@ data class Saved(
     val tallies: Map<String, FrameTally> = emptyMap(),
     /** Each profile's frame and moving picture, and those it has got and been told of, by profile. */
     val looks: Map<String, FrameLook> = emptyMap(),
-    /** The StreamLah team as the server last said (a friend key to "founder" or "moderator"), and each profile's own key here:
+    /** The Movies Streaming team as the server last said (a friend key to "founder" or "moderator"), and each profile's own key here:
      * a cache of this device's, not synced, for team frames to be checked without the network. */
     val team: Map<String, String> = emptyMap(), val ownKeys: Map<String, String> = emptyMap(),
     /** Frames the server says were given by hand (a friend key to their ids), as last heard: this device's, not synced;

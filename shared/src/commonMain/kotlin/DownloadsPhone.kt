@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -125,8 +125,8 @@ internal fun DownloadsPhone(nav: Nav) {
     val here = store.deviceOpen; LaunchedEffect(Unit) { store.deviceVideos.ready() }
     WheelSides(nav, Tab.Library, if (here) Side(Icons.search, tr("Search")) { nav.push(Screen.DeviceFind) } else if (k.going) Side(Icons.pause, tr("Pause all")) { all.pauseAll() } else if (k.coming.isNotEmpty()) Side(Icons.play, tr("Go on with all")) { all.resumeAll() } else null, null, on = nav.downloadsPart)
     Column(Modifier.fillMaxSize().clearOfTop().padding(top = 18.dp)) {
-        Row(Modifier.padding(start = EDGE - 10.dp, end = 10.dp, bottom = 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-            Box(Modifier.pressable(22.dp) { if (nav.downloadsPart) nav.downloadsPart = false else nav.pop() }.focusRequester(nav.entry).semantics { contentDescription = tr("Back") }.size(44.dp), Alignment.Center) { Icon(Icons.back, 21.dp) }
+        Row(Modifier.padding(start = EDGE - 4.dp, end = 10.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            LibraryTopButton(nav, Modifier.focusRequester(nav.downloadsAt))
             Txt(tr("Downloads"), type.title.copy(fontSize = 28.sp, lineHeight = 32.sp), Modifier.weight(1f))
             if (here) PlayerKey(Icons.search, tr("Search"), 44, Ink.ivory) { nav.push(Screen.DeviceFind) }
             PlayerKey(Icons.dots, tr("More options"), 44, Ink.ivory) { if (here) deviceMenu(store, nav) else downloadsMenu(store, nav, k.coming) }
@@ -160,8 +160,8 @@ internal fun DownloadsWide(nav: Nav, /** The Library's own, gone back from to it
     var kind by rememberSaveable { mutableStateOf<String?>(null) }
     val here = store.deviceOpen; LaunchedEffect(Unit) { store.deviceVideos.ready() }
     Column(if (under) Modifier.fillMaxSize() else Modifier.fillMaxSize().clearOfTop().padding(top = 24.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start = if (under && !tv) edge - 8.dp else edge, end = edge - 10.dp, bottom = 10.dp).focusGroup(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            if (under) BackKey(nav) { nav.downloadsPart = false }
+        Row(Modifier.fillMaxWidth().padding(start = edge - 8.dp, end = edge - 10.dp, bottom = 10.dp).focusGroup(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            if (under) LibraryTopButton(nav, Modifier.focusRequester(nav.downloadsAt))
             Txt(tr("Downloads"), type.title.copy(fontSize = 26.sp, lineHeight = 30.sp), maxLines = 1)
             if (store.hasDeviceVideos) DeviceSwitch(Modifier.padding(start = 10.dp))
             Spacer(Modifier.weight(1f))

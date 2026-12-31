@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -26,15 +26,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** The keys of Streamlah TV's own keyboard, six along: what a remote types a title's name with, without the system's keyboard over the page. */
+/** The keys of Movies Streaming TV's own keyboard, six along: what a remote types a title's name with, without the system's keyboard over the page. */
 private val TV_KEYS = listOf("abcdef", "ghijkl", "mnopqr", "stuvwx", "yz1234", "567890")
-/** How wide Streamlah TV's search column is: the keys, the box above them and what it suggests below. */
+/** How wide Movies Streaming TV's search column is: the keys, the box above them and what it suggests below. */
 val TV_KEYS_WIDTH = (6 * 44 + 5 * 6).dp
 /** How tall the box and the keys are together, for what it suggests to fit under them. */
 val TV_KEYS_HEIGHT = (52 + 14 + 7 * 40 + 7 * 6).dp
 
 /**
- * Streamlah TV's Search, on the left (design board tv-lite-search): the box, a remote's own keyboard under it (each key types its letter
+ * Movies Streaming TV's Search, on the left (design board tv-lite-search): the box, a remote's own keyboard under it (each key types its letter
  * into [query], which searches once typing rests, as the system's keyboard did), Space, Delete and Clear, then [below] (what it suggests,
  * or the searches made lately). The box is still the system's too: pressed, its keyboard comes, with its voice and every other script.
  * [first] is on the first key: the remote comes to it from the tabs and after a search.

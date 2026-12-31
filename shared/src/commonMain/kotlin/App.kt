@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.text.input.clearText
@@ -103,7 +103,7 @@ sealed interface Screen {
     /** One of a title's cast: who they are, and what else they were in. */
     class PersonOf(val person: Person, val works: Pager, val about: suspend () -> About?) : Screen { var opened by mutableStateOf<String?>(null); var open by mutableStateOf(false) }
     /** Without a kind, Discover; with one, what is installed of that kind. */
-    /** A website, opened in StreamLah's own browser ([SiteBrowser]); its page is kept while what it plays is over it. */
+    /** A website, opened in Movies Streaming's own browser ([SiteBrowser]); its page is kept while what it plays is over it. */
     /** A website: alone (opened from elsewhere, or a television's Browser), or one of the Browser's tabs ([tab], its id). */
     class Site(val url: String, val tab: Long? = null, /** Opened for a source (its site behind a check, a chapter's page): what it left goes to the source when it closes. */ val visit: SiteVisit? = null) : Screen { var view: SiteView? = null; /** How large its page is drawn (⌘+ ⌘−). */ var zoom by mutableStateOf(1f); /** The pages before it, as its tab kept them: Back goes to them once the page's own are gone back through. */ var earlier: List<String> = emptyList(); /** What its offered video is called and its picture, kept so the offer comes back as it was (not looked for again, its card changing). */ var aboutOf: Pair<String, Pair<String, String?>>? = null; /** Its pages translated (⋮ › Translate this page): each it goes to is, until it is shown as it was. */ var translated by mutableStateOf(false) }
     /** The Browser's tabs (BrowserWindow.kt): on computers and phones. */
@@ -270,11 +270,11 @@ enum class Tab(val word: String) { Home("Home"), Explore("Explore"), Music("Musi
      *  Music is a category ([Media]), on Home's button; without categories ([Prefs.categories]) a tab again. */
     fun optional(mobile: Boolean) = this == Explore || this == Search && !mobile }
 /** Music's tab where there are no categories: shown unless put away (as its category, or its tab from before). */
-val Prefs.musicTab get() = !Lite.on && !categories && Media.Music !in hiddenMedia && Tab.Music !in hiddenTabs
+val Prefs.musicTab get() = false // cast-focused build: no Music tab
 /** A phone or tablet: not a television, not a computer. */
 val Platform.mobile get() = !isTv && !hasWindow
 /** The tabs the navigation bar shows. */
-fun Prefs.tabs(mobile: Boolean) = Tab.entries.filter { it != Tab.Downloads && (it != Tab.Music || musicTab) && (it != Tab.Browser || browser.tab && !Lite.on) && !(it.optional(mobile) && it in hiddenTabs) }
+fun Prefs.tabs(mobile: Boolean) = Tab.entries.filter { it != Tab.Downloads && it != Tab.Browser && (it != Tab.Music || musicTab) && !(it.optional(mobile) && it in hiddenTabs) }
 
 class Nav {
     var tab by mutableStateOf(Tab.Home)
@@ -362,8 +362,8 @@ class Nav {
     val bellAt = FocusRequester(); val marksAt = FocusRequester(); var marksTucked by mutableStateOf(false)
     /** The category the Library last opened on: another one, and it opens on that one's titles. */
     var libraryFor: Media? = null
-    /** The Library's downloads rather than My list: kept while a video plays, so back is where it was. */
-    var downloadsPart by mutableStateOf(false)
+    /** Downloads as the Library tab's page; false shows the Library's own shelves, opened from its small top button. Kept while a video plays, so back is where it was. */
+    var downloadsPart by mutableStateOf(true)
     /** My list's ···, beside the Library's name (its order and Export or import): set by the page while it shows one. */
     /** The Library's icon that opens Downloads, for the focus to come back to from them; and the planner open in it (its sort, for the page's ···). */
     val downloadsAt = FocusRequester(); /** The Library's shelves on a wide screen, gone up to from what they show. */ val shelvesAt = FocusRequester(); /** What a page was opened from in the Library (a poster, a line of its queue, a day's card), for a remote to be back on it: null, the page's first. */ var leftFrom by mutableStateOf<String?>(null); val leftAt = FocusRequester(); var libraryLeft = false; var planning: NextOf? = null
@@ -371,7 +371,7 @@ class Nav {
     /** Each tab's two buttons beside [Dock.Wheel]'s wheel, given by its page ([WheelSides]). */
     val sides = androidx.compose.runtime.mutableStateMapOf<Tab, Sides>()
     /** Downloads, in the Library. */
-    fun showDownloads() { tab = Tab.Library; downloadsPart = true }
+    fun showDownloads() { tab = Tab.Library; downloadsPart = true; shelfOver = null }
     /** A title being saved somewhere, and a collection being named. */
     var saveTo by mutableStateOf<Title?>(null)
     /** A download being asked for: which, how large, whether it fits. */
@@ -582,7 +582,7 @@ fun App(store: Store) {
     val twelve = store.prefs.app.clock.twelve(store.platform.hour12)
     remember(twelve) { ClockHours.twelve = twelve }
     // The extensions kept up to date: a little after the start and again in some hours ([Store.keepUpdated]), from any of the app's pages (it was Home's, and
-    // Streamlah TV has a Home of its own: there none was ever updated). Not over a video or a book, whose extension it may be.
+    // Movies Streaming TV has a Home of its own: there none was ever updated). Not over a video or a book, whose extension it may be.
     LaunchedEffect(store.ready) {
         if (!store.ready) return@LaunchedEffect
         delay(12_000)
@@ -629,7 +629,7 @@ fun App(store: Store) {
                 LaunchedEffect(swipeHere) { if (swipeHere) keepSwipeReady(store) }
                 if (swipeHere && nav.mini == null) WarmSwipe(store)
                 // A remote's Back is pressed often, and once too many: not out of the app by accident.
-                store.platform.BackHandler(store.platform.isTv && store.entered && top == null && nav.tab == Tab.Home) { nav.sheet = Sheet(tr("Leave Streamlah?"), null, listOfNotNull(tr("Stay") to {}, if (store.space != null) tr("Lock the private space") to { leaveSpace(store, nav) } else null, tr("Leave") to { store.platform.leave() })) }
+                store.platform.BackHandler(store.platform.isTv && store.entered && top == null && nav.tab == Tab.Home) { nav.sheet = Sheet(tr("Leave Movies Streaming?"), null, listOfNotNull(tr("Stay") to {}, if (store.space != null) tr("Lock the private space") to { leaveSpace(store, nav) } else null, tr("Leave") to { store.platform.leave() })) }
                 store.platform.BackHandler(store.entered && nav.mediaOpen) { nav.mediaOpen = false }
                 store.platform.BackHandler(Opening.due && store.ready) { Opening.skip() }
                 store.platform.BackHandler(store.entered && (top != null || nav.tab != Tab.Home)) { if (nav.stack.isNotEmpty()) nav.pop() else if (!(nav.tab == Tab.Search && nav.comeBack())) nav.tab = Tab.Home }
@@ -646,8 +646,8 @@ fun App(store: Store) {
                 // What a page keeps goes by how deep it is too: one opened over another of its kind is drawn with it while they fade, and one name for both closes the app.
                 val drawn = @Composable { top: Screen?, d: Int -> when (top) {
                     // Time goes to the right, whatever is read.
-                    // The player itself is drawn over the pages ([PlayerLayer]), so it plays on when made small: here, only its black.
-                    is Screen.Play -> Box(Modifier.fillMaxSize().background(Color.Black))
+                    // The cast screen (or the lean local fallback) is the page itself.
+                    is Screen.Play -> PlayerScreen(top, nav)
                     is Screen.Opening -> OpeningScreen(top, nav)
                     is Screen.Read -> ReaderScreen(top, nav)
                     is Screen.Novel -> NovelReaderScreen(top, nav)
@@ -655,7 +655,7 @@ fun App(store: Store) {
                     is Screen.OwnMusic -> kept.SaveableStateProvider("own music:$d:${top.id}") { OwnMusicScreen(top, nav) }
                     is Screen.SourceSettings -> kept.SaveableStateProvider("$d:source settings:" + top.key) { SourceSettingsScreen(top, nav) }
                     is Screen.DetailsOf -> kept.SaveableStateProvider("title:$d:${top.title.key}") { if (top.title.explored) ExploredScreen(top, nav) else DetailsScreen(top, nav) }
-                    is Screen.Extensions -> kept.SaveableStateProvider("$d:extensions") { ExtensionsScreen(top, nav) }
+                    is Screen.Extensions -> Tabs(nav, wide, kept, extension = top, extensionKey = "$d:extensions")
                     is Screen.Site -> SiteBrowser(top, nav)
                     Screen.Browse -> BrowserWindow(nav)
                     is Screen.InList -> kept.SaveableStateProvider("$d:list:" + top.url) { ListScreen(top, nav) }
@@ -738,8 +738,6 @@ fun App(store: Store) {
                 }
                 // Christmas: a few faint snowflakes over the pages, under the video, the sheets and anything touched (Snow.kt).
                 if (store.ready && store.entered && !store.joining && top !is Screen.Play && top !is Screen.Read && top !is Screen.Novel) Snow(store)
-                // The video, whole over the pages or small in a corner of them: one and the same player, which goes on playing as it changes.
-                if (store.ready && store.entered && !store.joining) PlayerLayer(nav, wide)
                 // A source's site, over all of it, under the sheets (its own ⋮ asks in one).
                 nav.visiting?.let { v -> androidx.compose.runtime.key(v) { Box(Modifier.fillMaxSize().ground()) { SiteBrowser(v, nav) } } }
                 // Black over all while the phone turns into the player or out of it (TurnCover.kt).
@@ -808,7 +806,7 @@ fun App(store: Store) {
             // Collections that fill themselves take in what is saved of theirs: as the app opens, and as titles are saved.
             LaunchedEffect(store.entered, store.saved.library.size, store.saved.collections.count { it.fill != null }, store.trackers.lists.all) { if (store.entered) { delay(3000); store.fillSoon() } }
             ReadyNext(store, store.entered && nav.tab == Tab.Home && nav.stack.isEmpty() && nav.mini == null && store.space == null)
-            // A newer StreamLah: offered once, a while after it opens.
+            // A newer Movies Streaming: offered once, a while after it opens.
             LaunchedEffect(store.entered) { if (store.entered) store.selfUpdate.quietly { r -> store.selfUpdate.offered = r } }
             // An extension's word about support, as it draws it: not over a video, nor over a question.
             val quiet = store.entered && !store.card && store.platform.own?.shown == null && nav.stack.lastOrNull() !is Screen.Play && nav.sheet == null && nav.tube == null && nav.filters == null && nav.party == null && nav.link == null && nav.tip == null && !nav.developer
@@ -898,7 +896,7 @@ fun App(store: Store) {
             Slides(nav.filters) { f, slide -> key(f) { FiltersPanel(f, nav, slide) } }
             // The app's own update as it comes down: its panel, or put away, the pill (not over a video).
             Slides(store.selfUpdate.takeIf { it.open && it.coming != null }) { _, slide -> UpdatePanel(store, slide) }
-            // An iPhone's: how to put it in place with the app StreamLah was installed with.
+            // An iPhone's: how to put it in place with the app Movies Streaming was installed with.
             Slides(store.selfUpdate.sideloading) { r, slide -> SideloadPanel(store, r, slide) }
             // On the tabs' pages, a card at the top offers it and says how far it is; on any other page (not a video), the pill.
             if (store.entered && nav.stack.isEmpty()) { if (!store.platform.isTv) UpdateBanner(store, nav, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = 12.dp, vertical = if (wide) 16.dp else 8.dp)) }
@@ -915,7 +913,7 @@ fun App(store: Store) {
             NewSince(store, nav, calm, Modifier.align(Alignment.BottomCenter))
             // Christmas: the looks of the season offered once, and the greeting on the 25th. Never on a TV.
             ChristmasCards(nav, calm, Modifier.align(Alignment.BottomCenter))
-            // A television's clock on Home (Streamlah TV's is in its Home's own top line, TvHome), and its screensaver (not over a video, or music that plays).
+            // A television's clock on Home (Movies Streaming TV's is in its Home's own top line, TvHome), and its screensaver (not over a video, or music that plays).
             if (store.platform.isTv && !Lite.on && store.entered && store.prefs.tvClock && nav.stack.isEmpty() && nav.tab == Tab.Home && nav.sheet == null) TvClock(Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 30.dp))
             if (store.platform.isTv && store.entered) Screensaver(nav.stack.lastOrNull() !is Screen.Play && !store.music.player.playing)
             Notice(store, Modifier.align(Alignment.BottomCenter))
@@ -926,15 +924,14 @@ fun App(store: Store) {
             // The field typed in, along the top, where the keyboard leaves too little room to see it (a phone held sideways).
             if (!store.platform.isTv) TypingAboveBar()
             }
-            // Issue 41: the opening animation, once as the app starts, over all of it while the app is made beneath (Opening.kt).
-            if (Opening.due) OpeningScreen(store, nav)
+            // Opening animation removed: no loading page on first open.
         }
     }
 }
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-private fun Tabs(nav: Nav, wide: Boolean, kept: SaveableStateHolder) {
+private fun Tabs(nav: Nav, wide: Boolean, kept: SaveableStateHolder, extension: Screen.Extensions? = null, extensionKey: String = "extensions") {
     val store = LocalStore.current
     val light = rememberAmbient {
         val t = if (nav.tab == Tab.Home || nav.tab == Tab.Explore) nav.lead else null
@@ -967,8 +964,8 @@ private fun Tabs(nav: Nav, wide: Boolean, kept: SaveableStateHolder) {
             Tab.Settings -> SettingsScreen(nav)
         }
     } } }
-    val content = @Composable { page(nav.tab) }
-    // Streamlah TV draws its pages on a plain ground, never the glass's three glows or the ambient picture: on the projector every
+    val content = @Composable { if (extension != null) kept.SaveableStateProvider(extensionKey) { ExtensionsScreen(extension, nav) } else page(nav.tab) }
+    // Movies Streaming TV draws its pages on a plain ground, never the glass's three glows or the ambient picture: on the projector every
     // frame drawn the whole window over again (Home 65 ms a frame with them, 38 without; the collections page 71 ms, 61 of it the TV's graphics).
     val lit = if (!Lite.on && (nav.tab == Tab.Home && store.prefs.mediaNow != Media.Music || nav.tab == Tab.Explore)) ambientLight(light) else null
     val root = if (Lite.on) Modifier.fillMaxSize().background(Ink.base) else if (lit != null) Modifier.fillMaxSize().drawBehind(lit) else Modifier.fillMaxSize().ground()
@@ -984,7 +981,7 @@ private fun Tabs(nav: Nav, wide: Boolean, kept: SaveableStateHolder) {
         // Coming back to the rail lands on the tab that is open.
         // Below the profile's picture, however low the window: a phone on its side has room for little else.
         Column(Modifier.fillMaxHeight().width(76.dp).clearOfTop().padding(top = if (low) 54.dp else 76.dp, bottom = if (low) 4.dp else 0.dp).focusProperties { onEnter = { rail.getValue(nav.tab).requestFocus() } }.focusGroup(), Arrangement.spacedBy(if (low) 2.dp else 12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-            RailDock(shownTabs, nav, low, { t -> Modifier.then(if (t == Tab.Home) Modifier.onGloballyPositioned { nav.mediaAt = it.positionInRoot().y } else Modifier).focusRequester(rail.getValue(t)).focusProperties { if (t == Tab.entries[0]) up = me } }) { t -> if (t == Tab.Home) nav.homeButton() else { if (t == Tab.Search) nav.openSearch(store); nav.mediaOpen = false; if (t == Tab.Library && nav.tab == t) { nav.downloadsPart = false; nav.shelfOver = null }; nav.tab = t } }
+            RailDock(shownTabs, nav, low, { t -> Modifier.then(if (t == Tab.Home) Modifier.onGloballyPositioned { nav.mediaAt = it.positionInRoot().y } else Modifier).focusRequester(rail.getValue(t)).focusProperties { if (t == Tab.entries[0]) up = me } }) { t -> if (nav.stack.lastOrNull() is Screen.Extensions) nav.pop(); if (t == Tab.Home) nav.homeButton() else { if (t == Tab.Search) nav.openSearch(store); nav.mediaOpen = false; if (t == Tab.Library) { nav.downloadsPart = true; nav.shelfOver = null }; nav.tab = t } }
         }
         Box(Modifier.align(Alignment.TopCenter).clearOfTop().padding(top = if (low) 8.dp else 20.dp).focusProperties { canFocus = nav.tab != Tab.Settings }.focusRequester(me).focusProperties { down = rail.getValue(Tab.entries[0]) }.avatarSpot(nav.flight, false).pressable(8.dp) { if (nav.tab != Tab.Settings) nav.openProfile(store) }) { Avatar(store.profile, 40.dp, moving = store.cornerMoves, plain = store.plainCorner)
             if (store.christmasDressed) SantaHat(40.dp, Modifier.align(Alignment.TopStart).offset((-7).dp, (-8).dp))
@@ -1077,7 +1074,9 @@ private fun Tabs(nav: Nav, wide: Boolean, kept: SaveableStateHolder) {
             // What a glass dock is laid over.
             val behind = if (dock == Dock.Classic) null else pages
             // Another tab comes in from the side it lies on in the dock, the one left going the other way.
-            androidx.compose.animation.AnimatedContent(nav.tab, Modifier.fillMaxSize().keptBehind(pages), contentKey = { if (it == Tab.Downloads) Tab.Library else it }, transitionSpec = {
+            // An extension page sits inside this shell so the dock stays: it is not a tab, so don't draw a tab page over it.
+            if (extension != null) Box(Modifier.fillMaxSize().then(if (below) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier).imePadding()) { content() }
+            else androidx.compose.animation.AnimatedContent(nav.tab, Modifier.fillMaxSize().keptBehind(pages), contentKey = { if (it == Tab.Downloads) Tab.Library else it }, transitionSpec = {
                 if (still) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
                 else {
                     val way = if (shownTabs.indexOf(if (targetState == Tab.Downloads) Tab.Library else targetState) >= shownTabs.indexOf(if (initialState == Tab.Downloads) Tab.Library else initialState)) 1 else -1
@@ -1116,7 +1115,7 @@ internal fun TabsRow(dock: Dock, small: Boolean, tabs: List<Tab>, nav: Nav, plac
     fun on(t: Tab) = nav.tab == t || t == Tab.Library && nav.tab == Tab.Downloads
     val store = LocalStore.current
     // The Library's tab pressed on a phone's Downloads, a page over its list: back to the list.
-    fun go(t: Tab) { if (t == Tab.Home) nav.homeButton() else { if (t == Tab.Search) nav.openSearch(store); nav.mediaOpen = false; if (t == Tab.Library && nav.tab == t) { nav.downloadsPart = false; nav.shelfOver = null }; nav.tab = t } }
+    fun go(t: Tab) { if (nav.stack.lastOrNull() is Screen.Extensions) nav.pop(); if (t == Tab.Home) nav.homeButton() else { if (t == Tab.Search) nav.openSearch(store); nav.mediaOpen = false; if (t == Tab.Library) { nav.downloadsPart = true; nav.shelfOver = null }; nav.tab = t } }
     val classic = dock == Dock.Classic
     val shape = RoundedCornerShape(30.dp)
     val named = dock == Dock.Expanded
@@ -1148,11 +1147,34 @@ internal fun TabsRow(dock: Dock, small: Boolean, tabs: List<Tab>, nav: Nav, plac
         val at = { t: Tab -> Modifier.onPlaced { c -> spots[t] = c.positionInParent().x to c.size.width.toFloat() }.then(if (t == Tab.Home) swipe else Modifier) }
         val held = { t: Tab -> if (t == Tab.Home) ({ nav.homeButton(held = true) }) else null }
         // Small: the tab that is open, and a touch brings the rest back.
-        if (classic && small) RailItem(open, true, at(open), pill = !placed, onLong = held(open)) { grow() }
-        else if (classic) for (t in tabs) { RailItem(t, on(t), at(t), pill = !placed, onLong = held(t)) { go(t) }; if (swiping && t == Tab.Home) SwipeKey(nav, false, Modifier) }
+        if (classic && small) { RailItem(open, true, at(open), pill = !placed, onLong = held(open)) { grow() }; ExtensionsKey(named = false, nav = nav) }
+        else if (classic) { for (t in tabs) { RailItem(t, on(t), at(t), pill = !placed, onLong = held(t)) { go(t) }; if (swiping && t == Tab.Home) SwipeKey(nav, false, Modifier) }; ExtensionsKey(named = false, nav = nav) }
         // Small, one button only (the owner): Swipe is back with the rest once it grows.
-        else if (dock == Dock.Adaptive && small) GlassTab(open, true, false, at(open), held(open)) { grow() }
-        else for (t in tabs) { GlassTab(t, on(t), named, at(t).then(if (named) Modifier.weight(1f) else Modifier), held(t)) { go(t) }; if (swiping && t == Tab.Home) SwipeKey(nav, named, if (named) Modifier.weight(1f) else Modifier) }
+        else if (dock == Dock.Adaptive && small) { GlassTab(open, true, false, at(open), held(open)) { grow() }; ExtensionsKey(named = false, nav = nav) }
+        else { for (t in tabs) { GlassTab(t, on(t), named, at(t).then(if (named) Modifier.weight(1f) else Modifier), held(t)) { go(t) }; if (swiping && t == Tab.Home) SwipeKey(nav, named, if (named) Modifier.weight(1f) else Modifier) }; ExtensionsKey(named, if (named) Modifier.weight(1f) else Modifier, nav) }
+    }
+}
+
+/** The Extensions page's button in the dock: a tab-sized puzzle, opening Discover and Installed over the page. */
+@Composable
+private fun ExtensionsKey(named: Boolean, modifier: Modifier = Modifier, nav: Nav) {
+    var pressed by remember { mutableStateOf(false) }
+    val k by animateFloatAsState(if (pressed) .88f else 1f, spring(dampingRatio = .55f, stiffness = 700f))
+    val ink = Ink.ivory
+    val label = tr("Extensions")
+    Box(
+        modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(false, PointerEventPass.Initial); pressed = true; waitForUpOrCancellation(PointerEventPass.Initial); pressed = false } }
+            .pressable(if (named) 22.dp else 24.dp) { if (nav.stack.lastOrNull() !is Screen.Extensions) nav.push(Screen.Extensions()) }
+            .then(if (named) Modifier.height(54.dp) else Modifier.size(48.dp))
+            .background(if (pressed) Color.White.copy(alpha = if (Ink.light) .35f else .1f) else Color.Transparent, RoundedCornerShape(if (named) 22.dp else 24.dp))
+            .graphicsLayer { scaleX = k; scaleY = k }
+            .semantics { contentDescription = label },
+        Alignment.Center,
+    ) {
+        if (named) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.puzzle, 20.dp, ink)
+            Txt(label, LocalType.current.small.copy(color = ink, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center), Modifier.padding(top = 3.dp, start = 2.dp, end = 2.dp))
+        } else Icon(Icons.puzzle, 22.dp, ink)
     }
 }
 
@@ -1207,6 +1229,27 @@ private fun RailDock(tabs: List<Tab>, nav: Nav, low: Boolean, at: (Tab) -> Modif
             // Home on Shorts: Swipe after it, in the accent (a rail has no middle to rise from).
             if (swiping && t == Tab.Home) SwipeRailKey(nav)
         }
+        RailExtension(nav)
+    }
+}
+
+/** The Extensions page's button in the wide rail: a tab-sized puzzle with its name under the mouse. */
+@Composable
+private fun RailExtension(nav: Nav) {
+    var over by remember { mutableStateOf(false) }
+    val still = LocalStore.current.light
+    val ink by androidx.compose.animation.animateColorAsState(if (over) Ink.ivory else Ink.ivory.copy(alpha = .72f), androidx.compose.animation.core.tween(if (still) 0 else 200))
+    Box(
+        Modifier.pointerInput(Unit) { awaitPointerEventScope { while (true) { val e = awaitPointerEvent(PointerEventPass.Initial); when (e.type) {
+            androidx.compose.ui.input.pointer.PointerEventType.Enter -> if (e.changes.any { it.type == androidx.compose.ui.input.pointer.PointerType.Mouse }) over = true
+            androidx.compose.ui.input.pointer.PointerEventType.Exit -> over = false
+        } } } }
+            .pressable(24.dp, ring = Ink.pandan, inside = RoundedCornerShape(24.dp), hoverRing = false) { if (nav.stack.lastOrNull() !is Screen.Extensions) nav.push(Screen.Extensions()) }.size(48.dp)
+            .semantics { contentDescription = tr("Extensions") },
+        Alignment.Center,
+    ) {
+        Icon(Icons.puzzle, 22.dp, ink)
+        RailName(tr("Extensions"), over, still)
     }
 }
 

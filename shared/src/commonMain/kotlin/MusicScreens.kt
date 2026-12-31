@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -145,7 +145,6 @@ fun songSheet(store: Store, nav: Nav, s: Song, inList: Pair<String, Int>? = null
         Doing(tr("Add to a playlist"), Icons.plus, 2) { addToSheet(store, nav, listOf(s)) },
         if (s.keepable && store.downloads.song(s) == null) Doing(tr("Download"), Icons.download, 2) { m.downloadAll(listOf(s)) } else null,
         // A website's song: its page, to download it there again where its link no longer works.
-        s.page?.let { page -> Doing(tr("Open its page"), Icons.globe, 3) { nav.push(Screen.Site(page)) } },
         inList?.let { (id, i) -> Doing(tr("Remove from this playlist"), Icons.bin, danger = true) { m.removeFrom(id, i) } },
         if (recent) Doing(tr("Remove from Played lately"), Icons.close, danger = true) { m.forgetRecent(setOf(s.key)) } else null,
         s.artistId?.let { a -> Doing(tr("Go to the artist"), MusicIcons.person, 3) { nav.push(Screen.MusicOf(MusicItem(MusicKind.Artist, a, s.artist ?: s.title, s.source))) } },

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf

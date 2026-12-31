@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="brand/logo-on-dark.svg">
-    <img src="brand/logo-on-light.svg" alt="Streamlah" height="72">
+    <img src="brand/logo-on-light.svg" alt="Movies Streaming" height="72">
   </picture>
 </p>
 
@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Latrixz/streamlah/releases/latest"><img src="https://img.shields.io/github/v/release/Latrixz/streamlah?label=release&color=7c4dff" alt="Latest release"></a>
-  <a href="https://github.com/Latrixz/streamlah/releases"><img src="https://img.shields.io/github/downloads/Latrixz/streamlah/total?color=7c4dff" alt="Downloads"></a>
+  <a href="https://github.com/Latrixz/moviesstreaming/releases/latest"><img src="https://img.shields.io/github/v/release/Latrixz/moviesstreaming?label=release&color=7c4dff" alt="Latest release"></a>
+  <a href="https://github.com/Latrixz/moviesstreaming/releases"><img src="https://img.shields.io/github/downloads/Latrixz/moviesstreaming/total?color=7c4dff" alt="Downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-blue" alt="Licence: GPL-3.0"></a>
   <a href="https://discord.gg/8nm4Y8nuhu"><img src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
-  <a href="https://t.me/streamlah"><img src="https://img.shields.io/badge/Telegram-join-26A5E4?logo=telegram&logoColor=white" alt="Telegram"></a>
+  <a href="https://t.me/moviesstreaming"><img src="https://img.shields.io/badge/Telegram-join-26A5E4?logo=telegram&logoColor=white" alt="Telegram"></a>
 </p>
 
 <p align="center">
@@ -23,16 +23,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Latrixz/streamlah/releases/latest"><b>⬇️ Download for free</b></a> ·
+  <a href="https://github.com/Latrixz/moviesstreaming/releases/latest"><b>⬇️ Download for free</b></a> ·
   <a href="INSTALL.md">Install guide</a> ·
   <a href="docs/FEATURES.md">All features</a> ·
   <a href="https://buymeacoffee.com/latrixz">☕ Support the project</a>
 </p>
 
 > [!IMPORTANT]
-> **Streamlah is a media player. It comes with no media.** Installed, it is empty: no films, shows, anime, manga, music, channels or extensions, and it hosts none. It only plays and shows what you add yourself, from extensions, add-ons and sources you choose. What they bring is theirs and their sites', not Streamlah's.
+> **Movies Streaming is a media player. It comes with no media.** Installed, it is empty: no films, shows, anime, manga, music, channels or extensions, and it hosts none. It only plays and shows what you add yourself, from extensions, add-ons and sources you choose. What they bring is theirs and their sites', not Movies Streaming's.
 
-![Streamlah on a computer](docs/screenshots/desktop-home.jpg)
+![Movies Streaming on a computer](docs/screenshots/desktop-home.jpg)
 
 <p align="center">
   <img src="docs/screenshots/phone-home.jpg" alt="Home on a phone" width="23%">
@@ -41,17 +41,17 @@
   <img src="docs/screenshots/phone-person.jpg" alt="One of the cast, their own page" width="23%">
 </p>
 
-## Why Streamlah?
+## Why Movies Streaming?
 
-**Stop juggling apps.** CloudStream extensions, Stremio add-ons, Aniyomi anime, Mihon manga, LNReader novels and music used to mean a different app for each on every device. Streamlah runs them all, in one place that looks great and *feels* fast.
+**Stop juggling apps.** CloudStream extensions, Stremio add-ons, Aniyomi anime, Mihon manga, LNReader novels and music used to mean a different app for each on every device. Movies Streaming runs them all, in one place that looks great and *feels* fast.
 
 **Start on your phone, finish on your TV.** Pause an episode on the bus, pick it up on the big screen at home. Your list, progress, profiles and settings follow you across Android, Android TV, iPhone, iPad, Mac, Windows and Linux, end-to-end encrypted.
 
-**It just plays.** Streamlah picks the best stream for you and starts it in seconds. If one fails, it quietly moves to the next. Intros, recaps and credits skip themselves if you want.
+**It just plays.** Movies Streaming picks the best stream for you and starts it in seconds. If one fails, it quietly moves to the next. Intros, recaps and credits skip themselves if you want.
 
 **Free, and yours.** No account, no ads, no tracking. Open source under GPL-3.0.
 
-> 🎉 **Version 1.5.1 is out**: your phone as a remote for the TV or computer, Search that shows each title once, a new Library, video effects in one panel, your own videos, sharing a title by link, a video cache, and Burmese ([what's new](https://github.com/Latrixz/streamlah/releases/latest)). Found a problem or have an idea? Tell us on [Discord](https://discord.gg/8nm4Y8nuhu), [Telegram](https://t.me/streamlah) or in [Issues](https://github.com/Latrixz/streamlah/issues).
+> 🎉 **Version 1.5.1 is out**: your phone as a remote for the TV or computer, Search that shows each title once, a new Library, video effects in one panel, your own videos, sharing a title by link, a video cache, and Burmese ([what's new](https://github.com/Latrixz/moviesstreaming/releases/latest)). Found a problem or have an idea? Tell us on [Discord](https://discord.gg/8nm4Y8nuhu), [Telegram](https://t.me/moviesstreaming) or in [Issues](https://github.com/Latrixz/moviesstreaming/issues).
 
 ## What you get
 
@@ -83,12 +83,12 @@
 - **Search shows each title once**, whichever of your sources have it: the best ones for you are asked first, then the others, and what shows stays where it is as more comes. A title opens at the source you last watched it from, or the best that has it, with **6 sources** on its page to choose another. Typed in Thai, Chinese or another language, it is looked for by its English name too (with a TMDB key). Search where lists your sources in the order they are asked. For a row for each source, as it was before: Settings → Appearance → Home → Search results; each profile's own, it syncs and backs up
 - **Search on Home**: a search button at the top of Home that looks only in the source you're in; Search among the tabs still looks everywhere (Settings → Appearance → Home → Search on Home, off at first; each profile's own, it syncs and backs up)
 - **Spotlight** Home on computers and TVs: the title you're on fills the top with its picture and trailer, and the rows step up under it one at a time (Settings → Appearance → Home style)
-- **Websites as sources**: paste a site's address in Extensions → Websites and Streamlah works out its search, rows, episodes and video; a site of comics (webtoons.com, a WordPress manga site) is found to be one and goes under Manga, its titles' chapters (all of them, where its page shows a few at a time) read in Streamlah's reader, downloaded and updated as other manga are (or choose Manga as its kind); where it can't, the site opens in the app's own browser with its ads, pop-ups and jumps to other sites blocked, moved around with a TV remote's pointer, and a video started there plays in Streamlah's player. When a source finds nothing, the title's page can be opened out of sight to catch its video (Settings → Player → Streams). A site that shows its titles only to its members is noticed as one: **Sign in** opens its sign-in page in the app's browser, and it is read as you then (the sign-in syncs to your devices; Sign out on the site's line). A site that can't be read can be reported: Send report posts what was found on it in Streamlah's Discord (#website-discovery-failure), or Save diagnostic report keeps it as a file. Websites sync and back up
+- **Websites as sources**: paste a site's address in Extensions → Websites and Movies Streaming works out its search, rows, episodes and video; a site of comics (webtoons.com, a WordPress manga site) is found to be one and goes under Manga, its titles' chapters (all of them, where its page shows a few at a time) read in Movies Streaming's reader, downloaded and updated as other manga are (or choose Manga as its kind); where it can't, the site opens in the app's own browser with its ads, pop-ups and jumps to other sites blocked, moved around with a TV remote's pointer, and a video started there plays in Movies Streaming's player. When a source finds nothing, the title's page can be opened out of sight to catch its video (Settings → Player → Streams). A site that shows its titles only to its members is noticed as one: **Sign in** opens its sign-in page in the app's browser, and it is read as you then (the sign-in syncs to your devices; Sign out on the site's line). A site that can't be read can be reported: Send report posts what was found on it in Movies Streaming's Discord (#website-discovery-failure), or Save diagnostic report keeps it as a file. Websites sync and back up
 - **TVBox links**: paste the link of a TVBox configuration (OKTV, OK影视 and FongMi read the same) in Extensions → Add, and the services in it that have an API of their own (MacCMS) become one source, named by the link ("TVBox anbox118"; the pencil renames it). Rows on Home, folders for dramas, films, anime, variety and short dramas with Type, Year and Status filters, and Search show each title once; it plays from the first service that has it, and the others are in the player's sources and taken up where one fails. Services that are TVBox's own programs (`csp_…`, a jar) aren't run, and NSFW categories are left out. Several links are several sources.
 - **Live TV** from your own playlists, your Jellyfin or Emby server, or free channels from your country, with a **programme guide** (XMLTV, or your server's own): what is on under each channel and in the player, and a guide of every channel to browse with a remote. The guides you add and the one chosen for a channel sync and back up. A channel in Favourites or a group of yours stays when its playlist stops listing it, on all your devices, and one that doesn't play is looked for in your playlists under another address. Each profile has its own favourites, groups and row on Home, and an add-on's channel plays as soon as you choose it (hold it on Live TV's page for its details)
 - New episodes of your shows land on Home the day they're out
 - **Episode scores and the season map**: each episode's IMDb score (TMDB's where IMDb has few votes) in its colour beside its number, with what it is about, on a show's page and in the player; each season's average on its chip; and a season map of every episode's score at once
-- **Streamlah TV's Home follows your settings**: Live TV's row, Home rows in your order, poster size, banner, corners and names; hold OK (or press the remote's Menu key) on a poster for what can be done with it; a private space is locked from its top line. Letters on the Search page and categories on Home can be turned off (Settings → Appearance → Home)
+- **Movies Streaming TV's Home follows your settings**: Live TV's row, Home rows in your order, poster size, banner, corners and names; hold OK (or press the remote's Menu key) on a poster for what can be done with it; a private space is locked from its top line. Letters on the Search page and categories on Home can be turned off (Settings → Appearance → Home)
 - **Details while paused** come after 5 seconds, or later, up to 5 minutes, for a longer clear picture (Settings → Player → Playing); **12-hour or 24-hour times** (Settings → Appearance → Text → Time format)
 - **Scores on posters**: the source's score at the top right (★ 8.0) and the quality at the top left (Settings → Appearance → Scores on posters); posters from 70% up to 200% (Settings → Appearance → Poster size), a TV's, a phone's and a computer's each their own
 - **Release dates** on a chapter's or episode's line, where the source gives one (Today, Yesterday, 3 days ago, or its date)
@@ -97,7 +97,7 @@
 - **A speed for each type**: movies and dramas, anime, shorts and audiobooks each start at their own, and one chosen in the player is kept for that type (Settings → Player)
 - **Your language from the start**: the first time the app opens on a device it asks for the app's language and the subtitles', both filled in already; each profile can have its own, on its page
 - **Settings per profile**: each profile keeps its own sound and subtitle languages, autoplay, speed, readers, Home, Live TV favourites and groups, app language and NSFW, on all its devices (or one set for all: Settings → Watching and history)
-- **The Browser**: a tab to open any site, with its ads and trackers blocked; tabs and bookmarks as Chrome has them, pages translated into your language, picture in picture, and a video a page plays opened in Streamlah's player or downloaded to watch offline. A site that stops working with an ad blocker can have its ads let through, from the shield beside its address. Its bookmarks, pinned sites and the sites let through sync with your profile
+- **The Browser**: a tab to open any site, with its ads and trackers blocked; tabs and bookmarks as Chrome has them, pages translated into your language, picture in picture, and a video a page plays opened in Movies Streaming's player or downloaded to watch offline. A site that stops working with an ad blocker can have its ads let through, from the shield beside its address. Its bookmarks, pinned sites and the sites let through sync with your profile
 - **Newest first, kept**: a title's episodes or chapters listed newest first stay so for every title of its category (Manga, Anime…) until you choose oldest again; it syncs
 - **Choose what syncs**: everything, or on each device only its settings, its extensions and sources, or its watch history and lists (Settings → Sync). A device that has extensions of its own is asked as it joins whether to add the others' or keep only its own
 - **Filler marks**: an anime's filler, mixed and recap episodes marked after their scores and striped on the season map, and Skip filler episodes (Settings → Player; off at first, it syncs) for Next and playing on by itself to go past filler and recaps
@@ -113,7 +113,7 @@
 - **Notifications of new episodes and chapters** of what you saved or are watching, on Android and iPhone also while the app is closed (Settings, Watching)
 - **Home screen widgets** on Android: **Continue** (what you're watching and reading, a tap goes on where you left it; all, watching or reading, small, wide or a list) and **Music** (what's playing, with its buttons)
 - A library as Mihon's: new chapters found by themselves or with **Update now** (stopped at any time, and only in the collections you choose), unread counts on covers, **Updates** by day behind the bell beside the Library's name, new chapters downloaded by themselves if you like, Unread, Downloaded and Started filters and seven orders, and collections hidden from All
-- **Export or import** a list: My list, a category or a collection copied as text or saved as a text file or spreadsheet (films and shows apart), and a list imported from a file (Streamlah's own, Letterboxd's, IMDb's or plain names, found on TMDB; into Manga or Novels, looked for in the sources of that kind, so a list of your manga finds their novels); films and shows in the order saved, first saved, by title or by year
+- **Export or import** a list: My list, a category or a collection copied as text or saved as a text file or spreadsheet (films and shows apart), and a list imported from a file (Movies Streaming's own, Letterboxd's, IMDb's or plain names, found on TMDB; into Manga or Novels, looked for in the sources of that kind, so a list of your manga finds their novels); films and shows in the order saved, first saved, by title or by year
 - **Translate** pages on your device, the translation drawn right over the speech bubbles, the top of a long page first, another language in a moment; pages in a language your phone can't read (Arabic, Russian, Thai, Hindi) can be read online with Google Lens
 
 **📚 A real novel reader**
@@ -135,7 +135,7 @@
 
 **👥 Better with friends**
 - **Watch parties**: everyone in sync on their own device, with chat
-- **Your phone is the remote** of a TV or computer that has Streamlah open, at home or away: the TV icon beside Play puts a title on it, played from its own sources (an extension it lacks is added by itself), at once or when what plays there ends; then pause, seek, subtitles, episodes and volume from the phone, or a ring of arrows and its keyboard. **Play on another device** in the player moves what plays, at the same place and with the same stream: from the TV or computer to your phone, or from any of them to another screen. On your sync it is found by itself; another is added with the code it shows (Settings → Phone remote)
+- **Your phone is the remote** of a TV or computer that has Movies Streaming open, at home or away: the TV icon beside Play puts a title on it, played from its own sources (an extension it lacks is added by itself), at once or when what plays there ends; then pause, seek, subtitles, episodes and volume from the phone, or a ring of arrows and its keyboard. **Play on another device** in the player moves what plays, at the same place and with the same stream: from the TV or computer to your phone, or from any of them to another screen. On your sync it is found by itself; another is added with the code it shows (Settings → Phone remote)
 - **Friends** without accounts: chat, send a title straight to their screen, plan a party for Friday
 - Earn **frames** for your profile picture: hours watched, seasons, milestones
 
@@ -150,11 +150,11 @@
 - **Snow at Christmas**: a few faint snowflakes drift over the pages from 1 to 25 December on phones, tablets and computers (never on a TV), never over a video or a reader (Settings → Appearance → Theme; it syncs)
 - **Christmas touches**, 1 to 25 December, gone by themselves on the 26th: a Santa hat on the corner picture, holly by the logo, fairy lights over Home, snow resting on the tabs, a row of Christmas films with the days left to the 25th (with a TMDB key; the row and the days are all a TV shows), three looks to try — Pine, Cranberry and Snow — that step back to your own theme on the 26th, and a Merry Christmas on the day (Settings → Appearance → Theme; it syncs)
 - **App icon**: Classic, Ivory, Monochrome, Sunset or Ocean on the home screen, the Dock or the taskbar (Settings → Appearance → Theme; it syncs and backs up). From 1 to 25 December Classic wears antlers and a red nose on iPhone, Mac, Windows and Linux; Android keeps Classic, as changing it can take the icon off some home screens.
-- **Opening animation**: as Streamlah starts, your app icon turns in as glass, melts into the name and a sweep of light opens the app (the icon's glint follows a phone's tilt, with a light tap as it settles). A tap, click or any key skips it; slow televisions and reduced motion get a short one. Off in Settings → Appearance → Opening animation (it syncs and backs up).
+- **Opening animation**: as Movies Streaming starts, your app icon turns in as glass, melts into the name and a sweep of light opens the app (the icon's glint follows a phone's tilt, with a light tap as it settles). A tap, click or any key skips it; slow televisions and reduced motion get a short one. Off in Settings → Appearance → Opening animation (it syncs and backs up).
 - Trakt, Simkl, AniList, MyAnimeList and TMDB keep track for you. Manga you saved, or brought from Mihon, can go on your AniList lists by themselves, with the chapter you're at (Settings → Trackers)
 - Updates itself with one press, downloading only what changed on Windows, Mac and Android and going on where it stopped if the connection drops (all but iPhone, where the new .ipa is one press away, with how to install it)
 
-👉 **[See everything Streamlah can do](docs/FEATURES.md)**
+👉 **[See everything Movies Streaming can do](docs/FEATURES.md)**
 
 ## Platforms
 
@@ -193,30 +193,30 @@
 
 ## Download
 
-Every file is on the [latest release](https://github.com/Latrixz/streamlah/releases/latest). [INSTALL.md](INSTALL.md) has step-by-step help for each device, including updating.
+Every file is on the [latest release](https://github.com/Latrixz/moviesstreaming/releases/latest). [INSTALL.md](INSTALL.md) has step-by-step help for each device, including updating.
 
 | | Device | Requires | File |
 |:---:|---|---|---|
-| ✅ | Android phone or tablet | Android 6.0+ | `streamlah-android-arm64-v8a-…apk` |
-| ✅ | Android TV or TV box: Streamlah TV, made for a remote (films, shows, anime and shorts) | Android 6.0+ | `streamlah-android-tv-32bit-…apk` |
-| ✅ | Older phones, or the whole app on a TV | Android 6.0+ | `streamlah-android-armeabi-v7a-…apk` |
-| ✅ | iPhone and iPad | iOS 16+ (sideload) | `streamlah-ios-unsigned-…ipa` |
-| ✅ | Mac | Apple chip (M1 or newer) | `streamlah-macos-arm64-…dmg` |
-| ✅ | Windows | Windows 10 or 11, 64-bit | `streamlah-windows-x64-setup-…exe` (or the `.zip`) |
-| ✅ | Linux | 64-bit PC or ARM | `streamlah-linux-x64-…AppImage`, or the `.flatpak` (`arm64` for ARM) |
+| ✅ | Android phone or tablet | Android 6.0+ | `moviesstreaming-android-arm64-v8a-…apk` |
+| ✅ | Android TV or TV box: Movies Streaming TV, made for a remote (films, shows, anime and shorts) | Android 6.0+ | `moviesstreaming-android-tv-32bit-…apk` |
+| ✅ | Older phones, or the whole app on a TV | Android 6.0+ | `moviesstreaming-android-armeabi-v7a-…apk` |
+| ✅ | iPhone and iPad | iOS 16+ (sideload) | `moviesstreaming-ios-unsigned-…ipa` |
+| ✅ | Mac | Apple chip (M1 or newer) | `moviesstreaming-macos-arm64-…dmg` |
+| ✅ | Windows | Windows 10 or 11, 64-bit | `moviesstreaming-windows-x64-setup-…exe` (or the `.zip`) |
+| ✅ | Linux | 64-bit PC or ARM | `moviesstreaming-linux-x64-…AppImage`, or the `.flatpak` (`arm64` for ARM) |
 
-Not sure which one? Send `/install` to the Streamlah Assistant on [Telegram](https://t.me/streamlah) for the right file and steps for your device.
+Not sure which one? Send `/install` to the Movies Streaming Assistant on [Telegram](https://t.me/moviesstreaming) for the right file and steps for your device.
 
 ## Getting started
 
-Streamlah starts empty: it has no content and no lists of extensions of its own. You add them, in one of two ways.
+Movies Streaming starts empty: it has no content and no lists of extensions of its own. You add them, in one of two ways.
 
 ### The easy way: Discover
 
 1. Open **Extensions → Discover**.
 2. Enter a **directory**: its short code, or its address. A directory only names lists of extensions; giving one installs nothing.
 3. Search by what you want ("korean drama", "anime", "football"), or filter by what it's for, language, app and whether it works.
-4. Press **Install**. Its list comes with it, so it keeps updating, and Streamlah shows you where it went.
+4. Press **Install**. Its list comes with it, so it keeps updating, and Movies Streaming shows you where it went.
 
 Discover's front page has rows like a store's: **Start here** (the directory's picks, shown first while you are new), your own lists, and a row for each thing people come for, in your language and English. **Change directory** switches to another, or none; **Settings → Extensions → Discover** shows the one in use.
 
@@ -230,7 +230,7 @@ A directory is a JSON file: `{"lists":[{"kind","url"}],"picks":[…]}`.
 
 ### Any link: the Add box
 
-The **+** at the top of Extensions (or **Settings → Add extensions**, **Add extensions** on an empty Home, **Add a source** in a category's sources) opens one box for anything: paste a list's address or short code, a Stremio add-on, Nuvio scrapers, a music list, a playlist or a website, and Streamlah works out what it is. It shows what it found before anything is kept: a list's extensions to tick (by language, with a search), an add-on's name, a site to look at. After installing, it shows the categories each one appears in, and a touch moves it in or out of one. Words that aren't a link search Discover and what you have. Links opened from outside Streamlah come to the same box.
+The **+** at the top of Extensions (or **Settings → Add extensions**, **Add extensions** on an empty Home, **Add a source** in a category's sources) opens one box for anything: paste a list's address or short code, a Stremio add-on, Nuvio scrapers, a music list, a playlist or a website, and Movies Streaming works out what it is. It shows what it found before anything is kept: a list's extensions to tick (by language, with a search), an add-on's name, a site to look at. After installing, it shows the categories each one appears in, and a touch moves it in or out of one. Words that aren't a link search Discover and what you have. Links opened from outside Movies Streaming come to the same box.
 
 ### By hand: Settings → Extensions
 
@@ -243,7 +243,7 @@ The **+** at the top of Extensions (or **Settings → Add extensions**, **Add ex
 
 **Share setup** (Settings; also the link button on Installed): one link, or its six-letter code, that gives a friend your extensions and your settings without your profile. Tick the parts you want: **Theme**, **Home and tabs**, **Player and subtitles**, **Manga and novels**, **App language**, and the lists, extensions, add-ons, playlists and websites you have; press a tile to choose inside it. To share only what you have for one category, press it (Shorts, Audiobooks…), or **Share these sources** where you choose that category's source; to share only your look, **Share your theme with a link** in Appearance. Opened, the link shows it all ticked and adds it with one press, and **Put my settings back** undoes the settings; on a TV they can type the code under Settings → Share setup. Never in it: your profile, history, lists, sign-ins, keys, an extension's own settings, or whether NSFW shows. (Sync is for your own devices: a device that syncs has your profile.)
 
-**Share a title**: **Share** on its page, or hold its poster, sends a link in WhatsApp or any chat app (copied on a computer, a picture to scan on a TV). It opens the title in the other person's Streamlah; where they lack the extension it is on, it asks to install it first, and where they lack Streamlah, the page says where to get it.
+**Share a title**: **Share** on its page, or hold its poster, sends a link in WhatsApp or any chat app (copied on a computer, a picture to scan on a TV). It opens the title in the other person's Movies Streaming; where they lack the extension it is on, it asks to install it first, and where they lack Movies Streaming, the page says where to get it.
 
 **Turn off without uninstalling**: on **Installed**, press **Select** above a kind's lists (or above your websites), tick as many as you like and press **Turn off** (or **Turn on**); one at a time from its own menu too. An extension or website turned off stays installed and synced but shows nowhere (Home, Search, Watch on, the Browser) and isn't asked for streams; what you saved from it still opens. Which are off syncs to your other devices and goes in backups.
 
@@ -251,7 +251,7 @@ The **+** at the top of Extensions (or **Settings → Add extensions**, **Add ex
 
 **Torrents** play through a debrid service you have a key for, or with peers once you turn that on: both in **Settings → Services and keys**.
 
-> Extensions are made by others. Streamlah doesn't host, choose or check what they offer.
+> Extensions are made by others. Movies Streaming doesn't host, choose or check what they offer.
 
 <details>
 <summary><b>More screenshots</b></summary>
@@ -274,45 +274,45 @@ The **+** at the top of Extensions (or **Settings → Add extensions**, **Add ex
 
 | | |
 |---|---|
-| 🎮 Discord | [discord.gg/8nm4Y8nuhu](https://discord.gg/8nm4Y8nuhu): news, help, requests and the Streamlah Assistant |
-| 💬 Telegram | [t.me/streamlah](https://t.me/streamlah): news, help and the Streamlah Assistant |
-| 🐞 Problems and ideas | [GitHub Issues](https://github.com/Latrixz/streamlah/issues) |
+| 🎮 Discord | [discord.gg/8nm4Y8nuhu](https://discord.gg/8nm4Y8nuhu): news, help, requests and the Movies Streaming Assistant |
+| 💬 Telegram | [t.me/moviesstreaming](https://t.me/moviesstreaming): news, help and the Movies Streaming Assistant |
+| 🐞 Problems and ideas | [GitHub Issues](https://github.com/Latrixz/moviesstreaming/issues) |
 | ☕ Support | [Buy Me a Coffee](https://buymeacoffee.com/latrixz) |
 
 ## Privacy
 
-No accounts, no ads, no analytics. What Streamlah keeps and sends is in [PRIVACY.md](PRIVACY.md).
+No accounts, no ads, no analytics. What Movies Streaming keeps and sends is in [PRIVACY.md](PRIVACY.md).
 
 ## Acknowledgements
 
-Streamlah stands on the work of others.
+Movies Streaming stands on the work of others.
 
 <details>
-<summary><b>Projects and services Streamlah builds on</b></summary>
+<summary><b>Projects and services Movies Streaming builds on</b></summary>
 
-- **[CloudStream](https://github.com/recloudstream/cloudstream)**: its extension system and library, which Streamlah runs so that CloudStream extensions work here.
-- **[SkyStream](https://github.com/akashdh11/skystream)** by akashdh11, and **[SkyStream Dev](https://github.com/Latrixz/skystream-dev)**: Streamlah's engine for CloudStream extensions on computers and iPhone comes from SkyStream, as does what SkyStream's own plugins and Nuvio's scrapers run on, and many ideas come from both.
+- **[CloudStream](https://github.com/recloudstream/cloudstream)**: its extension system and library, which Movies Streaming runs so that CloudStream extensions work here.
+- **[SkyStream](https://github.com/akashdh11/skystream)** by akashdh11, and **[SkyStream Dev](https://github.com/Latrixz/skystream-dev)**: Movies Streaming's engine for CloudStream extensions on computers and iPhone comes from SkyStream, as does what SkyStream's own plugins and Nuvio's scrapers run on, and many ideas come from both.
 - **[LNReader](https://github.com/LNReader/lnreader-plugins)**'s plugins and the libraries they run on (cheerio, htmlparser2, dayjs), for novels, and **[edge-tts](https://github.com/rany2/edge-tts)**, whose way of asking for Microsoft's online voices is ported for reading them aloud.
-- **[Mihon](https://github.com/mihonapp/mihon)** and **[Aniyomi](https://github.com/aniyomiorg/aniyomi)**: their extension APIs, which Streamlah runs so that their manga and anime extensions work here; and **[Tsundoku](https://github.com/tsundoku-otaku/tsundoku)**'s additions to Mihon's, for its novel extensions ([NovelSourcery](https://github.com/NovelSourcery/extensions-source)).
-- **[IReader](https://github.com/IReaderorg/IReader)** (Apache-2.0): its extensions' API (`source-api`), which Streamlah's manga host carries so that [IReader's extensions](https://github.com/IReaderorg/IReader-extensions) work here.
-- **[Mangayomi](https://github.com/mangayomi-forked/mangayomi-forked)** (Apache-2.0): its JavaScript extension API, written again in Streamlah so that its extensions work here.
-- **[Yorin's extensions](https://github.com/harold0011/ext-index)** (Apache-2.0): their hosts (the manga host's `__host`, the media host's `__mediaHost`) written again in Streamlah so that its extensions work here, and its media prelude, which Streamlah carries as it is.
-- **Sora's modules** ([xdfkenny's library](https://github.com/xdfkenny/Sora-Modules) and others): the host they are written against (`fetchv2` and the functions each module gives) written again in Streamlah from the modules' own description of it, so that they work here; none of Sora's app is in Streamlah.
-- **[Kotatsu](https://github.com/KotatsuApp)** and **[Tsuki](https://github.com/UsagiApp/Tsuki)** (GPL-3.0): Tsuki, the host its forks' plugins (UMA's and others') are built against, is carried in Streamlah's manga host so that their sources work here.
-- **[Aidoku](https://github.com/Aidoku/aidoku-rs)**'s sources: what they ask of their host (from aidoku-rs, MIT) written again in Streamlah, run by **[Chasm](https://github.com/CharlieTap/chasm)** (Apache-2.0 or MIT), a WebAssembly runtime in Kotlin; none of Aidoku's app is in Streamlah.
-- **[Vega](https://github.com/vega-org/vega-app)**: what its providers are given (their `providerContext`: axios, cheerio, Crypto, kvStore), written again in Streamlah so that its providers work here; none of Vega's own code is in Streamlah.
+- **[Mihon](https://github.com/mihonapp/mihon)** and **[Aniyomi](https://github.com/aniyomiorg/aniyomi)**: their extension APIs, which Movies Streaming runs so that their manga and anime extensions work here; and **[Tsundoku](https://github.com/tsundoku-otaku/tsundoku)**'s additions to Mihon's, for its novel extensions ([NovelSourcery](https://github.com/NovelSourcery/extensions-source)).
+- **[IReader](https://github.com/IReaderorg/IReader)** (Apache-2.0): its extensions' API (`source-api`), which Movies Streaming's manga host carries so that [IReader's extensions](https://github.com/IReaderorg/IReader-extensions) work here.
+- **[Mangayomi](https://github.com/mangayomi-forked/mangayomi-forked)** (Apache-2.0): its JavaScript extension API, written again in Movies Streaming so that its extensions work here.
+- **[Yorin's extensions](https://github.com/harold0011/ext-index)** (Apache-2.0): their hosts (the manga host's `__host`, the media host's `__mediaHost`) written again in Movies Streaming so that its extensions work here, and its media prelude, which Movies Streaming carries as it is.
+- **Sora's modules** ([xdfkenny's library](https://github.com/xdfkenny/Sora-Modules) and others): the host they are written against (`fetchv2` and the functions each module gives) written again in Movies Streaming from the modules' own description of it, so that they work here; none of Sora's app is in Movies Streaming.
+- **[Kotatsu](https://github.com/KotatsuApp)** and **[Tsuki](https://github.com/UsagiApp/Tsuki)** (GPL-3.0): Tsuki, the host its forks' plugins (UMA's and others') are built against, is carried in Movies Streaming's manga host so that their sources work here.
+- **[Aidoku](https://github.com/Aidoku/aidoku-rs)**'s sources: what they ask of their host (from aidoku-rs, MIT) written again in Movies Streaming, run by **[Chasm](https://github.com/CharlieTap/chasm)** (Apache-2.0 or MIT), a WebAssembly runtime in Kotlin; none of Aidoku's app is in Movies Streaming.
+- **[Vega](https://github.com/vega-org/vega-app)**: what its providers are given (their `providerContext`: axios, cheerio, Crypto, kvStore), written again in Movies Streaming so that its providers work here; none of Vega's own code is in Movies Streaming.
 - **[TorrServer](https://github.com/YouROK/TorrServer)** and **[anacrolix/torrent](https://github.com/anacrolix/torrent)** for torrents with peers, and **[Mangatan](https://github.com/1Selxo/Mangatan)** and **[openjdk-mobile](https://github.com/openjdk-mobile)** for Java on the iPhone.
 - **[mpv](https://mpv.io/)** and **[MPVKit](https://github.com/mpvkit/MPVKit)**, **[Media3 / ExoPlayer](https://github.com/androidx/media)**, **[FFmpeg](https://ffmpeg.org/)**, **[Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/)**, **[Coil](https://coil-kt.github.io/coil/)**, **[OkHttp](https://square.github.io/okhttp/)**, and the **OpenJDK** project.
 - **[Audius](https://audius.co)**, **[Radio Browser](https://www.radio-browser.info)**, **[LRCLIB](https://lrclib.net)**, **[MusicBrainz](https://musicbrainz.org)** and the **[Cover Art Archive](https://coverartarchive.org)** for music, its words and its pictures.
 - **TMDB** and **AniList** for Explore, with **Trakt**'s, **Simkl**'s and **MyAnimeList**'s catalogs where you turn them on, and TMDB as a tracker (this product uses the TMDB API but is not endorsed or certified by TMDB), **AniSkip** and **IntroDB** for skipping, **IMDb** and **YouTube** for trailers, **IMDb** also for scores (a title's and each episode's), **Jikan** (MyAnimeList's) and **Anime Filler List** for anime's filler episodes.
-- **Trakt**, **Simkl**, **AniList** and **MyAnimeList** for keeping track of what you watch. Streamlah uses Trakt but is not endorsed or certified by Trakt.
+- **Trakt**, **Simkl**, **AniList** and **MyAnimeList** for keeping track of what you watch. Movies Streaming uses Trakt but is not endorsed or certified by Trakt.
 - The fonts **Bricolage Grotesque**, **Figtree**, **Nunito**, **Oswald**, **Patrick Hand** and **Pixelify Sans** (SIL Open Font License).
 
 </details>
 
 ## Licence
 
-Streamlah is free software under the **GNU General Public License v3.0** ([LICENSE](LICENSE)), as are CloudStream and SkyStream, whose code it builds on. The parts its installers carry that are built elsewhere (the players, TorrServer, the iPhone's Java runtime), their licences and where each one's source is: [SOURCES.md](SOURCES.md).
+Movies Streaming is free software under the **GNU General Public License v3.0** ([LICENSE](LICENSE)), as are CloudStream and SkyStream, whose code it builds on. The parts its installers carry that are built elsewhere (the players, TorrServer, the iPhone's Java runtime), their licences and where each one's source is: [SOURCES.md](SOURCES.md).
 
 ## Building from source
 

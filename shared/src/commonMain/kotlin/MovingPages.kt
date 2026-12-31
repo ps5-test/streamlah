@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import coil3.request.ImageRequest
 

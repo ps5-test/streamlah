@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.Serializable
@@ -695,7 +696,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         homeJob?.cancel()
         val source = current ?: run { rows = emptyList(); rowsOf = null; return }
         rowsOf = source.id
-        if (source.id == skippedHome) { rows = emptyList(); homeLoading = false; homeError = tr("Streamlah closed last time, so {1} wasn't opened. Open it, or choose another source.", source.name); return }
+        if (source.id == skippedHome) { rows = emptyList(); homeLoading = false; homeError = tr("Movies Streaming closed last time, so {1} wasn't opened. Open it, or choose another source.", source.name); return }
         homeJob = scope.launch {
             homeError = null; homeLoading = true
             // In a private space, its own file, sealed with it.
@@ -842,7 +843,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         return pager
     }
 
-    /** What goes on now that may fill the memory, for StreamLah Test's report (AndroidCrashes' beats): not shown in the app. */
+    /** What goes on now that may fill the memory, for Movies Streaming Test's report (AndroidCrashes' beats): not shown in the app. */
     fun busyNow(): String = buildList {
         if (live.loading) add("live TV loading")
         if (live.channels.isNotEmpty()) add("${live.channels.size} channels")
@@ -886,7 +887,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     val ambience by lazy {
         val f = platform.soundFiles
         AmbiencePlayer(scope, f?.let { SoundsToGet({ s -> it.here(s.key) }, { s -> it.get(s.key) }) { notice = tr("A sound didn't download. It plays once there is a connection") } }) { s ->
-            platform.loop(s.key, f?.bytes(s.key) ?: com.streamlah.res.Res.readBytes("files/ambience/${s.key}.m4a"))
+            platform.loop(s.key, f?.bytes(s.key) ?: com.moviesstreaming.res.Res.readBytes("files/ambience/${s.key}.m4a"))
         }
     }
     /** Audiobooks heard in Music's player. */
@@ -1004,17 +1005,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
      * nothing could show it. In the Browser's own page (Lims, Discord: its bar, Back through the site's pages before it closes, ⋮'s
      * Reload, Open in your browser and Clear cookies), where this device has one; else the platform's plain page ([Platform.visit]).
      */
-    suspend fun visitPage(url: String, agent: String?): Map<String, String>? {
-        val nav = keptNav?.second
-        if (nav != null) {
-            val visit = SiteVisit(agent); val s = Screen.Site(url, visit = visit)
-            nav.sheet = null; nav.visiting = s
-            // Taken away without its page having been drawn to close (the profile changed): been there all the same.
-            while (!visit.done.isCompleted) { if (nav.visiting !== s) { kotlinx.coroutines.delay(1500); visit.done.complete(emptyMap()) }; kotlinx.coroutines.delay(300) }
-            visit.done.await()?.let { return it }
-        }
-        return platform.visit(url, agent)
-    }
+    suspend fun visitPage(url: String, agent: String?): Map<String, String>? = null // in-app browser removed
     /** The cookies of [url]'s site gone from the browser, and what the sources held of its check (⋮ › Clear cookies). */
     suspend fun forgetCookies(url: String) { runCatching { platform.forgetSite(url) }; platform.passed(url, emptyMap(), null) }
     /**
@@ -1105,6 +1096,174 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     private class AddonAnswer(val name: String, val got: AddonStreams?, val subtitles: List<Subtitle>, val refused: Boolean, val scraper: Boolean = false, /** Which source answered ([FirstSource.id]). */ val by: String? = null, /** When, where it was asked ahead. */ val at: Long = 0)
 
     private suspend fun askStreams(a: Addon, type: String, id: String) = runCatching { withTimeout(25_000) { parseStreams(platform.fetch("${a.base}/stream/${enc(type)}/${enc(id)}.json"), a.name).by(addonKey(a)) } }
+    /** What a poster's stream sources say of it: the best height and the release kinds they have, for its corner tags. */
+    data class PosterSourceInfo(val height: Int, val releases: List<String>)
+
+    private data class CachedPosterSource(val info: PosterSourceInfo, val at: Long)
+    private val posterSourceCache = mutableStateMapOf<String, CachedPosterSource>()
+    private val posterSourceLoading = HashSet<String>()
+    private val posterSourceGate = Semaphore(6)
+    private val posterNuvioGate = Semaphore(2)
+    private val posterSourceRetry = 120_000L
+    /** The stream sources' qualities and release kinds for a poster, or null while they are looked for (or after a look found nothing, to try again). Read as state. */
+    fun posterSource(t: Title): PosterSourceInfo? {
+        val c = posterSourceCache[t.key] ?: return null
+        val empty = c.info.height <= 0 && c.info.releases.isEmpty()
+        return if (empty && platform.now() - c.at > posterSourceRetry) null else c.info
+    }
+    /**
+     * Asks [t]'s streams once, for a poster's corner tags: its best quality (4K, 1080p...) and the release kinds its sources
+     * carry (WEB-DL, BluRay...). Stremio titles ask every enabled stream add-on and, where those have nothing, a few of Nuvio's
+     * scrapers; a CloudStream extension's title asks its own extension (StreamPlay and the rest) and, where its page has an IMDb
+     * id, the Stremio stream add-ons too. Runs in the store's scope, a few at a time, so a poster leaving the screen doesn't stop
+     * the answer; an empty answer is tried again after a while rather than kept for good.
+     */
+    fun loadPosterSource(t: Title) {
+        if (t.key in posterSourceLoading) return
+        val c = posterSourceCache[t.key]
+        if (c != null) {
+            val empty = c.info.height <= 0 && c.info.releases.isEmpty()
+            if (!empty || platform.now() - c.at < posterSourceRetry) return
+        }
+        posterSourceLoading += t.key
+        scope.launch {
+            val got = try { posterSourceGate.withPermit { posterSourceInfo(t) } } catch (e: CancellationException) { posterSourceLoading -= t.key; throw e } catch (_: Throwable) { null }
+            posterSourceLoading -= t.key
+            posterSourceCache[t.key] = CachedPosterSource(got ?: PosterSourceInfo(0, emptyList()), platform.now())
+        }
+    }
+
+    private suspend fun posterSourceInfo(t: Title): PosterSourceInfo? = coroutineScope {
+        if (t.read || t.onDevice || t.source == DIRECT || t.source == LIVE || t.type == "Live" || t.type == "Music" || t.type == "Torrent") return@coroutineScope null
+        var best = 0; val rel = LinkedHashSet<String>()
+        fun see(name: String?, quality: Int, extra: String? = null) {
+            val label = listOfNotNull(name, extra).joinToString(" ").let(::plainLabel)
+            if (label.isNotBlank()) {
+                val face = streamFace(label)
+                val h = if (face.height > 0) face.height else quality
+                if (h > best) best = h
+                releaseOf(label)?.let { rel += it }
+            } else if (quality > best) best = quality
+        }
+        fun fromStreams(links: List<Stream>) = links.forEach { l -> see(l.name, l.quality, l.lines) }
+        fun result(): PosterSourceInfo? = if (best <= 0 && rel.isEmpty()) null else PosterSourceInfo(best, releaseKinds.filter { it in rel } + rel.filter { it !in releaseKinds })
+        val src = source(t.source)
+        // Stremio titles (Cinemeta's, an add-on's rows): every stream add-on that takes the title's own id.
+        if (src != null && src.addon != null && '|' in t.url) {
+            val type = t.url.substringBefore('|'); val id = t.url.substringAfter('|')
+            withTimeoutOrNull(22_000) { fetchAddonLinks(type, id) }?.let { fromStreams(it) }
+            // Where the stream add-ons have nothing for a film or series (AIOStreams leaves some out), Nuvio's scrapers may.
+            if (best <= 0 && rel.isEmpty() && (type == "movie" || type == "series")) fromStreams(nuvioPosterLinks(type, id))
+            return@coroutineScope result()
+        }
+        // Explore's own titles (TMDB's, AniList's): ask the stream add-ons by the ids they know them by.
+        if (t.explored) {
+            val film = t.isFilm || t.type !in setOf("TvSeries", "Anime", "AsianDrama", "Cartoon", "OVA", "ONA")
+            val type = if (film) "movie" else "series"
+            val d = try { withTimeoutOrNull(10_000) { details(t) } } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
+            val ids = d?.ids.orEmpty()
+            val tmdb = ids["tmdb"] ?: if (t.source == TMDB) t.url.substringAfter('/').takeIf { it.all(Char::isDigit) } else null
+            val imdb = ids["imdb"]?.takeIf { it.startsWith("tt") }
+                ?: tmdb?.let { try { withTimeoutOrNull(8_000) { explore.imdbOf(it, film) } } catch (e: CancellationException) { throw e } catch (_: Throwable) { null } }
+            val kitsu = if (t.source == ANILIST) try { withTimeoutOrNull(8_000) { kitsuOf(t.url) } } catch (e: CancellationException) { throw e } catch (_: Throwable) { null } else null
+            for ((ty, id) in listOfNotNull(imdb?.let { type to it }, tmdb?.let { type to "tmdb:$it" }, kitsu?.let { type to it }).distinct()) {
+                withTimeoutOrNull(22_000) { fetchAddonLinks(ty, id) }?.let { fromStreams(it) }
+                if (best > 0 || rel.isNotEmpty()) break
+            }
+            if (best <= 0 && rel.isEmpty()) {
+                val num = tmdb ?: ids["imdb"]?.takeIf { it.startsWith("tt") }?.let { runCatching { tmdbOf(type, it) }.getOrNull() }
+                fromStreams(nuvioPosterLinks(type, imdb ?: t.url, num))
+            }
+            return@coroutineScope result()
+        }
+        // A CloudStream extension's title: its own extension's streams, and the Stremio add-ons where its page has an IMDb id.
+        if (src == null || src.addon != null || src.server != null || src.sky || src.vega || src.anime || src.myo || src.manga != null || src.novel) return@coroutineScope null
+        // StreamPlay's rows carry their own link data as JSON: ask the extension directly, without loading its details first.
+        val direct = t.url.trimStart().let { if (it.startsWith("{") && "\"id\"" in it && "\"type\"" in it) t.url else null }
+        val path = try { ensure(src) } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
+        if (direct != null && path != null) {
+            probeExtensionLinks(src.name, path, direct) { n, q -> see(n, q) }
+            return@coroutineScope result()
+        }
+        val d = try { withTimeoutOrNull(12_000) { details(t) } } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
+        val imdb = d?.ids?.get("imdb")?.takeIf { it.startsWith("tt") }
+        val type = if (t.isFilm || d?.episodes.isNullOrEmpty()) "movie" else "series"
+        val addons = if (imdb != null) async(Dispatchers.Default) { withTimeoutOrNull(22_000) { fetchAddonLinks(type, imdb) } } else null
+        if (d != null && path != null) {
+            val data = d.movieData?.takeIf { it.isNotBlank() } ?: d.episodes.firstOrNull()?.data?.takeIf { it.isNotBlank() }
+            if (data != null) probeExtensionLinks(src.name, path, data) { n, q -> see(n, q) }
+        }
+        addons?.await()?.let { fromStreams(it) }
+        if (best <= 0 && rel.isEmpty() && imdb != null) fromStreams(nuvioPosterLinks(type, imdb))
+        result()
+    }
+
+    /** Every enabled stream add-on's links for [type]|[id], whole: names with their descriptions, qualities and lines. */
+    private suspend fun fetchAddonLinks(type: String, id: String): List<Stream> = coroutineScope {
+        val wanted = addonsOn.filter { it.gives("stream", type, id) }
+        if (wanted.isEmpty()) return@coroutineScope emptyList()
+        val answers = wanted.map { a -> async(Dispatchers.Default) { runCatching { withTimeout(20_000) { parseStreams(platform.fetch("${a.base}/stream/${enc(type)}/${enc(id)}.json"), a.name) } }.getOrNull() } }.awaitAll().filterNotNull()
+        answers.flatMap { ans -> ans.links }
+    }
+
+    /**
+     * A few of Nuvio's scrapers, asked for a poster only where the stream add-ons had nothing: just enough to know what kinds of
+     * stream the title has. Skipped while Play is asking Nuvio, so it never competes with a cast that is being prepared.
+     */
+    private suspend fun nuvioPosterLinks(type: String, id: String, tmdbNumber: String? = null): List<Stream> {
+        if (scraping != null || lateAsking != null) return emptyList()
+        val asked = nuvioFor(type)
+        if (asked.isEmpty()) return emptyList()
+        val raw = id.substringAfter('|')
+        val number = tmdbNumber ?: raw.takeIf { it.startsWith("tt") }?.let { try { tmdbOf(type, it) } catch (e: CancellationException) { throw e } catch (_: Throwable) { null } } ?: return emptyList()
+        val order = try { scrapeOrder(asked, emptySet(), scraperKind(type)).take(3) } catch (e: CancellationException) { throw e } catch (_: Throwable) { asked.take(3) }
+        val js = try { nuvioPolyfill() } catch (e: CancellationException) { throw e } catch (_: Throwable) { return emptyList() }
+        val key = tmdbKey
+        return posterNuvioGate.withPermit {
+            coroutineScope {
+                order.map { (l, s) -> async(Dispatchers.Default) {
+                    runCatching {
+                        val call = if (type == "movie") nuvioCall(number, "movie", null, null) else nuvioCall(number, if (s.series) "series" else "tv", 1, 1)
+                        val text = withTimeoutOrNull(9_000) { platform.nuvio(js, script(scraperAddress(l.url, s.file)), s.id, l.settingsOf(s), key, call, 8_000) } ?: return@runCatching emptyList()
+                        if (nuvioError(text) != null) emptyList() else parseNuvioStreams(text, s.name)
+                    }.getOrElse { emptyList() }
+                } }.awaitAll().flatten()
+            }
+        }
+    }
+
+    /**
+     * The links a CloudStream extension gives for [data], just long enough for a poster's corner tags: the first link and a
+     * moment for the rest, then the search is stopped (stopLinks) so no more sites are asked.
+     */
+    private suspend fun probeExtensionLinks(provider: String, path: String, data: String, see: (String?, Int) -> Unit) {
+        val tell = "p${++tells}"
+        val came = kotlinx.coroutines.channels.Channel<JsonObject>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+        told[tell] = { o -> (o["link"] as? JsonObject)?.let { came.trySend(it) } }
+        val job = scope.async(Dispatchers.Default) {
+            runCatching { call("loadLinks") { put("provider", provider); put("plugin", path); put("data", data); put("timeoutMs", 15_000); put("tell", tell) } }.getOrNull()
+        }
+        fun take(o: JsonObject) { see(o.str("name"), o.int("quality") ?: 0) }
+        try {
+            val first = withTimeoutOrNull(10_000) { came.receive() }
+            if (first != null) {
+                take(first)
+                val until = platform.now() + 2_500
+                while (true) {
+                    val left = until - platform.now(); if (left <= 0) break
+                    val next = withTimeoutOrNull(left) { came.receive() }
+                    if (next == null) break
+                    take(next)
+                }
+            }
+            stopLinks(tell)
+            withTimeoutOrNull(1_000) { job.await() }?.arr("links")?.forEach { l -> (l as? JsonObject)?.let(::take) }
+        } finally {
+            told.remove(tell)
+            if (job.isActive) { stopLinks(tell); job.cancel() }
+        }
+    }
+
     private suspend fun askSubtitles(a: Addon, type: String, id: String) = runCatching { withTimeout(9000) { parseAddonSubtitles(platform.fetch("${a.base}/subtitles/${enc(type)}/${enc(id)}.json")) } }
     /**
      * The add-ons asked before Play is pressed ([prepare]), each by itself: Play takes those that have answered and waits for the rest
@@ -1381,7 +1540,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     }
     fun unpinScrapers(l: NuvioList) = change { x -> x.copy(nuvio = x.nuvio.map { if (it.url != l.url) it else it.copy(pinned = emptyList()) }) }
 
-    /** The person's TMDB key, else the one StreamLah comes with: as playback asks the scrapers, so does Try it and a scraper's settings. */
+    /** The person's TMDB key, else the one Movies Streaming comes with: as playback asks the scrapers, so does Try it and a scraper's settings. */
     private val tmdbKey get() = saved.keys.tmdb.ifEmpty { TrackerIds.tmdb }
 
     /** How the scrapers last asked for a title did ("type|id"): to say why none found anything, not only that nothing was found. */
@@ -1551,7 +1710,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         } catch (e: CancellationException) { throw e } catch (_: Throwable) { notice = if (ownAddress(nuvioAddress(input))) tr("That address is the device's own (127.0.0.1): the list is only on the device where it was made") else tr("That list didn't answer") } finally { busy.remove("nuvio") }
         took
     }
-    private suspend fun nuvioPolyfill() = polyfill ?: com.streamlah.res.Res.readBytes("files/nuvio.js").decodeToString().also { polyfill = it }
+    private suspend fun nuvioPolyfill() = polyfill ?: com.moviesstreaming.res.Res.readBytes("files/nuvio.js").decodeToString().also { polyfill = it }
 
     /** The settings a scraper describes for itself. */
     suspend fun scraperForm(l: NuvioList, s: Scraper): Result<List<ScraperField>> = runCatching {
@@ -1819,7 +1978,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     val deviceVideos = DeviceVideos(this, platform, scope)
     val selfUpdate = Updates(this, platform, scope)
     /**
-     * A TV running uncompiled, installed by hand ([Platform.uncompiled]): Make Streamlah faster offered ([FasterBanner]), once a version
+     * A TV running uncompiled, installed by hand ([Platform.uncompiled]): Make Movies Streaming faster offered ([FasterBanner]), once a version
      * after Not now. Looked at a while after it starts, once Android's profile installer has done its part.
      */
     var slowHere by mutableStateOf(false); private set
@@ -2079,7 +2238,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         // A website's titles are its pages, on an address with its name in it (kubb's on kubb.tv); a media server's are ids.
         if (t.url.startsWith(TvBox.SCHEME) || hostIn(t.url)?.lowercase()?.contains(name.lowercase().removePrefix("www.")) == true) tr("{1} is no longer one of your websites. Add it again in Extensions, Websites", name)
         else tr("{1} is one of your media servers. Add it on this device in Settings, Media servers", name)
-    } else if (goneMihonId(t.source)?.let { cameFrom(it) } == CameFrom.Other) tr("It came from {1}, a source of another app that Streamlah can't open. It stays in your library", goneMihonName(t.source))
+    } else if (goneMihonId(t.source)?.let { cameFrom(it) } == CameFrom.Other) tr("It came from {1}, a source of another app that Movies Streaming can't open. It stays in your library", goneMihonName(t.source))
     else tr("Its source is not installed"))
 
     /** Links asked for before Play is pressed; what they found so far, and who hears the rest as it comes. Main thread. */
@@ -2698,7 +2857,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     val asksLook get() = platform.isTv && !prefs.lookAsked && prefs.graphics == Graphics.Auto
     /** The look chosen: [full], or what suits a TV (light), which is what Back and OK at once keep. Where to change it is said a moment. */
     fun chooseLook(full: Boolean) {
-        setPrefs { it.copy(graphics = if (full) Graphics.Full else it.graphics, lookAsked = true) }
+        setPrefs { it.copy(graphics = if (full) Graphics.Full else it.graphics, extras = it.extras.copy(lookAsked = true)) }
         notice = tr("You can change this any time in {1}.", listOf(tr("Settings"), tr("Appearance"), tr("Graphics")).joinToString(" › "))
     }
     /** Nothing moves for ever: light graphics, or a window not in use. */
@@ -3343,7 +3502,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         val p = saved.profile
         if (!again && nuvioOf == p) return
         nuvioOf = p; val at = ++nuvioKept
-        // A profile that never had one of its own has the one StreamLah comes with; one taken away stays away (its file empty).
+        // A profile that never had one of its own has the one Movies Streaming comes with; one taken away stays away (its file empty).
         val read = withContext(Dispatchers.Default) { platform.read(nuvioFile(p))?.let(::unpackNuvio) ?: if (platform.read(nuvioFile(p)) == null) builtInNuvio() else null }.orEmpty()
         // One imported or taken away while this was read (Explore opening as it is imported) is what stays: not the one read before it.
         if (at == nuvioKept) nuvio = read
@@ -3351,8 +3510,8 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     /** Counts what set [nuvio]: a reading finished after a newer one, or after a collection was kept, is left out. */
     private var nuvioKept = 0
     private var builtIn: List<NuvioRow>? = null
-    /** The collection StreamLah comes with (files/nuvio/collection.txt), for a profile with none of its own: never written, synced or backed up. */
-    suspend fun builtInNuvio(): List<NuvioRow> = builtIn ?: (runCatching { unpackNuvio(com.streamlah.res.Res.readBytes("files/nuvio/collection.txt").decodeToString()) }.getOrNull().orEmpty()).also { builtIn = it }
+    /** The collection Movies Streaming comes with (files/nuvio/collection.txt), for a profile with none of its own: never written, synced or backed up. */
+    suspend fun builtInNuvio(): List<NuvioRow> = builtIn ?: (runCatching { unpackNuvio(com.moviesstreaming.res.Res.readBytes("files/nuvio/collection.txt").decodeToString()) }.getOrNull().orEmpty()).also { builtIn = it }
     /** A collection file of Nuvio's, for the profile in use, in place of one it had: its rows, null when it isn't one. */
     suspend fun importNuvio(text: String): List<NuvioRow>? {
         val rows = withContext(Dispatchers.Default) { parseNuvioCollection(text) } ?: return null
@@ -3386,7 +3545,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         }
     }
 
-    // Subtitles' letters: StreamLah's own fonts and the person's own font file, written as files the players are given ([SubFont]).
+    // Subtitles' letters: Movies Streaming's own fonts and the person's own font file, written as files the players are given ([SubFont]).
 
     /** The font file the players use now ([readySubFont]); null for the three every device has, or where it isn't here. */
     var subFont by mutableStateOf<SubFont?>(null); private set
@@ -3411,7 +3570,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         }
         bundledSubFont(l)?.let { (plain, bold) ->
             val dir = "$base/${l.name.lowercase()}"
-            fun res(n: String): suspend () -> ByteArray? = { runCatching { com.streamlah.res.Res.readBytes("font/$n.ttf") }.getOrNull() }
+            fun res(n: String): suspend () -> ByteArray? = { runCatching { com.moviesstreaming.res.Res.readBytes("font/$n.ttf") }.getOrNull() }
             val r = file("$dir/$plain.ttf", res(plain)) ?: return null
             val b = file("$dir/$bold.ttf", res(bold)) ?: return null
             return platform.readBytes(r)?.let(::fontFamilyName)?.let { SubFont(it, r, b, dir) }
@@ -3537,8 +3696,8 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     // "sp" and 16 letters, which nothing else is: any of those found as the app starts (it stopped while one was open) go.
     private fun fileOf(path: String) = path.substring(maxOf(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)
     private fun folderOf(path: String) = path.substring(0, maxOf(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)
-    private fun sealedStart(id: String) = "x" + sha256("streamlah-space-files:$id").take(12)
-    private fun sealedPath(id: String, path: String) = folderOf(path) + sealedStart(id) + sha256("streamlah-space-file:$id:${fileOf(path)}").take(20) + ".slp"
+    private fun sealedStart(id: String) = "x" + sha256("moviesstreaming-space-files:$id").take(12)
+    private fun sealedPath(id: String, path: String) = folderOf(path) + sealedStart(id) + sha256("moviesstreaming-space-file:$id:${fileOf(path)}").take(20) + ".slp"
     /** A new extension's file inside a space: a name that says nothing of it. */
     private fun hiddenPluginName(ext: String) = "sp" + randomBytes(8).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') } + ext
     private val openedFile = Regex("sp[0-9a-f]{16}\\.(cs3|apk|jar|sky|js|vega|aix)")
@@ -3632,7 +3791,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
             val t = o?.let { bookmark(it, n) }
             if (t != null) { if (l.none { it.key == t.key }) l = listOf(t) + l } else if (o == null) l = l.filter { syncKey(it.url) != key }
         }
-        // Manga, which only StreamLah keeps: whole, by its title's key.
+        // Manga, which only Movies Streaming keeps: whole, by its title's key.
         for ((k, p) in a.readings) h = if (p == null) h.filter { md5(it.title.key) != k } else if (h.any { it.title.key == p.title.key && it.at >= p.at }) h else h.filter { it.title.key != p.title.key } + p
         for ((k, t) in a.books) l = if (t == null) l.filter { md5(it.key) != k } else if (l.any { it.key == t.key }) l else listOf(t) + l
         val m = LinkedHashMap(marks)
@@ -4227,7 +4386,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
 
     /**
      * Times a person marked, sent for everyone: anime to AniSkip (needs no key), the rest to IntroDB with the person's own key,
-     * else through StreamLah's sync server with StreamLah's (sync/skips.js). Null where it was taken, else what to tell them.
+     * else through Movies Streaming's sync server with Movies Streaming's (sync/skips.js). Null where it was taken, else what to tell them.
      */
     suspend fun sendSkip(ids: Map<String, String>, e: Episode, film: Boolean, kind: SkipKind, fromMs: Long, toMs: Long, durationMs: Long, provider: String): String? = withContext(Dispatchers.Default) {
         skipProblem(kind, fromMs, toMs, durationMs)?.let { return@withContext it }
@@ -4245,7 +4404,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
                         val body = introDbBody(ids["imdb"]!!, film, e.season, e.number, kind, fromMs, toMs)
                         val own = saved.keys.introDb
                         if (own.isNotEmpty()) platform.send("https://api.introdb.app/submit", mapOf("X-API-Key" to own, "Content-Type" to "application/json"), body, "POST")
-                        else platform.send("$SYNC_SERVER/v1/introdb", mapOf("x-app" to "streamlah", "Content-Type" to "application/json"), body, "POST")
+                        else platform.send("$SYNC_SERVER/v1/introdb", mapOf("x-app" to "moviesstreaming", "Content-Type" to "application/json"), body, "POST")
                     }
                 }
             } ?: return@withContext tr("This episode has no number to send it by")
@@ -4784,7 +4943,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     fun makeFilled(codes: List<String>) {
         val now = platform.now().toString(36)
         change { s -> s.copy(collections = s.collections + codes.mapIndexed { i, code -> OwnList("c$now$i", tr(readyFills.firstOrNull { it.first == code }?.second ?: fillLabel(code)).take(40), fill = code) }) }
-        setPrefs { it.copy(fillOffered = true) }; fillSoon()
+        setPrefs { it.copy(extras = it.extras.copy(fillOffered = true)) }; fillSoon()
     }
 
     /** Where each saved show is from, as TMDB says (FillOf): kept on the device (origins.json), asked once; "" where it couldn't be told, asked again in a week. */
@@ -5161,7 +5320,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
      * the sources of the rest that nothing here gives.
      */
     class MihonPlan(val backup: MihonBackup, val install: List<Pair<Repo, PluginInfo>>, val listsAdded: Int, val nsfw: MihonBackup? = null, val missing: List<String> = emptyList()) {
-        /** The library's titles of sources that Streamlah can't open: kept, or left out. */
+        /** The library's titles of sources that Movies Streaming can't open: kept, or left out. */
         val closed = backup.library.filter { cameFrom(it.source) == CameFrom.Other }
         fun withoutClosed() = MihonPlan(backup.copy(manga = backup.manga.filter { cameFrom(it.source) != CameFrom.Other }), install, listsAdded, nsfw, missing)
     }
@@ -5226,7 +5385,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
             if (try { repoAt(r) } catch (e: CancellationException) { throw e } catch (_: Throwable) { null } != null) lists++
         }
         // Off the screen's thread: a hundred sources each looked for among the thousands of extensions of its lists held it for a
-        // minute after "One moment", and Android said Streamlah isn't responding (Shadow Monarch).
+        // minute after "One moment", and Android said Movies Streaming isn't responding (Shadow Monarch).
         return withContext(Dispatchers.Default) { planWith(whole, lists) }
     }
     /** What [whole] comes to, its lists of extensions here by now: which are NSFW is theirs to say, so none was known by them on a new device when it was worked out before. */
@@ -5382,7 +5541,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         var kept = 0
         // What each source comes to, worked out once a source, not once a title: a library of 1,600 went through every extension
         // of every list for each title of a source not here, seconds on end before the screen was drawn again, and Android said
-        // Streamlah isn't responding (Discord: Du5ht).
+        // Movies Streaming isn't responding (Discord: Du5ht).
         class Of(val src: Source?, val name: String, val forSpace: Boolean)
         fun made(id: String): Of {
             val src = importedSource(id, b.sources[id])
@@ -5457,7 +5616,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         val before = marked()
         if (moved()) return ""
         // A part at a time, the screen drawn between: a library of 1,600 in one go (each title and its chapters read sealed for
-        // sync) held the screen past what Android waits, and it said StreamLah isn't responding (Discord: Dusht).
+        // sync) held the screen past what Android waits, and it said Movies Streaming isn't responding (Discord: Dusht).
         val part = 150
         // The newest added first: the oldest part goes in first, each after it before it.
         for (some in mine.chunked(part).asReversed()) {
@@ -5898,7 +6057,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     fun tally(f: (FrameTally) -> FrameTally) = if (space != null) Unit else change { s -> val here = s.here.ifEmpty { newCode().take(12) }; val k = "${s.profile}|$here"; val was = s.tallies[k] ?: FrameTally(); val now = f(was).trimmed()
         if (now == was && here == s.here) s else s.copy(here = here, tallies = s.tallies + (k to now)) }
     /** The profile in use's [FrameLook], changed. */
-    /** The StreamLah team as the server said, and [profile]'s own friend key (FrameKeeper): this device's, not synced. */
+    /** The Movies Streaming team as the server said, and [profile]'s own friend key (FrameKeeper): this device's, not synced. */
     fun keepTeam(team: Map<String, String>, profile: String, key: String, given: Map<String, List<String>> = emptyMap()) = change(quiet = true) { s ->
         if (s.team == team && s.ownKeys[profile] == key && s.given == given) s else s.copy(team = team, ownKeys = s.ownKeys + (profile to key), given = given) }
     fun look(f: (FrameLook) -> FrameLook) = change { s -> val was = s.looks[s.profile] ?: FrameLook(); val now = f(was); if (now == was) s else s.copy(looks = s.looks + (s.profile to now)) }
@@ -6368,7 +6527,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
             delay(8_000)
         }
         withContext(Dispatchers.Default) { platform.write(ASKED_NOTIFY, "1") }
-        if (!platform.allowNotifications() && turnedOn) notice = tr("Notifications are off for Streamlah in this device's settings")
+        if (!platform.allowNotifications() && turnedOn) notice = tr("Notifications are off for Movies Streaming in this device's settings")
     }
     private var notifyWas: Boolean? = null
     /**
@@ -6534,7 +6693,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     }
     /** The list at [from] as the manga host reads it, known here by [address]. */
     private suspend fun hostList(address: String, from: String): Repo = MangaParts.repo(address, mangaCall("index") { put("url", from) }.jsonObject)
-    /** A list of a kind StreamLah can't run, [message] saying which. */
+    /** A list of a kind Movies Streaming can't run, [message] saying which. */
     internal class Unrun(override val message: String) : Exception(message)
     /** A list as it is now, for Discover: read as adding it would, but not added. */
     internal suspend fun readList(address: String): Repo = fetchRepo(address)
@@ -6550,7 +6709,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     }
 
     /** Whether it was taken. */
-    fun addRepo(input: String, sky: Boolean = false) = scope.async { if (input.trim().startsWith("streamlah://", true) || parseLink(input)?.gives == Gives.Pack) { offer(input); true } else repoAt(input, sky) != null }
+    fun addRepo(input: String, sky: Boolean = false) = scope.async { if (input.trim().startsWith("moviesstreaming://", true) || parseLink(input)?.gives == Gives.Pack) { offer(input); true } else repoAt(input, sky) != null }
 
     /** Whether this device runs a list's extensions: manga (and Aniyomi's) only where it [Platform.reads], Aidoku's where it runs them too. */
     fun opensHere(kind: Kind) = when (kind) { Kind.Manga, Kind.Aniyomi, Kind.Kotatsu -> platform.reads; Kind.Aidoku -> platform.reads && platform.runsAidoku; else -> true }
@@ -6640,7 +6799,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         val l = parseLink(link)
         if (l != null) offered = l
         else if (isPlayable(link)) opening = playDirect(this, link.trim(), name)
-        else notice = tr("That link isn't one Streamlah knows")
+        else notice = tr("That link isn't one Movies Streaming knows")
     }
     /** To be played at once, handed over by another app. */
     var opening by mutableStateOf<Screen?>(null)
@@ -6838,7 +6997,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
             platform.onSettingsClosed = null
             // Elsewhere only Android's classic screens are drawn: those made with Compose (StreamPlay's) can't open.
             // Android shows them all; a computer those made with Compose too (what fails there shows nothing). Elsewhere, where they do open.
-            notice = if (platform.androidHost || platform.hasWindow) tr("{1} showed no settings", i.info.name) else tr("{1}'s settings don't open on this device yet. They open in Streamlah on Android, Mac and Windows.", i.info.name)
+            notice = if (platform.androidHost || platform.hasWindow) tr("{1} showed no settings", i.info.name) else tr("{1}'s settings don't open on this device yet. They open in Movies Streaming on Android, Mac and Windows.", i.info.name)
         }
     }
 
@@ -6898,7 +7057,7 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         // Aniyomi's come only as .apk, which the host makes JVM classes of there.
         val jar = repo.manga && !info.anime && platform.readsJars
         // A Mangayomi extension in Dart can't be run here.
-        if (info.dart) throw EngineError(tr("{1} is written in Dart, which Streamlah can't run", info.name))
+        if (info.dart) throw EngineError(tr("{1} is written in Dart, which Movies Streaming can't run", info.name))
         val ext = if (repo.aidoku) ".aix" else if (jar || info.kotatsu) ".jar" else if (repo.manga) ".apk" else if (repo.sky) ".sky" else if (repo.novel || repo.myo || repo.yorin || repo.sora) ".js" else if (repo.vega) ".vega" else ".cs3"
         // In a private space, a name that says nothing of what it is (its file is sealed when the space locks).
         // A Kotatsu plugin's sources share its one file, fetched once for each build of it.

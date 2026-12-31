@@ -1,4 +1,4 @@
-// Streamlah's way into llama.cpp's server (tools/server, its "llama-server-impl", made to be put in an app): started with
+// Movies Streaming's way into llama.cpp's server (tools/server, its "llama-server-impl", made to be put in an app): started with
 // the arguments llama-server takes, on a thread of the caller's; answers on a port of this device's own until stopped.
 // Android: JNI, in the app's own process ":llama" (LlamaService), so a model too big for the memory ends that process, not the
 // app. iPhone: C, in the app (cinterop, IosLlama.kt).
@@ -42,10 +42,10 @@ static int run(const std::vector<std::string> & args) {
 // The CPU's own part: of the ones in the pack (ggml's Android variants), the best this phone's CPU can run, as ggml scores them.
 static void load_cpu(const char * dir) {
     ggml_backend_load_all_from_path(dir);
-    __android_log_print(ANDROID_LOG_INFO, "StreamLah", "llama: %zu backends from %s", ggml_backend_reg_count(), dir);
+    __android_log_print(ANDROID_LOG_INFO, "Movies Streaming", "llama: %zu backends from %s", ggml_backend_reg_count(), dir);
 }
 
-extern "C" JNIEXPORT jint JNICALL Java_com_streamlah_LlamaNative_run(JNIEnv * env, jclass, jstring jdir, jobjectArray jargs) {
+extern "C" JNIEXPORT jint JNICALL Java_com_moviesstreaming_LlamaNative_run(JNIEnv * env, jclass, jstring jdir, jobjectArray jargs) {
     std::vector<std::string> args;
     for (jsize i = 0; i < env->GetArrayLength(jargs); i++) {
         auto s = (jstring) env->GetObjectArrayElement(jargs, i);
@@ -60,7 +60,7 @@ extern "C" JNIEXPORT jint JNICALL Java_com_streamlah_LlamaNative_run(JNIEnv * en
     return run(args);
 }
 
-extern "C" JNIEXPORT void JNICALL Java_com_streamlah_LlamaNative_stop(JNIEnv *, jclass) { llama_server_terminate(); }
+extern "C" JNIEXPORT void JNICALL Java_com_moviesstreaming_LlamaNative_stop(JNIEnv *, jclass) { llama_server_terminate(); }
 #else
 extern "C" int sl_llama_run(int argc, const char ** argv) {
     std::vector<std::string> args(argv, argv + argc);

@@ -1,4 +1,4 @@
-HSPLcom/streamlah/**->**(**)**
+HSPLcom/moviesstreaming/**->**(**)**
 HSPLandroidx/compose/**->**(**)**
 HSPLandroidx/collection/**->**(**)**
 HSPLcoil3/**->**(**)**
@@ -8,7 +8,7 @@ HSPLandroidx/media3/**->**(**)**
 HSPLokhttp3/**->**(**)**
 HSPLokio/**->**(**)**
 HSPLkotlinx/serialization/**->**(**)**
-Lcom/streamlah/**;
+Lcom/moviesstreaming/**;
 Landroidx/compose/**;
 Lcoil3/**;
 Landroidx/media3/**;

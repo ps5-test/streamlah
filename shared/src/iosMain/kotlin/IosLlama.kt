@@ -1,9 +1,9 @@
 @file:OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-package com.streamlah
+package com.moviesstreaming
 
-import com.streamlah.llama.sl_llama_run
-import com.streamlah.llama.sl_llama_stop
-import com.streamlah.llama.sl_llama_memory_free
+import com.moviesstreaming.llama.sl_llama_run
+import com.moviesstreaming.llama.sl_llama_stop
+import com.moviesstreaming.llama.sl_llama_memory_free
 import kotlinx.cinterop.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

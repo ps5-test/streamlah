@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -61,10 +61,10 @@ internal fun RemoteSettings(nav: Nav) {
             }
         } else {
             // What a TV or computer gives this phone to go on with.
-            item(contentType = SettingRow) { Pick(tr("Take what plays on a screen"), host.kept.on, value = if (host.kept.on) tr("On") else tr("Off"), note = tr("While Streamlah is open here, a TV or computer can send what it plays. This phone asks first"), modifier = Modifier.focusRequester(first), lead = { SettingIcon(Icons.phone, Hue.blue) }) { host.allow(!host.kept.on) } }
+            item(contentType = SettingRow) { Pick(tr("Take what plays on a screen"), host.kept.on, value = if (host.kept.on) tr("On") else tr("Off"), note = tr("While Movies Streaming is open here, a TV or computer can send what it plays. This phone asks first"), modifier = Modifier.focusRequester(first), lead = { SettingIcon(Icons.phone, Hue.blue) }) { host.allow(!host.kept.on) } }
             item(contentType = SettingRow) { Pick(tr("Add the extension a title needs"), host.kept.adds, value = if (host.kept.adds) tr("On") else tr("Off"), note = tr("Where it isn't here, it is installed from the list the screen has it from. Never for private titles"), lead = { SettingIcon(Icons.down, Hue.teal) }) { host.addMissing(!host.kept.adds) } }
             val rows = r.rows
-            if (r.live.isEmpty()) item { StatusCard(tr("No screen is open now"), tr("Open Streamlah on a TV or computer, and choose it beside Play."), Health.Off, Modifier.padding(bottom = 6.dp)) }
+            if (r.live.isEmpty()) item { StatusCard(tr("No screen is open now"), tr("Open Movies Streaming on a TV or computer, and choose it beside Play."), Health.Off, Modifier.padding(bottom = 6.dp)) }
             if (rows.isNotEmpty()) heading(tr("Your screens"))
             // One that is open is pressed for its remote, at once; one is renamed or taken away by the key at its end.
             for (x in rows) item(key = "screen ${x.added?.room ?: x.key}", contentType = SettingRow) {

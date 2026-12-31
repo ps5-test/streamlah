@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 /*
  * The server a source's titles play from most (Eclipsia's MovieBox, Cinejoy…) goes first for a title that hasn't played yet (asked for

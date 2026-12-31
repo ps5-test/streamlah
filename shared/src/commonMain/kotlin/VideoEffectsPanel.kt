@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -307,7 +307,7 @@ private fun EffectCard(name: String, about: String?, letter: String, on: Boolean
 /** An eye drawn as anime is, before the mode and after: what it mends, exaggerated, as the modes look alike this small. */
 @Composable
 private fun EyePicture(u: Upscale) {
-    val bytes by produceState(eyes[u], u) { if (value == null) value = runCatching { com.streamlah.res.Res.readBytes("files/upscale/${u.name.lowercase()}.webp") }.getOrNull()?.also { eyes[u] = it } }
+    val bytes by produceState(eyes[u], u) { if (value == null) value = runCatching { com.moviesstreaming.res.Res.readBytes("files/upscale/${u.name.lowercase()}.webp") }.getOrNull()?.also { eyes[u] = it } }
     bytes?.let { coil3.compose.AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
 }
 private val eyes = mutableMapOf<Upscale, ByteArray>()

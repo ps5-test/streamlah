@@ -1,28 +1,28 @@
-; StreamLah's Windows setup: for the one who installs it, no administrator needed.
-; Into %LOCALAPPDATA%\Programs\StreamLah, where the app can also put its own updates.
+; Movies Streaming's Windows setup: for the one who installs it, no administrator needed.
+; Into %LOCALAPPDATA%\Programs\Movies Streaming, where the app can also put its own updates.
 ; Built on a Mac by tools/windows-setup.sh:  makensis -DVERSION=... -DAPPDIR=... -DOUT=... setup.nsi
 Unicode true
 !include "MUI2.nsh"
 
-Name "Streamlah"
+Name "Movies Streaming"
 OutFile "${OUT}"
 RequestExecutionLevel user
-InstallDir "$LOCALAPPDATA\Programs\StreamLah"
-InstallDirRegKey HKCU "Software\StreamLah" "InstallDir"
+InstallDir "$LOCALAPPDATA\Programs\Movies Streaming"
+InstallDirRegKey HKCU "Software\Movies Streaming" "InstallDir"
 SetCompressor /SOLID lzma
-BrandingText "Streamlah ${VERSION}"
+BrandingText "Movies Streaming ${VERSION}"
 VIProductVersion "${NUMERIC}.0"
-VIAddVersionKey "ProductName" "Streamlah"
+VIAddVersionKey "ProductName" "Movies Streaming"
 VIAddVersionKey "ProductVersion" "${VERSION}"
-VIAddVersionKey "FileDescription" "Streamlah setup"
+VIAddVersionKey "FileDescription" "Movies Streaming setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "GPL-3.0"
 
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
 !define MUI_ABORTWARNING
-!define MUI_FINISHPAGE_RUN "$INSTDIR\StreamLah.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Open Streamlah"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\Movies Streaming.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "Open Movies Streaming"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -33,44 +33,44 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
-Section "Streamlah" Main
+Section "Movies Streaming" Main
   SectionIn RO
   ; One open copy would hold its files: it is asked to close first.
-  nsExec::Exec 'taskkill /IM StreamLah.exe'
+  nsExec::Exec 'taskkill /IM Movies Streaming.exe'
   Sleep 800
   SetOutPath "$INSTDIR"
   File /r "${APPDIR}\*"
-  WriteUninstaller "$INSTDIR\Uninstall StreamLah.exe"
-  CreateShortcut "$SMPROGRAMS\StreamLah.lnk" "$INSTDIR\StreamLah.exe"
-  WriteRegStr HKCU "Software\StreamLah" "InstallDir" "$INSTDIR"
-  !define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\StreamLah"
-  WriteRegStr HKCU "${UNINST}" "DisplayName" "Streamlah"
+  WriteUninstaller "$INSTDIR\Uninstall Movies Streaming.exe"
+  CreateShortcut "$SMPROGRAMS\Movies Streaming.lnk" "$INSTDIR\Movies Streaming.exe"
+  WriteRegStr HKCU "Software\Movies Streaming" "InstallDir" "$INSTDIR"
+  !define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\Movies Streaming"
+  WriteRegStr HKCU "${UNINST}" "DisplayName" "Movies Streaming"
   WriteRegStr HKCU "${UNINST}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINST}" "Publisher" "Latrixz"
-  WriteRegStr HKCU "${UNINST}" "URLInfoAbout" "https://github.com/Latrixz/streamlah"
-  WriteRegStr HKCU "${UNINST}" "HelpLink" "https://t.me/streamlah"
-  WriteRegStr HKCU "${UNINST}" "DisplayIcon" "$INSTDIR\StreamLah.exe"
-  WriteRegStr HKCU "${UNINST}" "UninstallString" '"$INSTDIR\Uninstall StreamLah.exe"'
+  WriteRegStr HKCU "${UNINST}" "URLInfoAbout" "https://github.com/Latrixz/moviesstreaming"
+  WriteRegStr HKCU "${UNINST}" "HelpLink" "https://t.me/moviesstreaming"
+  WriteRegStr HKCU "${UNINST}" "DisplayIcon" "$INSTDIR\Movies Streaming.exe"
+  WriteRegStr HKCU "${UNINST}" "UninstallString" '"$INSTDIR\Uninstall Movies Streaming.exe"'
   WriteRegDWORD HKCU "${UNINST}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINST}" "NoRepair" 1
 SectionEnd
 
 Section "Shortcut on the desktop" Desk
-  CreateShortcut "$DESKTOP\StreamLah.lnk" "$INSTDIR\StreamLah.exe"
+  CreateShortcut "$DESKTOP\Movies Streaming.lnk" "$INSTDIR\Movies Streaming.exe"
 SectionEnd
 
 Section "Uninstall"
-  nsExec::Exec 'taskkill /IM StreamLah.exe'
+  nsExec::Exec 'taskkill /IM Movies Streaming.exe'
   Sleep 800
-  Delete "$SMPROGRAMS\StreamLah.lnk"
-  Delete "$DESKTOP\StreamLah.lnk"
+  Delete "$SMPROGRAMS\Movies Streaming.lnk"
+  Delete "$DESKTOP\Movies Streaming.lnk"
   ; Only what setup put there: the folder may have been chosen with other things in it.
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\runtime"
-  Delete "$INSTDIR\StreamLah.exe"
-  Delete "$INSTDIR\Uninstall StreamLah.exe"
+  Delete "$INSTDIR\Movies Streaming.exe"
+  Delete "$INSTDIR\Uninstall Movies Streaming.exe"
   RMDir "$INSTDIR"
-  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\StreamLah"
-  DeleteRegKey HKCU "Software\StreamLah"
-  DeleteRegKey HKCU "Software\Classes\streamlah"
+  DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Movies Streaming"
+  DeleteRegKey HKCU "Software\Movies Streaming"
+  DeleteRegKey HKCU "Software\Classes\moviesstreaming"
 SectionEnd

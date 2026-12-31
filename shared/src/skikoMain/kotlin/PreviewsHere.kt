@@ -1,3 +1,3 @@
-package com.streamlah
+package com.moviesstreaming
 
 actual val previewsHere = true

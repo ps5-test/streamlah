@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition

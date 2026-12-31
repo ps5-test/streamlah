@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 /** What a backup's file holds, as readable text: to look for what must, or mustn't, be in it. Null for a wrong password. */
 fun plainBackup(text: String, password: String? = null): String? = (if (password == null) parseBackup(text) else unlockBackup(text, password)?.backup)?.let { backupJson.encodeToString(Backup.serializer(), it) }

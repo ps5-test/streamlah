@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
@@ -518,7 +518,7 @@ fun RowActions(actions: List<RowAction>, into: FocusRequester, back: FocusReques
     }
 }
 
-/** Streamlah or one of the other players this computer has, for the stream chosen (and those after: [Prefs.player]); none where it has none. */
+/** Movies Streaming or one of the other players this computer has, for the stream chosen (and those after: [Prefs.player]); none where it has none. */
 @Composable
 private fun PlaysIn(modifier: Modifier) {
     val store = LocalStore.current
@@ -527,7 +527,7 @@ private fun PlaysIn(modifier: Modifier) {
     val ids = listOf<String?>(null) + players.map { it.first }
     Row(modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         Txt(tr("Plays in"), LocalType.current.small, maxLines = 1)
-        SlidingChoice(listOf("Streamlah") + players.map { it.second }, ids.indexOf(store.prefs.player).coerceAtLeast(0), height = 36.dp, ground = Ink.line) { i -> store.setPrefs { it.copy(player = ids[i]) } }
+        SlidingChoice(listOf("Movies Streaming") + players.map { it.second }, ids.indexOf(store.prefs.player).coerceAtLeast(0), height = 36.dp, ground = Ink.line) { i -> store.setPrefs { it.copy(player = ids[i]) } }
     }
 }
 

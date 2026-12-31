@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 /** How long the whole file is, by an answer with a part of it: its Content-Range, else what is [left] from [position]; -1 where neither says. */
 internal fun wholeLength(headers: Map<String, List<String>>, position: Long, left: Long): Long =

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.*
 import kotlinx.serialization.builtins.ListSerializer
@@ -11,7 +11,7 @@ class FindDownloadsTest {
     private val pool = java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + pool)
     private val dir = File.createTempFile("find", "").let { it.delete(); it.mkdirs(); it }
-    private val base = File(dir, "Download/StreamLah")
+    private val base = File(dir, "Download/Movies Streaming")
     /** A folder of the person's own (Choose another folder). */
     private val card = File(dir, "card").apply { mkdirs() }
     private val files = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -165,11 +165,11 @@ class FindDownloadsTest {
         put("Manga/Mine/Volume 1/page one.jpg"); put("Manga/Kept/Chapter 1/0001.webp"); put("Music/Band/Album/01 Track.mp3"); put("Music/Band/A song/Band - A song.mp3"); put("Manga/Secret [3fa2]/Chapter 1/0001.jpg")
         assertEquals(listOf("Band" to 1, "Kept" to 1), found(strict = true).map { it.name to it.videos.size }.sortedBy { it.first }); assertEquals(listOf("Secret"), found("[3fa2]").map { it.name })
     }
-    /** Download/StreamLah chosen by hand (Du5ht, Discord) is the place there already, not a second one of the same folder beside it. */
+    /** Download/Movies Streaming chosen by hand (Du5ht, Discord) is the place there already, not a second one of the same folder beside it. */
     @Test fun chosenTwice() {
-        val all = listOf(KeepPlace("/s/0/Download/StreamLah", "Download/StreamLah", shared = true))
-        assertEquals(listOf("Download/StreamLah", "Anime"), all.withChosen(listOf("/s/0/Download/StreamLah", "/s/0/download/Streamlah/", "/s/0/Movies/Anime")).map { it.label })
-        assertTrue(all[0].at("/s/0/Download/streamlah")); assertFalse(all[0].at("/s/0/Download"))
+        val all = listOf(KeepPlace("/s/0/Download/Movies Streaming", "Download/Movies Streaming", shared = true))
+        assertEquals(listOf("Download/Movies Streaming", "Anime"), all.withChosen(listOf("/s/0/Download/Movies Streaming", "/s/0/download/Movies Streaming/", "/s/0/Movies/Anime")).map { it.label })
+        assertTrue(all[0].at("/s/0/Download/moviesstreaming")); assertFalse(all[0].at("/s/0/Download"))
     }
     /** A folder chosen that has downloads already: they come into the list; with none, or only what Android would have to be asked for, nothing is said nor asked. */
     @Test fun whenAFolderIsChosen() = on {

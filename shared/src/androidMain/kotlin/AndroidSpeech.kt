@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.content.Context
 import androidx.annotation.OptIn
@@ -13,7 +13,6 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.source.MediaSource
-import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import kotlinx.coroutines.*
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -79,7 +78,7 @@ internal class HearingSink(inner: AudioSink, private val ear: () -> Ear?, privat
  */
 @OptIn(UnstableApi::class)
 internal suspend fun hearQuietly(context: Context, source: MediaSource, fromMs: Long, toMs: Long, ear: Ear): Boolean = withContext(Dispatchers.Main) {
-    val renderers = object : NextRenderersFactory(context) {
+    val renderers = object : DefaultRenderersFactory(context) {
         override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
             HearingSink(DefaultAudioSink.Builder(context).build(), { ear }, quiet = true)
         override fun buildVideoRenderers(context: Context, extensionRendererMode: Int, mediaCodecSelector: androidx.media3.exoplayer.mediacodec.MediaCodecSelector, enableDecoderFallback: Boolean, eventHandler: android.os.Handler, eventListener: androidx.media3.exoplayer.video.VideoRendererEventListener, allowedVideoJoiningTimeMs: Long, out: java.util.ArrayList<Renderer>) {}

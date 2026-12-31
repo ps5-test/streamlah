@@ -1,4 +1,4 @@
-// Streamlah's phone remote: lines between a phone and the TVs and computers it controls. Deployed as streamlah-remote.
+// Movies Streaming's phone remote: lines between a phone and the TVs and computers it controls. Deployed as moviesstreaming-remote.
 //
 // GET /v1/lines/<id>/ws?as=screen|phone&me=<who>  -> WebSocket
 //

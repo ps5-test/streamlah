@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -39,14 +39,14 @@ class WebsiteComicsLooksTest {
                     Box(Modifier.size(w, h).background(Ink.base).padding(12.dp)) { Looking(l, Nav()) }
                 } }
                 waitForIdle(); mainClock.advanceTimeBy(600); waitForIdle()
-                onNodeWithText(tr("Its titles show on Home and in Search, and open in Streamlah's reader.")).assertExists()
+                onNodeWithText(tr("Its titles show on Home and in Search, and open in Movies Streaming's reader.")).assertExists()
                 onNodeWithText(tr("Comics: {1} pages in a chapter", 123)).assertExists()
                 onNodeWithText(tr("Chapters")).assertExists(); onNodeWithText(tr("Pages")).assertExists(); onNodeWithText(tr("Video")).assertDoesNotExist()
                 // Manga among the kinds, chosen; another chosen, it is that kind's.
                 onNodeWithText(Media.Manga.label).assertExists()
                 onNodeWithText(tr("Films")).performClick(); waitForIdle(); mainClock.advanceTimeBy(600); waitForIdle()
                 assertEquals("Movie", l.map?.kind)
-                onNodeWithText(tr("Its titles show on Home and in Search, and play in Streamlah's player.")).assertExists()
+                onNodeWithText(tr("Its titles show on Home and in Search, and play in Movies Streaming's player.")).assertExists()
                 onNodeWithText(Media.Manga.label).performScrollTo().performClick(); waitForIdle(); mainClock.advanceTimeBy(600); waitForIdle()
                 assertEquals(MangaParts.KIND, l.map?.kind)
                 System.getenv("LOOKS")?.let { dir -> File(dir).mkdirs(); File(dir, "website-comics-$where-$lang.png").writeBytes(org.jetbrains.skia.Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData()!!.bytes) }

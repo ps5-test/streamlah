@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Comment

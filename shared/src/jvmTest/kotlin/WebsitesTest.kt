@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -316,7 +316,7 @@ class WebsitesTest {
             override suspend fun send(url: String, headers: Map<String, String>, body: String?, method: String?): Answer { sent += Triple(url, headers, body); return answer }
         }
         val report = """{"format":1,"site":"https://archive.org/details/feature_films","madeAt":"x","appVersion":"1.3.0","stages":{"Search":"None: None found"},"result":{}}"""
-        assertEquals("Report sent to Streamlah's Discord", sendReport(net, report))
+        assertEquals("Report sent to Movies Streaming's Discord", sendReport(net, report))
         assertEquals("$ASSISTANT/website-report", sent.last().first); assertEquals("application/json", sent.last().second["content-type"]); assertEquals(report, sent.last().third)
         answer = Answer(429, """{"error":"soon"}""".encodeToByteArray()); assertEquals("This site was reported a few minutes ago", sendReport(net, report))
         answer = Answer(429, """{"error":"many"}""".encodeToByteArray()); assertEquals("Too many reports from here. Try again in an hour", sendReport(net, report))

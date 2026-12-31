@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -158,7 +158,7 @@ class SettingsKeysTest {
      */
     @Test fun lookChoiceWithARemote() = runComposeUiTest {
         val s = open(tv = true, window = false, 960.dp, 540.dp, full = false, unasked = true) { App(LocalStore.current) }
-        waitUntil(timeoutMillis = 8000) { onAllNodesWithText(tr("How should Streamlah look on this TV?")).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 8000) { onAllNodesWithText(tr("How should Movies Streaming look on this TV?")).fetchSemanticsNodes().isNotEmpty() }
         waitUntil(timeoutMillis = 5000) { focused() != null }
         onNode(isFocused()).assert(hasText(tr("Smooth"), substring = true))
         shot("look-choice-keys")
@@ -171,7 +171,7 @@ class SettingsKeysTest {
         assertEquals(Graphics.Full, s.store.prefs.graphics); assertTrue(s.store.prefs.lookAsked)
         assertFalse(s.store.light, "Full look chosen, still light")
         waitUntil(timeoutMillis = 5000) { s.store.entered }
-        assertTrue(onAllNodesWithText(tr("How should Streamlah look on this TV?")).fetchSemanticsNodes().isEmpty(), "Asked again")
+        assertTrue(onAllNodesWithText(tr("How should Movies Streaming look on this TV?")).fetchSemanticsNodes().isEmpty(), "Asked again")
     }
     /**
      * A TV just installed: its languages first, OK on what is filled in; a language chosen from its list is seen at once, subtitles going
@@ -196,7 +196,7 @@ class SettingsKeysTest {
             shot("languages-keys-zh")
             press(Key.DirectionDown); settle(); press(Key.DirectionDown); settle(); onNode(isFocused()).assert(hasText(tr("Continue to the app"), substring = true))
             press(Key.Enter); settle()
-            waitUntil(timeoutMillis = 5000) { onAllNodesWithText(tr("How should Streamlah look on this TV?")).fetchSemanticsNodes().isNotEmpty() }
+            waitUntil(timeoutMillis = 5000) { onAllNodesWithText(tr("How should Movies Streaming look on this TV?")).fetchSemanticsNodes().isNotEmpty() }
             assertFalse(s.store.prefs.lookAsked, "One OK answered both"); assertFalse(s.store.asksLanguages)
             waitUntil(timeoutMillis = 5000) { focused() != null }; press(Key.Enter); settle()
             waitUntil(timeoutMillis = 5000) { s.store.entered && !s.store.asksLook }
@@ -252,11 +252,11 @@ class SettingsKeysTest {
     }
     @Test fun lookChoiceBackKeepsSmooth() = runComposeUiTest {
         val s = open(tv = true, window = false, 960.dp, 540.dp, full = false, unasked = true) { App(LocalStore.current) }
-        waitUntil(timeoutMillis = 8000) { onAllNodesWithText(tr("How should Streamlah look on this TV?")).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 8000) { onAllNodesWithText(tr("How should Movies Streaming look on this TV?")).fetchSemanticsNodes().isNotEmpty() }
         s.real.back(); settle()
         assertEquals(Graphics.Auto, s.store.prefs.graphics); assertTrue(s.store.prefs.lookAsked); assertTrue(s.store.light, "Back didn't keep the light look")
         waitUntil(timeoutMillis = 5000) { s.store.entered }
-        assertTrue(onAllNodesWithText(tr("How should Streamlah look on this TV?")).fetchSemanticsNodes().isEmpty(), "Still asking after Back")
+        assertTrue(onAllNodesWithText(tr("How should Movies Streaming look on this TV?")).fetchSemanticsNodes().isEmpty(), "Still asking after Back")
     }
     /**
      * A TV's update (a Telegram report, 1.4.1 coming down over Home's top that a remote couldn't reach): a bar of its own above the
@@ -266,7 +266,7 @@ class SettingsKeysTest {
         val s = open(tv = true, window = false, 960.dp, 540.dp, full = false) { App(LocalStore.current) }
         waitUntil(timeoutMillis = 8000) { NavHolder.nav != null && s.store.entered }
         val r = Release("9.9.0", "", "https://x", "https://x/a.apk", 65_000_000)
-        val name = tr("Streamlah {1}", r.version)
+        val name = tr("Movies Streaming {1}", r.version)
         fun onBar() = focused()?.let { f -> onAllNodes(hasText(name)).fetchSemanticsNodes().any { f.boundsInRoot.top <= it.boundsInRoot.center.y && f.boundsInRoot.bottom >= it.boundsInRoot.center.y } } == true
         fun upToIt(what: String) {
             repeat(4) { press(Key.DirectionDown) }
@@ -303,13 +303,13 @@ class SettingsKeysTest {
             runOnIdle { nav.pop() }; settle()
         }
     }
-    /** A TV running uncompiled: Make Streamlah faster in the bar above the page, the remote on it; OK installs it again to be compiled, ✕ puts it off. */
+    /** A TV running uncompiled: Make Movies Streaming faster in the bar above the page, the remote on it; OK installs it again to be compiled, ✕ puts it off. */
     @Test fun fasterBarWithARemote() = runComposeUiTest {
         val s = open(tv = true, window = false, 960.dp, 540.dp, full = false) { App(LocalStore.current) }
         waitUntil(timeoutMillis = 8000) { NavHolder.nav != null && s.store.entered }
         val p = s.store.platform as P
         kotlinx.coroutines.runBlocking { s.store.lookIfSlow() }; settle()
-        assertTrue(onAllNodesWithText(tr("Make Streamlah faster on this TV")).fetchSemanticsNodes().isEmpty(), "Offered where the app is compiled")
+        assertTrue(onAllNodesWithText(tr("Make Movies Streaming faster on this TV")).fetchSemanticsNodes().isEmpty(), "Offered where the app is compiled")
         p.slow = true; kotlinx.coroutines.runBlocking { s.store.lookIfSlow() }; settle()
         waitUntil(timeoutMillis = 5000) { onAllNodes(isFocused() and hasText(tr("Make it faster"))).fetchSemanticsNodes().isNotEmpty() }
         shot("faster-bar-tv")
@@ -386,7 +386,7 @@ class SettingsKeysTest {
             val s = open(tv = tv, window = window, 960.dp, 540.dp, full = chosen, unasked = true) { App(LocalStore.current) }
             waitUntil(timeoutMillis = 8000) { s.store.entered }
             assertFalse(s.store.asksLook)
-            assertTrue(onAllNodesWithText(tr("How should Streamlah look on this TV?")).fetchSemanticsNodes().isEmpty(), "Asked: tv=$tv window=$window chosen=$chosen")
+            assertTrue(onAllNodesWithText(tr("How should Movies Streaming look on this TV?")).fetchSemanticsNodes().isEmpty(), "Asked: tv=$tv window=$window chosen=$chosen")
         }
     }
 

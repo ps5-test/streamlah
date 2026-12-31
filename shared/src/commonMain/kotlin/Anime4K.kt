@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.KSerializer
@@ -44,7 +44,7 @@ data class Upscaling(val mode: Upscale = Upscale.Off, val best: Boolean = false,
     }
 }
 object UpscalingWord : KSerializer<Upscaling> {
-    override val descriptor = PrimitiveSerialDescriptor("com.streamlah.Upscaling", PrimitiveKind.STRING)
+    override val descriptor = PrimitiveSerialDescriptor("com.moviesstreaming.Upscaling", PrimitiveKind.STRING)
     override fun serialize(encoder: Encoder, value: Upscaling) = encoder.encodeString(value.word())
     override fun deserialize(decoder: Decoder) = Upscaling.of(decoder.decodeString())
 }
@@ -55,15 +55,15 @@ object Anime4K {
     private val texts = mutableMapOf<String, String>()
     /** The shaders' text for [u], read once from the app's files. One used twice is another file to mpv the second time, as Anime4K asks. */
     suspend fun load(u: Upscaling): List<String> { val seen = mutableSetOf<String>(); return u.files.map { f -> text(f).let { if (seen.add(f)) it else "$it\n// again\n" } } }
-    private suspend fun text(f: String) = texts[f] ?: com.streamlah.res.Res.readBytes("files/anime4k/Anime4K_$f.glsl").decodeToString().also { texts[f] = it }
+    private suspend fun text(f: String) = texts[f] ?: com.moviesstreaming.res.Res.readBytes("files/anime4k/Anime4K_$f.glsl").decodeToString().also { texts[f] = it }
 
     /**
      * [shaders] as mpv is given them where not all of it is seen: the video kept before them, and mixed back in after them ([strength] of 1 is all
      * theirs), all of it left of [cut] (0 to 1 across the video; below 0, nowhere). Whole and uncompared, they are given alone.
      */
     fun mixed(shaders: List<String>, strength: Float, cut: Float, /** Both given as it is drawn ([LiveDials]). */ live: Boolean = false): List<String> = if (shaders.isEmpty() || strength >= 1f && cut < 0f) shaders else
-        listOf("//!HOOK MAIN\n//!BIND HOOKED\n//!SAVE SLPLAIN\n//!DESC Streamlah, the video as it is\nvec4 hook() { return HOOKED_tex(HOOKED_pos); }\n") + shaders +
-            "//!HOOK MAIN\n//!BIND HOOKED\n//!BIND SLPLAIN\n//!DESC Streamlah, how much is seen\n${if (live) "uniform highp vec4 ${LiveDials.SEEN};\n" else ""}vec4 hook() { return mix(SLPLAIN_tex(SLPLAIN_pos), HOOKED_tex(HOOKED_pos), HOOKED_pos.x < ${if (live) "${LiveDials.SEEN}.w" else EffectShader.said(cut)} ? 0.0 : ${if (live) "${LiveDials.SEEN}.z" else EffectShader.said(strength)}); }\n"
+        listOf("//!HOOK MAIN\n//!BIND HOOKED\n//!SAVE SLPLAIN\n//!DESC Movies Streaming, the video as it is\nvec4 hook() { return HOOKED_tex(HOOKED_pos); }\n") + shaders +
+            "//!HOOK MAIN\n//!BIND HOOKED\n//!BIND SLPLAIN\n//!DESC Movies Streaming, how much is seen\n${if (live) "uniform highp vec4 ${LiveDials.SEEN};\n" else ""}vec4 hook() { return mix(SLPLAIN_tex(SLPLAIN_pos), HOOKED_tex(HOOKED_pos), HOOKED_pos.x < ${if (live) "${LiveDials.SEEN}.w" else EffectShader.said(cut)} ? 0.0 : ${if (live) "${LiveDials.SEEN}.z" else EffectShader.said(strength)}); }\n"
 }
 
 /** Upscaling is on, and is for a video of [type]. */

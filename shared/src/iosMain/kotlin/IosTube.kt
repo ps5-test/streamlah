@@ -1,5 +1,5 @@
 @file:OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier

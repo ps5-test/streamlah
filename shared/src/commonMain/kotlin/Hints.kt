@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,7 +59,7 @@ fun hintsHeight(lines: Int, footer: Boolean): Dp = minOf(ROW * lines + (if (foot
 
 /** One card under the box, over what is found. */
 @Composable
-fun HintPanel(lines: List<Hint>, first: FocusRequester, below: FocusRequester, leave: () -> Unit, modifier: Modifier, onClear: (() -> Unit)?, onFill: (Hint) -> Unit, onRemove: (Hint) -> Unit, onLong: (Hint) -> Unit, /** At most this tall (Streamlah TV's, under its keys). */ most: Dp = Dp.Infinity, onPick: (Hint) -> Unit) {
+fun HintPanel(lines: List<Hint>, first: FocusRequester, below: FocusRequester, leave: () -> Unit, modifier: Modifier, onClear: (() -> Unit)?, onFill: (Hint) -> Unit, onRemove: (Hint) -> Unit, onLong: (Hint) -> Unit, /** At most this tall (Movies Streaming TV's, under its keys). */ most: Dp = Dp.Infinity, onPick: (Hint) -> Unit) {
     val type = LocalType.current
     val shape = RoundedCornerShape(24.dp)
     val sides = remember { HashMap<String, FocusRequester>() }

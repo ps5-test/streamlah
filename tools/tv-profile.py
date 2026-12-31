@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""What Streamlah TV has Android compile as it installs it (androidApp/src/tv/baselineProfiles/used.txt), from what the app was seen to run.
+"""What Movies Streaming TV has Android compile as it installs it (androidApp/src/tv/baselineProfiles/used.txt), from what the app was seen to run.
 A TV's app doesn't open until that is done, minutes on a slow chip, so it is what is used and no more: everything (as phones have) was
 146,000 methods, 5 min 40 s on the owner's projector where this takes 2 min 30 s, Home as smooth (2026-12-26).
   1. Take the profile out of a tv APK (zip -d x.apk 'assets/dexopt/*', zipalign, apksigner), put it on an emulator with adb root
-     (setprop debug.streamlah 16) and use it with a remote's keys: start, Home, Explore, a title, the player and its panels.
-  2. adb shell: kill -10 $(pidof com.streamlah.app); profman --dump-classes-and-methods --profile-file=/data/misc/profiles/cur/0/com.streamlah.app/primary.prof
+     (setprop debug.moviesstreaming 16) and use it with a remote's keys: start, Home, Explore, a title, the player and its panels.
+  2. adb shell: kill -10 $(pidof com.moviesstreaming.app); profman --dump-classes-and-methods --profile-file=/data/misc/profiles/cur/0/com.moviesstreaming.app/primary.prof
      --apk=<its base.apk> --dex-location=<its base.apk> > seen.txt
   3. tools/tv-profile.py seen.txt <that build's mapping.txt> > androidApp/src/tv/baselineProfiles/used.txt
 Names are the source's own; a method is named without what it takes, and ours with its lambdas, so a new version still fits."""
@@ -19,7 +19,7 @@ for l in open(sys.argv[1], encoding='utf-8'):
 simple = {}
 for l in open(sys.argv[2], encoding='utf-8'):
     if l[0] not in ' #\n': c = l.split(' -> ')[0]; simple.setdefault(c.rpartition('.')[2], []).append(c)
-MOVED = 'com.streamlah.r8.'
+MOVED = 'com.moviesstreaming.r8.'
 rules = set(); classes = set(); known = set()
 def add(c, n):
     if c.startswith(MOVED):
@@ -27,7 +27,7 @@ def add(c, n):
         if len(of) != 1: return
         c = of[0]
     c = c.replace('.', '/')
-    if c.startswith('com/streamlah/'):
+    if c.startswith('com/moviesstreaming/'):
         # A file's lambdas and small classes are numbered anew with each change: known by the method they are in.
         outer, _, inner = c.partition('$')
         n = inner.split('$')[0] if inner and not inner[0].isdigit() and outer.endswith('Kt') else n.split('$')[0].split('-')[0]
@@ -59,6 +59,6 @@ if obf: flush()
 for c in seen.keys() - known:
     classes.add('L' + c.replace('.', '/') + ';')
     for n in seen[c]: add(c, n)
-for p in PAGES: rules.add(f'HSPLcom/streamlah/{p}Kt**->**(**)**')
-classes = {c for c in classes if not c.startswith('Lcom/streamlah/') or '$' not in c}
+for p in PAGES: rules.add(f'HSPLcom/moviesstreaming/{p}Kt**->**(**)**')
+classes = {c for c in classes if not c.startswith('Lcom/moviesstreaming/') or '$' not in c}
 print('\n'.join(sorted(rules) + sorted(classes)))

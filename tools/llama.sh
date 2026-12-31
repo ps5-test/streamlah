@@ -5,7 +5,7 @@
 #   mac:     desktopApp/native/macos/llama-server (Metal, its shaders inside: one file, nothing else needed)
 #   android: dist/llama-android/llama-arm64-v8a.zip, the pack the app downloads beside a model (LlamaPack, AndroidLlama.kt:
 #            pin its SHA-256 and size there), published as the GitHub pre-release $PACK and on R2 as the mpv pack is.
-#            llama.cpp's server as libraries with Streamlah's wrapper (tools/llama/slllama.cpp), the CPU's part in each of
+#            llama.cpp's server as libraries with Movies Streaming's wrapper (tools/llama/slllama.cpp), the CPU's part in each of
 #            ggml's Android variants, the best one chosen on the phone.
 #   ios:     iosApp/native/llama/<ios-arm64|ios-arm64-simulator>/libslllama.a (git-ignored), one static library of the server
 #            with the wrapper, Metal's shaders inside, linked into the app (tools/iphone.sh) and its tests (iosApp/llama.def).

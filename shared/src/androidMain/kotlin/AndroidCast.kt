@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.content.Context
 import android.net.nsd.NsdManager
@@ -10,7 +10,7 @@ import androidx.compose.runtime.mutableStateListOf
 internal class AndroidCaster(context: Context, private val relay: CastRelay) : Caster {
     private val app = context.applicationContext
     private val nsd = app.getSystemService(Context.NSD_SERVICE) as NsdManager
-    private val saved = app.getSharedPreferences("streamlah-cast", Context.MODE_PRIVATE)
+    private val saved = app.getSharedPreferences("moviesstreaming-cast", Context.MODE_PRIVATE)
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
     private val found = mutableStateListOf<CastTarget>()
     private val where = HashMap<String, Pair<String, Int>>()
@@ -18,36 +18,16 @@ internal class AndroidCaster(context: Context, private val relay: CastRelay) : C
     override val targets: List<CastTarget> get() = found
     private var listener: NsdManager.DiscoveryListener? = null
     private var lock: WifiManager.MulticastLock? = null
-    private var preferredNow: CastTarget? = null
-    override val preferred: CastTarget? get() = preferredNow
+    private var preferredNow: CastTarget? = null // set only after an explicit pick; never loaded from storage
+    override val preferred: CastTarget? get() = null
     @Volatile private var looking = false
     private var ssdpThread: Thread? = null
     /** One is asked about at a time: Android refuses a second while one is being answered. */
     private val queue = ArrayDeque<NsdServiceInfo>()
     private var resolving = false
 
-    init {
-        // The TV sent to last: usable at once, before mDNS/SSDP answers (they answer slowly, or not at all on some phones).
-        val id = saved.getString("id", null)
-        val host = saved.getString("host", null)
-        val kind = saved.getString("kind", null)?.let { runCatching { CastKind.valueOf(it) }.getOrNull() } ?: CastKind.Chromecast
-        if (!id.isNullOrBlank() && !host.isNullOrBlank()) {
-            val name = saved.getString("name", null)?.takeIf { it.isNotBlank() } ?: "TV"
-            if (kind == CastKind.Dlna) {
-                val base = saved.getString("base", null)
-                val av = saved.getString("av", null)
-                if (!base.isNullOrBlank() && !av.isNullOrBlank()) {
-                    val d = DlnaDevice(id, name.removeSuffix(" (DLNA)"), base, av, saved.getString("avType", null) ?: "urn:schemas-upnp-org:service:AVTransport:1", saved.getString("rc", null), saved.getString("rcType", null))
-                    dlna[id] = d
-                    val t = CastTarget(id, name, CastKind.Dlna)
-                    preferredNow = t; found.add(t)
-                }
-            } else {
-                val t = CastTarget(id, name, CastKind.Chromecast)
-                preferredNow = t; where[id] = host to saved.getInt("port", 8009); found.add(t)
-            }
-        }
-    }
+    // No saved TV is loaded at start: TVs are only found when the cast screen asks (look(true)).
+    // Addresses saved by remember() are kept only as a history for players, never pre-selected.
 
     private fun keepCast(t: CastTarget, host: String, port: Int) {
         saved.edit().putString("kind", t.kind.name).putString("id", t.id).putString("name", t.name).putString("host", host).putInt("port", port).remove("base").remove("av").remove("rc").apply()
@@ -58,7 +38,7 @@ internal class AndroidCaster(context: Context, private val relay: CastRelay) : C
     }
 
     override fun remember(target: CastTarget) {
-        preferredNow = target
+        // Never auto-pick this TV: only remember it to keep its address (never loaded as selected).
         if (target.kind == CastKind.Dlna) {
             synchronized(dlna) { dlna[target.id] }?.let { keepDlna(target, it) }
         } else {
@@ -79,7 +59,7 @@ internal class AndroidCaster(context: Context, private val relay: CastRelay) : C
         looking = true
         runCatching {
             val wifi = app.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            if (wifi != null && lock == null) lock = wifi.createMulticastLock("streamlah-cast").apply { setReferenceCounted(false); acquire() }
+            if (wifi != null && lock == null) lock = wifi.createMulticastLock("moviesstreaming-cast").apply { setReferenceCounted(false); acquire() }
         }
         val l = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(type: String) {}
@@ -104,7 +84,7 @@ internal class AndroidCaster(context: Context, private val relay: CastRelay) : C
                         synchronized(dlna) { dlna[d.id] = d }
                         found.removeAll { it.id == d.id || (it.kind == CastKind.Dlna && it.name == t.name) }
                         found.add(t)
-                        if (preferredNow?.let { it.id == d.id || it.name == t.name || it.name == d.name } == true) { preferredNow = t; keepDlna(t, d) }
+                        if (preferredNow?.let { it.id == d.id || it.name == t.name || it.name == d.name } == true) { preferredNow = t }
                     }
                 }
                 var waited = 0
@@ -130,7 +110,7 @@ internal class AndroidCaster(context: Context, private val relay: CastRelay) : C
                         main.post {
                             found.removeAll { it.id == id || (it.name == name && it.kind == CastKind.Chromecast && it != preferredNow) }
                             found.add(t)
-                            if (preferredNow?.kind == CastKind.Chromecast && (preferredNow?.id == id || preferredNow?.name == name)) { preferredNow = t; keepCast(t, host, i.port) }
+                            if (preferredNow?.kind == CastKind.Chromecast && (preferredNow?.id == id || preferredNow?.name == name)) { preferredNow = t }
                         }
                     }
                     done()

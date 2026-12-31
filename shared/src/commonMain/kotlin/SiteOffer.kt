@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
@@ -56,8 +56,8 @@ class Landed(val name: String, val music: Boolean, val why: String?, /** A websi
 /** What the card does: play it, Download pressed, the list's Download (a size, or Audio only), put away. */
 class OfferDoes(val play: () -> Unit, val download: () -> Unit, val begin: () -> Unit, val away: () -> Unit)
 
-/** Hosts of services that keep their videos locked to their own player, so neither Download nor Play in Streamlah can work: VdoCipher's course videos (DRM); flixcloud's
- *  (reanime.cz's player), whose pieces are encrypted with a key only its own player works out, which StreamLah doesn't undo. */
+/** Hosts of services that keep their videos locked to their own player, so neither Download nor Play in Movies Streaming can work: VdoCipher's course videos (DRM); flixcloud's
+ *  (reanime.cz's player), whose pieces are encrypted with a key only its own player works out, which Movies Streaming doesn't undo. */
 private val LOCKED_HOSTS = listOf("vdocipher.com", "flixcloud.cc")
 
 /** [video] is one of [LOCKED_HOSTS]'s: said as protected in the card, not offered to download or play. */
@@ -96,7 +96,7 @@ internal fun OfferCard(o: VideoOffer, name: String, poster: String?, tags: List<
                     OfferKey(Icons.close, tr("Stay here"), Modifier.focusRequester(first)) { does.away() }
                 }
                 else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(if (song) tr("Play in Music") else tr("Play in Streamlah"), Icons.play, Look.Primary, Modifier.weight(1f).focusRequester(first)) { does.play() }
+                    Button(if (song) tr("Play in Music") else tr("Play in Movies Streaming"), Icons.play, Look.Primary, Modifier.weight(1f).focusRequester(first)) { does.play() }
                     OfferKey(Icons.download, tr("Download")) { does.download() }
                     OfferKey(Icons.close, tr("Stay here")) { does.away() }
                 }

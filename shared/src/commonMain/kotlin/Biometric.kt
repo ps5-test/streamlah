@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.serialization.Serializable
 
@@ -43,4 +43,4 @@ data class BioOffer(val profile: String? = null, val space: String? = null) { va
 /** What an iPhone shows as Face ID is first asked for (iosApp/Info.plist's NSFaceIDUsageDescription, put into each language by tools/iphone.sh). */
 @Suppress("unused") val faceIdQuestion get() = tr("Face ID opens your locked profiles and private space, as you choose, on this iPhone only.")
 /** What an iPhone says as it asks to reach this network (Info.plist, tools/iphone.sh). */
-@Suppress("unused") val networkQuestion get() = tr("Streamlah reaches your TV, computer, media server or NAS on this network.")
+@Suppress("unused") val networkQuestion get() = tr("Movies Streaming reaches your TV, computer, media server or NAS on this network.")

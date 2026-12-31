@@ -1,5 +1,5 @@
 @file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream

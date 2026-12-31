@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -33,6 +34,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -61,7 +66,89 @@ private fun percent(of10: Double) = "${(of10 * 10).toInt()}%"
 private fun enc(x: String) = x.encodeToByteArray().joinToString("") { b -> val c = (b.toInt() and 0xff).toChar(); if (c.code < 128 && (c.isLetterOrDigit() || c in "-_.~")) c.toString() else "%" + c.code.toString(16).uppercase().padStart(2, '0') }
 
 /** What each service said of a title, by its ids, kept while the app runs: a page opened again asks no one. */
-private val scoresAsked = HashMap<String, Score?>()
+private val scoresAsked = HashMap<String, Score>()
+private val scoresMissedAt = HashMap<String, Long>()
+private val scoresLock = Mutex()
+private val scoresInFlight = HashMap<String, CompletableDeferred<Score?>>()
+private const val SCORE_RETRY = 60_000L
+
+/** One score asked of a service by a key of its own, kept while the app runs; another asking for the same waits for the first. A look that found none is tried again after a minute rather than kept for good. */
+private suspend fun Store.onceScore(key: String, ask: suspend () -> Score?): Score? {
+    var owner: CompletableDeferred<Score?>? = null
+    val wait = scoresLock.withLock {
+        scoresAsked[key]?.let { return it }
+        scoresMissedAt[key]?.let { if (platform.now() - it < SCORE_RETRY) return null }
+        scoresInFlight[key] ?: CompletableDeferred<Score?>().also { scoresInFlight[key] = it; owner = it }
+    }
+    if (owner == null) return wait.await()
+    var got: Score? = null
+    try {
+        got = try { withTimeout(if (key.startsWith("tomatoes|")) 20_000 else 10_000) { withContext(Dispatchers.Default) { ask() } } } catch (e: TimeoutCancellationException) { null } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
+        scoresLock.withLock {
+            if (got != null) { scoresAsked[key] = got; scoresMissedAt.remove(key) } else scoresMissedAt[key] = platform.now()
+        }
+        return got
+    } finally {
+        scoresLock.withLock { scoresInFlight.remove(key) }
+        owner.complete(got)
+    }
+}
+
+private val posterRated = mutableStateMapOf<String, List<Score>>()
+private val posterRatedAt = HashMap<String, Long>()
+private val posterLoading = HashSet<String>()
+private val posterGate = Semaphore(6)
+private const val POSTER_RATED_RETRY = 120_000L
+
+/** What a poster knows of a title's scores (IMDb, Rotten Tomatoes), or null while they are looked for (or after a look found none, to try again). Read as state. */
+fun Store.posterRatings(t: Title): List<Score>? {
+    val got = posterRated[t.key] ?: return null
+    if (got.isEmpty() && platform.now() - (posterRatedAt[t.key] ?: 0L) > POSTER_RATED_RETRY) return null
+    return got
+}
+
+/**
+ * Looks for [t]'s poster scores once, in the store's scope so a poster leaving the screen doesn't stop them: IMDb's and Rotten
+ * Tomatoes' Tomatometer and Popcornmeter, by its IMDb id. A look that found none is tried again after a while.
+ */
+fun Store.loadPosterRatings(t: Title) {
+    if (t.key in posterLoading) return
+    val had = posterRated[t.key]
+    if (had != null && (had.isNotEmpty() || platform.now() - (posterRatedAt[t.key] ?: 0L) < POSTER_RATED_RETRY)) return
+    posterLoading += t.key
+    scope.launch {
+        val got = try { posterGate.withPermit { posterScoresOf(t) } } catch (e: CancellationException) { posterLoading -= t.key; throw e } catch (_: Throwable) { null }
+        posterLoading -= t.key
+        posterRated[t.key] = got.orEmpty()
+        posterRatedAt[t.key] = platform.now()
+    }
+}
+
+private suspend fun Store.posterScoresOf(t: Title): List<Score>? = withContext(Dispatchers.Default) {
+    if (t.read || t.type == "Live" || t.type == "Music" || t.source == DIRECT || t.source == LIVE) return@withContext emptyList()
+    val film = t.isFilm || t.type !in setOf("TvSeries", "Anime", "AsianDrama", "Cartoon", "OVA", "ONA")
+    val imdb = Regex("(?:^|[|:])(tt\\d+)").find(t.url)?.groupValues?.get(1)
+        ?: try {
+            // An extension's title often carries only TMDB's number (StreamPlay's JSON); without a TMDB key, its
+            // details give the year and ids its name is matched by (Cinemeta, IMDb's suggestion) instead.
+            val tmdb = Regex("\"id\"\\s*:\\s*(\\d+)").find(t.url)?.groupValues?.get(1)
+                ?: Regex("(?:/|^)(?:movie|tv)/(\\d+)").find(t.url)?.groupValues?.get(1)
+            val direct = if (tmdb != null && explore.hasKey) withTimeoutOrNull(8_000) { explore.imdbOf(tmdb, film) } else null
+            direct?.takeIf { it.startsWith("tt") } ?: run {
+                val d = try { withTimeoutOrNull(10_000) { details(t) } } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
+                if (d != null) (d.ids["imdb"] ?: idsOf(t, d, film)["imdb"])?.takeIf { it.startsWith("tt") }
+                else idsOf(t, null, film)["imdb"]
+            }
+        } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
+    if (imdb == null || !imdb.startsWith("tt")) return@withContext emptyList()
+    val once: Once = { k, ask -> onceScore(k, ask) }
+    coroutineScope {
+        val im = async { runCatching { imdbScores(imdb, once).firstOrNull() }.getOrNull() }
+        val rt = async { runCatching { tomatoScores(imdb, once) }.getOrDefault(emptyList()) }
+        val tomatoes = rt.await()
+        listOfNotNull(im.await(), tomatoes.getOrNull(0), tomatoes.getOrNull(1))
+    }
+}
 
 /**
  * [d]'s scores on TMDB, Trakt, AniList and MyAnimeList, each where it is known there by the ids its source gives (or those its
@@ -74,14 +161,8 @@ suspend fun Store.scoresOf(t: Title, d: Details, shown: (List<Score>) -> Unit = 
     val ids = if (t.explored) d.ids else try { idsOf(t, d, film) } catch (e: CancellationException) { throw e } catch (_: Throwable) { d.ids }
     val imdb = ids["imdb"]?.takeIf { it.startsWith("tt") }; val tmdb = ids["tmdb"]; val mal = ids["mal"]?.toIntOrNull(); val ani = ids["anilist"]?.toIntOrNull()
     val read = t.read
-    val agent = "User-Agent" to "StreamLah/${platform.version}"
-    suspend fun once(key: String, ask: suspend () -> Score?): Score? {
-        if (key in scoresAsked) return scoresAsked[key]
-        // Rotten Tomatoes' asks two in turn, Wikidata then its page: longer.
-        val got = try { withTimeout(if (key.startsWith("tomatoes|")) 20_000 else 10_000) { withContext(Dispatchers.Default) { ask() } } } catch (e: TimeoutCancellationException) { return null } catch (e: CancellationException) { throw e } catch (_: Throwable) { return null }
-        scoresAsked[key] = got
-        return got
-    }
+    val agent = "User-Agent" to "Movies Streaming/${platform.version}"
+    suspend fun once(key: String, ask: suspend () -> Score?): Score? = onceScore(key, ask)
     val kind = if (film) "movie" else "tv"
     val tmdbPage = tmdb?.let { "https://www.themoviedb.org/$kind/$it" } ?: imdb?.let { "https://www.themoviedb.org/redirect?external_source=imdb_id&external_id=$it" }
     return coroutineScope {
@@ -167,7 +248,7 @@ private suspend fun Store.imdbScores(imdb: String, once: Once): List<Score?> {
  * Tomatoes ids, and the scores read from that page. [Tomatometer, Popcornmeter], each null where it has none.
  */
 private suspend fun Store.tomatoScores(imdb: String, once: Once): List<Score?> {
-    val agent = "User-Agent" to "StreamLah/${platform.version}"
+    val agent = "User-Agent" to "Movies Streaming/${platform.version}"
     var popcorn: List<Score?>? = null
     val critics = once("tomatoes|$imdb") {
         val sparql = "SELECT ?rt WHERE { ?i wdt:P345 \"$imdb\"; wdt:P1258 ?rt } LIMIT 1"
@@ -189,7 +270,7 @@ private suspend fun Store.tomatoScores(imdb: String, once: Once): List<Score?> {
     }
     // Kept with the Tomatometer, as it came in the same answer (here, on the thread the rest are kept on): never without it, so a page
     // that took too long asks again for both.
-    popcorn?.let { if ("tomatoes|$imdb" in scoresAsked) scoresAsked["popcorn|$imdb"] = it[0] }
+    popcorn?.getOrNull(0)?.let { s -> if ("tomatoes|$imdb" in scoresAsked) scoresAsked["popcorn|$imdb"] = s }
     return listOf(critics, scoresAsked["popcorn|$imdb"])
 }
 

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
@@ -156,7 +156,7 @@ class TrackerListsTest {
         again.signOut(Tracker.AniList).join(); assertEquals(setOf(Tracker.Trakt), again.lists.all.keys)
     }
 
-    /** Against a real account: LIVE_TRACKERS=<a StreamLah data folder holding trackers-main.secret>. Reads only. */
+    /** Against a real account: LIVE_TRACKERS=<a Movies Streaming data folder holding trackers-main.secret>. Reads only. */
     @Test fun live() = runBlocking<Unit> {
         val dir = System.getenv("LIVE_TRACKERS")?.let(::File) ?: return@runBlocking
         val copy = kotlin.io.path.createTempDirectory("lists").toFile(); File(dir, "trackers-main.secret").copyTo(File(copy, "trackers-main.secret"))

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -384,8 +384,8 @@ fun ColumnScope.StreamFilters(lines: List<StreamLine>, pick: StreamPick, first: 
         // How each is named: tidied into lines and tags, or whole as its source wrote it. The person's, kept for every list.
         item("names") { val store = LocalStore.current; val whole = store.prefs.wholeStreamNames
             section("names", tr("Stream names"), if (whole) tr("As given") else null, none = tr("Tidied")) {
-                choice(tr("Tidied"), !whole, null) { store.setPrefs { it.copy(wholeStreamNames = false) } }
-                choice(tr("As given"), whole, null) { store.setPrefs { it.copy(wholeStreamNames = true) } }
+                choice(tr("Tidied"), !whole, null) { store.setPrefs { it.copy(extras = it.extras.copy(wholeStreamNames = false)) } }
+                choice(tr("As given"), whole, null) { store.setPrefs { it.copy(extras = it.extras.copy(wholeStreamNames = true)) } }
             }
         }
         if (lit.size > 1) item("lights") { section("lights", tr("Picture"), lit.filter { it in pick.lights }.takeIf { it.isNotEmpty() }?.joinToString(", ", transform = ::lightName)) {

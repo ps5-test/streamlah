@@ -13,7 +13,7 @@ import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.text.SubtitleExtractor
 import androidx.media3.extractor.text.SubtitleParser
-import com.streamlah.HlsSounds
+import com.moviesstreaming.HlsSounds
 
 /**
  * What the player opens, as Media3's [DefaultMediaSourceFactory] makes it, but for HLS: that is read with all its sounds

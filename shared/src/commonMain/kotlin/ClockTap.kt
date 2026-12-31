@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.Orientation

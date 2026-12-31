@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.*
 import kotlinx.coroutines.*
@@ -40,7 +40,7 @@ interface MpvCore {
      */
     val looksAlone: Boolean get() = true
     /**
-     * The numbers in Streamlah's own shaders ([LiveDials]) are given as each picture is drawn ([dial]), rather than written into them: a dial
+     * The numbers in Movies Streaming's own shaders ([LiveDials]) are given as each picture is drawn ([dial]), rather than written into them: a dial
      * moved then needs no new shader, which an iPhone took long enough to make that the picture came in jerks.
      */
     val dials: Boolean get() = false

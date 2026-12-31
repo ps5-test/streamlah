@@ -14,12 +14,12 @@ val trackerIds = tasks.register("trackerIds") {
     doLast {
         val text = if (from.exists()) from.readText() else "{}"
         fun of(k: String) = Regex("\"$k\"\\s*:\\s*\"([A-Za-z0-9_-]*)\"").find(text)?.groupValues?.get(1).orEmpty()
-        to.get().asFile.apply { mkdirs() }.resolve("TrackerIds.kt").writeText("package com.streamlah\n\ninternal object TrackerIds {\n" + listOf("trakt", "simkl", "anilist", "mal", "tmdb", "discord").joinToString("") { "    const val $it = \"${of(it)}\"\n" } + "}\n")
+        to.get().asFile.apply { mkdirs() }.resolve("TrackerIds.kt").writeText("package com.moviesstreaming\n\ninternal object TrackerIds {\n" + listOf("trakt", "simkl", "anilist", "mal", "tmdb", "discord").joinToString("") { "    const val $it = \"${of(it)}\"\n" } + "}\n")
     }
 }
 kotlin {
     androidLibrary {
-        namespace = "com.streamlah.shared"; compileSdk = 37; minSdk = 23
+        namespace = "com.moviesstreaming.shared"; compileSdk = 37; minSdk = 23
         androidResources { enable = true }
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
     }
@@ -29,7 +29,7 @@ kotlin {
         t.compilations.getByName("main").cinterops.create("mpv") { definitionFile.set(rootProject.file("iosApp/mpv.def")); includeDirs(rootProject.file("iosApp/native/mpv/Libmpv.xcframework/ios-arm64/Libmpv.framework/Headers")) }
         // llama.cpp's server (tools/llama.sh ios), translating on the iPhone (IosLlama); paths beside the .def are iosApp's.
         t.compilations.getByName("main").cinterops.create("llama") { definitionFile.set(rootProject.file("iosApp/llama.def")); includeDirs(rootProject.file("tools/llama")); extraOpts("-libraryPath", rootProject.file("iosApp/native/llama/" + (if (t.name == "iosArm64") "ios-arm64" else "ios-arm64-simulator")).path) }
-        t.binaries.framework { baseName = "Shared"; isStatic = true; binaryOption("bundleId", "com.streamlah.shared") }
+        t.binaries.framework { baseName = "Shared"; isStatic = true; binaryOption("bundleId", "com.moviesstreaming.shared") }
     }
     // -PtestPlayer: the simulator's tests carry the player (iosApp/native/mpv), for those that play (TenBitTest).
     if (project.hasProperty("testPlayer")) iosSimulatorArm64().binaries.getTest("DEBUG").linkerOpts(buildList {
@@ -73,28 +73,16 @@ kotlin {
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
             api("io.coil-kt.coil3:coil-compose:3.6.3")
             implementation("io.github.dokar3:quickjs-kt:1.1.0")
-            // Aidoku's sources (WebAssembly): Chasm, Apache-2.0 or MIT.
-            implementation("io.github.charlietap.chasm:chasm:2.5.0")
             implementation("io.coil-kt.coil3:coil-network-core:3.6.3")
-            // Pictures drawn as SVG (a website's icon often is one): Coil's own (Apache-2.0), drawn by Skia's or Android's own SVG.
-            implementation("io.coil-kt.coil3:coil-svg:3.6.3")
         }
         commonTest.dependencies { implementation(kotlin("test")) }
         jvmTest.dependencies { implementation("com.google.zxing:core:3.5.3"); implementation(compose.desktop.currentOs); implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0"); @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class) implementation(compose.uiTest) }
         androidMain.dependencies {
-            implementation(project(":engine-android")); implementation(project(":engine-manga"))
-            // Manga pages that move (AVIF sequences, GIFs, animated WebP), played as they move: Coil's own (Apache-2.0).
-            implementation("io.coil-kt.coil3:coil-gif:3.6.3")
+            implementation(project(":engine-android"))
+            // Only what casting, Stremio addons and CloudStream extensions need: no manga, OCR models, browser or FFmpeg decoder.
             implementation("androidx.activity:activity-compose:1.13.0")
-            // A phone's own fingerprint or face prompt, and keys it alone gives back (Biometric.kt): Apache-2.0, as the app's.
-            implementation("androidx.biometric:biometric:1.1.0")
-            // The update's baseline profile put in this Android's own form, for the installer (UpdateResult.kt): Apache-2.0, as the app's.
-            implementation("androidx.profileinstaller:profileinstaller:1.4.1")
-            // The proxy set in the app, for its browser too (Apache-2.0).
-            implementation("androidx.webkit:webkit:1.14.0")
             implementation("androidx.media3:media3-exoplayer:1.11.1")
             implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
-            implementation("androidx.media3:media3-exoplayer-dash:1.11.1")
             implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
             implementation("androidx.media3:media3-ui:1.11.1")
             // The player's video effects (VideoEffects.kt), drawn on the graphics chip as frames come.
@@ -104,14 +92,7 @@ kotlin {
             // Music's media session: notification, lock screen, headphones (Apache-2.0).
             implementation("androidx.media3:media3-session:1.11.1")
             implementation("androidx.media3:media3-extractor:1.11.1")
-            // FFmpeg decoders (GPL-3.0), for what the video chip refuses.
-            implementation("io.github.anilbeesetti:nextlib-media3ext:1.11.1-0.19.0")
             implementation("com.squareup.okhttp3:okhttp:5.3.2")
-            // Words read off manga pages, to translate them: Google's ML Kit, its models inside the app (free to use, not open source).
-            implementation("com.google.mlkit:text-recognition:16.0.1")
-            implementation("com.google.mlkit:text-recognition-korean:16.0.1")
-            implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
-            implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
         }
         iosMain.dependencies { implementation("com.squareup.okio:okio:3.16.4"); implementation("org.jetbrains.compose.ui:ui-backhandler:1.12.2"); implementation("com.fleeksoft.ksoup:ksoup:0.2.6") }
         jvmMain.dependencies { implementation("com.squareup.okhttp3:okhttp:5.3.2"); implementation("net.java.dev.jna:jna:5.19.1"); implementation("org.jmdns:jmdns:3.6.5"); implementation("org.bytedeco:tesseract:$tesseractVersion") }
@@ -119,7 +100,7 @@ kotlin {
         jvmTest.dependencies { for (a in listOf("tesseract:$tesseractVersion", "leptonica:$leptonicaVersion", "javacpp:$javacppVersion")) implementation("org.bytedeco:$a:macosx-arm64") }
     }
 }
-compose.resources { packageOfResClass = "com.streamlah.res"; publicResClass = true }
+compose.resources { packageOfResClass = "com.moviesstreaming.res"; publicResClass = true }
 
 // Tests build the real desktop platform: they must not tell this computer's Discord what they "play".
-tasks.withType<Test>().configureEach { systemProperty("streamlah.discord", "off") }
+tasks.withType<Test>().configureEach { systemProperty("moviesstreaming.discord", "off") }

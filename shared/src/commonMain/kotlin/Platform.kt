@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -67,7 +67,7 @@ interface Platform {
     /** The app installed again over itself, the same version, its compiled code's profile beside it: Android asks first, and compiles it as it installs. */
     fun compileHere() {}
     /**
-     * Streamlah TV, the televisions' own app: films, shows, anime and shorts only. Manga, novels, music and audiobooks, and the
+     * Movies Streaming TV, the televisions' own app: films, shows, anime and shorts only. Manga, novels, music and audiobooks, and the
      * Browser's tab, aren't shown or run here ([Lite]); what the person has of them is kept and synced on, never taken away.
      */
     val lite: Boolean get() = false
@@ -263,7 +263,7 @@ interface Platform {
     suspend fun hiddenPage(script: String, lists: Filters? = null): WebPage? = null
     /** A website was opened and may be played next ([WebsiteKeeper.ahead]): what is a program of its own here, slow to start, is started. */
     suspend fun siteAhead() {}
-    /** A website shown to the person in StreamLah's own page ([SiteBrowser]); null where there is no browser to show one in. */
+    /** A website shown to the person in Movies Streaming's own page ([SiteBrowser]); null where there is no browser to show one in. */
     suspend fun siteView(url: String, popups: Boolean): SiteView? = null
     /** YouTube's own player shown in the app ([TubePanel]): whether it can be here. A television's isn't, until a remote is known to work it. */
     val playsTube: Boolean get() = false
@@ -275,9 +275,9 @@ interface Platform {
     suspend fun runPage(o: kotlinx.serialization.json.JsonObject): kotlinx.serialization.json.JsonObject? = null
     /** It has a browser of its own to show a site's page in ([visit]), as where one signs in. */
     val visits: Boolean get() = canSignIn
-    /** A check drawn in StreamLah's own window while the person answers it (a Mac's). */
+    /** A check drawn in Movies Streaming's own window while the person answers it (a Mac's). */
     val inside: PageInside? get() = null
-    /** An extension's own full-screen page (a game) laid over StreamLah's window, where a computer can. */
+    /** An extension's own full-screen page (a game) laid over Movies Streaming's window, where a computer can. */
     val docked: DockedPage? get() = null
     /** The person waits on what the sources find (a video opening), or no longer does: a site's check is shown to them only meanwhile. */
     fun personWaits(on: Boolean) {}
@@ -452,6 +452,8 @@ interface Platform {
     /** A subtitle's file; false where it couldn't be had. */
     suspend fun saveText(text: Subtitle, of: Stream, path: String): Boolean
     suspend fun deleteTree(dir: String)
+    /** Deletes the files at [paths] where they are; returns those still there (couldn't be deleted here). */
+    suspend fun deleteKept(paths: List<String>): List<String> { for (p in paths) delete(p); return paths.filter { fileThere(it) } }
     /** The file at [from] moved to [to] (not over one there): false where it can't be, the file left where it was. */
     suspend fun moveFile(from: String, to: String): Boolean = false
     /** The folder [from] copied whole to [to] (on another drive or card, where [moveFile] can't), [told] the bytes copied so far; false where it can't be (what was begun at [to] taken away). [from] is left as it was. */

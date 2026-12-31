@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -72,7 +72,7 @@ internal fun DevicePart(nav: Nav, edge: Dp, entry: Modifier) {
     val list = v.list
     when {
         v.asks -> Column(Modifier.fillMaxSize().scrollsDown().padding(bottom = 120.dp)) {
-            if (v.kept.refused) DeviceEmpty(Icons.lock, tr("Streamlah can't see your videos"), tr("Allow videos in this device's settings. Their names and pictures stay on this device.")) {
+            if (v.kept.refused) DeviceEmpty(Icons.lock, tr("Movies Streaming can't see your videos"), tr("Allow videos in this device's settings. Their names and pictures stay on this device.")) {
                 Ivory(tr("Open settings"), Icons.settings, entry) { if (!f.openSettings()) v.allow() }
                 OpenOne(nav)
             } else FirstTime(nav, tr("Show my videos"), entry) { v.allow() }
@@ -232,7 +232,7 @@ internal fun videoSheet(store: Store, nav: Nav, x: DeviceVideo) {
 /** Always asked first; what keeps it is the first answer. */
 internal fun deleteSheet(store: Store, nav: Nav, x: DeviceVideo) {
     val v = store.deviceVideos
-    nav.sheet = Sheet(tr("Delete {1}?", x.name), if (v.files?.bins == true) tr("The file goes to this computer's bin.") else tr("The file is deleted from this device, not only from Streamlah. This can't be undone."),
+    nav.sheet = Sheet(tr("Delete {1}?", x.name), if (v.files?.bins == true) tr("The file goes to this computer's bin.") else tr("The file is deleted from this device, not only from Movies Streaming. This can't be undone."),
         listOf(tr("Keep it") to {}, tr("Delete") to { v.delete(x) }))
 }
 

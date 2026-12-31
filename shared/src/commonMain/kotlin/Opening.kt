@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.Canvas
@@ -34,7 +34,7 @@ object Opening {
     /** Ended early by a touch or a key: it fades away at once. */
     var skipped by mutableStateOf(false); private set
     /** The start of the app (its window, its activity, the iPhone's screen): once for the process, never again as a screen comes back. */
-    fun arm() { if (!armed) { armed = true; due = true } }
+    fun arm() { /* opening animation removed: the app opens straight to Home */ }
     /** The device has its animations turned off. (Asked here: with light graphics Android says so to every page, turned off or not.) */
     var systemStill = false
     fun skip() { if (due) skipped = true }

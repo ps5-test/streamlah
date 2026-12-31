@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue

@@ -1,4 +1,6 @@
-package com.streamlah
+package com.moviesstreaming
+
+import com.moviesstreaming.LlamaNative
 
 import android.app.Service
 import android.content.ComponentName
@@ -16,7 +18,7 @@ import java.util.zip.ZipInputStream
 
 /**
  * llama.cpp's server for Android (tools/llama.sh android): too big to be in every app (13 MB, 29 unpacked) for what only some
- * use, it is downloaded with the first model, as the mpv pack is, from streamlah-get, else GitHub's copy. 64-bit only: a
+ * use, it is downloaded with the first model, as the mpv pack is, from moviesstreaming-get, else GitHub's copy. 64-bit only: a
  * 32-bit app hasn't the memory a model needs.
  */
 internal object LlamaPack {
@@ -39,7 +41,7 @@ internal object LlamaPack {
         for (url in listOfNotNull(testMirror?.let { "$it/$NAME" }, "$DOWNLOADS/$TAG/$NAME", "https://github.com/$APP_REPO/releases/download/$TAG/$NAME")) {
             ensureActive()
             got = runCatching {
-                http.newCall(Request.Builder().url(url).header("User-Agent", "StreamLah/$APP_VERSION").build()).execute().use { r ->
+                http.newCall(Request.Builder().url(url).header("User-Agent", "Movies Streaming/$APP_VERSION").build()).execute().use { r ->
                     if (!r.isSuccessful) return@use false
                     val d = MessageDigest.getInstance("SHA-256"); var n = 0L
                     r.body.byteStream().use { i -> tmp.outputStream().use { o -> val b = ByteArray(256 * 1024); while (true) { ensureActive(); val k = i.read(b); if (k < 0) break; o.write(b, 0, k); d.update(b, 0, k); n += k; if (!told(n)) return@use false } } }
@@ -69,14 +71,10 @@ internal object LlamaPack {
 
 /**
  * Where models and the engine are fetched from instead, for trying them on an emulator before they are published: set only by
- * adb (`adb shell setprop debug.streamlah.mirror http://10.0.2.2:8771`), each file still checked against its SHA-256.
+ * adb (`adb shell setprop debug.moviesstreaming.mirror http://10.0.2.2:8771`), each file still checked against its SHA-256.
  */
-internal val testMirror: String? get() = runCatching { Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, "debug.streamlah.mirror") as String }.getOrNull()?.takeIf { it.startsWith("http") }
+internal val testMirror: String? get() = runCatching { Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, "debug.moviesstreaming.mirror") as String }.getOrNull()?.takeIf { it.startsWith("http") }
 
-internal object LlamaNative {
-    @JvmStatic external fun run(dir: String, args: Array<String>): Int
-    @JvmStatic external fun stop()
-}
 
 /**
  * The model runs in a process of the app's own (":llama", the manifest): a model too big for the memory free ends that
@@ -92,9 +90,9 @@ class LlamaService : Service() {
             val code = try {
                 LlamaPack.order.forEach { System.load(File(dir, it).path) }
                 LlamaNative.run(dir, arrayOf("llama-server") + args)
-            } catch (t: Throwable) { android.util.Log.w("StreamLah", "llama: $t"); -1 }
+            } catch (t: Throwable) { android.util.Log.w("Movies Streaming", "llama: $t"); -1 }
             // Ended by itself (the model couldn't be read): this process goes, which the app sees.
-            android.util.Log.i("StreamLah", "llama: ended $code")
+            android.util.Log.i("Movies Streaming", "llama: ended $code")
             android.os.Process.killProcess(android.os.Process.myPid())
         }, "llama").apply { start() }
         return Binder()

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.graphics.RenderEffect as Effect
 import android.graphics.RuntimeShader

@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS devices (
   id TEXT NOT NULL,
   name TEXT NOT NULL,
   last_seen INTEGER NOT NULL,
-  via TEXT, -- by which address it last came: "new" (streamlah-sync) or "old" (skystream-sync); added later: ALTER TABLE devices ADD COLUMN via TEXT
+  via TEXT, -- by which address it last came: "new" (moviesstreaming-sync) or "old" (skystream-sync); added later: ALTER TABLE devices ADD COLUMN via TEXT
   removed_at INTEGER, -- when another device removed it (it stops syncing when it next asks), null for one that syncs; added later: ALTER TABLE devices ADD COLUMN removed_at INTEGER
   PRIMARY KEY (space, id)
 );
@@ -40,7 +40,7 @@ CREATE INDEX IF NOT EXISTS skip_sends_at ON skip_sends (at);
 CREATE TABLE IF NOT EXISTS friend_handles (
   handle TEXT PRIMARY KEY,
   key TEXT NOT NULL,
-  claimed_at INTEGER NOT NULL, -- the key's first handle: "on StreamLah since"
+  claimed_at INTEGER NOT NULL, -- the key's first handle: "on Movies Streaming since"
   changed_at INTEGER NOT NULL,
   findable INTEGER NOT NULL DEFAULT 1,
   released_at INTEGER
@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS support_codes (
   at INTEGER NOT NULL
 );
 
--- The StreamLah team: a profile's friend key that wears Founder (the owner) or Moderator. Set by the owner in the database
+-- The Movies Streaming team: a profile's friend key that wears Founder (the owner) or Moderator. Set by the owner in the database
 -- (INSERT OR REPLACE INTO staff VALUES ('<key>', 'moderator', <ms>)); read by GET /v1/support/team.
 CREATE TABLE IF NOT EXISTS staff (
   key TEXT PRIMARY KEY,

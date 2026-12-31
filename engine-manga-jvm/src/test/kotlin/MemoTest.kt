@@ -1,4 +1,4 @@
-import com.streamlah.manga.withMemo
+import com.moviesstreaming.manga.withMemo
 import eu.kanade.tachiyomi.network.HttpException
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*

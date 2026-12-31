@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 /**
  * A website's audio file as a song (an MP3, M4A, FLAC… a page offered or played), kept from the Browser into Music: its id the

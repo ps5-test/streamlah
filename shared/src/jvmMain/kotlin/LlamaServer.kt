@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +28,7 @@ class LlamaServer(private val bundled: File?, private val dir: File, http: OkHtt
         val p = try {
             ProcessBuilder(listOf(exe.absolutePath, "-m", model, "--host", "127.0.0.1", "--port", "$port", "--api-key-file", keyFile.path) + args)
                 .directory(keep).redirectErrorStream(true)
-                .redirectOutput(System.getenv("STREAMLAH_LLAMA_LOG")?.let { ProcessBuilder.Redirect.appendTo(File(it)) } ?: ProcessBuilder.Redirect.DISCARD)
+                .redirectOutput(System.getenv("MOVIESSTREAMING_LLAMA_LOG")?.let { ProcessBuilder.Redirect.appendTo(File(it)) } ?: ProcessBuilder.Redirect.DISCARD)
                 .also { b -> pack?.path?.let { b.environment()["PATH"] = it + File.pathSeparator + (b.environment()["PATH"] ?: "") } }
                 .start()
         } catch (e: java.io.IOException) { keyFile.delete(); throw DeviceCant() }
@@ -66,7 +66,7 @@ class WindowsLlama(dataDir: File, private val runtimeBin: File, private val nati
         val tmp = File(root, "$NAME.part")
         val got = runCatching {
             orMirror("https://github.com/ggml-org/llama.cpp/releases/download/$TAG/$NAME", mirror()) { url ->
-                http.newCall(Request.Builder().url(url).header("User-Agent", "StreamLah/$APP_VERSION").build()).execute().use { r ->
+                http.newCall(Request.Builder().url(url).header("User-Agent", "Movies Streaming/$APP_VERSION").build()).execute().use { r ->
                     if (!r.isSuccessful) throw java.io.IOException("HTTP ${r.code}")
                     val d = MessageDigest.getInstance("SHA-256"); var n = 0L
                     r.body.byteStream().use { i -> tmp.outputStream().use { o -> val b = ByteArray(256 * 1024); while (true) { ensureActive(); val k = i.read(b); if (k < 0) break; o.write(b, 0, k); d.update(b, 0, k); n += k; if (!told(n)) return@use false } } }

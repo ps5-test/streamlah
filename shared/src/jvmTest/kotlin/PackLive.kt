@@ -1,14 +1,14 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.*
 import java.io.File
 import kotlin.test.*
 
-/** A shared set read from StreamLah Assistant and installed, as on a computer, over the network: PACK=<code> (a set with lists, extensions and add-ons). */
+/** A shared set read from Movies Streaming Assistant and installed, as on a computer, over the network: PACK=<code> (a set with lists, extensions and add-ons). */
 class PackLive {
     @Test fun installs() {
         val code = System.getenv("PACK") ?: return
-        System.setProperty("streamlah.native", File("../desktopApp/native/macos").canonicalPath)
+        System.setProperty("moviesstreaming.native", File("../desktopApp/native/macos").canonicalPath)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         val dir = File("/tmp/slpack").apply { deleteRecursively(); mkdirs() }
         val platform = DesktopPlatform(dir, File("../engine-desktop/lib").canonicalFile, scope); val store = Store(platform, scope)

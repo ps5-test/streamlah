@@ -25,12 +25,12 @@
     <queries><package android:name="com.instantbits.cast.webvideo" /><intent><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="https" /></intent><intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="video/*" /></intent><intent><action android:name="android.intent.action.VIEW" /><data android:mimeType="audio/*" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent><intent><action android:name="android.intent.action.OPEN_DOCUMENT_TREE" /></intent></queries>
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-    <application android:name=".StreamLahApp" android:label="${appLabel}" android:icon="@mipmap/ic_launcher" android:banner="@drawable/banner"
+    <application android:name=".MoviesStreamingApp" android:label="${appLabel}" android:icon="@mipmap/ic_launcher" android:banner="@drawable/banner"
         android:theme="@style/App" android:usesCleartextTraffic="true" android:allowBackup="false" android:requestLegacyExternalStorage="true"
         android:largeHeap="true">
-        <!-- Streamlah TV's build says it is ("tv" in build.gradle.kts): Platform.lite. -->
-        <meta-data android:name="streamlah.lite" android:value="${lite}" />
-        <!-- largeHeap: a TV box of 2 GB gives an app 160 MB of Java memory unless it asks; StreamLah reached 150 there on Home and stood
+        <!-- Movies Streaming TV's build says it is ("tv" in build.gradle.kts): Platform.lite. -->
+        <meta-data android:name="moviesstreaming.lite" android:value="${lite}" />
+        <!-- largeHeap: a TV box of 2 GB gives an app 160 MB of Java memory unless it asks; Movies Streaming reached 150 there on Home and stood
              still 10 to 15 seconds at a time freeing it, till the box restarted (a Mi Box 4, Android 9). -->
         <activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTask" android:supportsPictureInPicture="true" android:resizeableActivity="true"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode|navigation|colorMode|touchscreen|fontWeightAdjustment">
@@ -38,7 +38,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="streamlah" />
+                <data android:scheme="moviesstreaming" />
                 <data android:scheme="cloudstreamrepo" />
                 <data android:scheme="stremio" />
                 <data android:scheme="nuvio" />
@@ -64,13 +64,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="cs.repo" />
             </intent-filter>
-            <!-- A title sent by link (bot/title.js): the app at once where Android has checked that the link is Streamlah's own
+            <!-- A title sent by link (bot/title.js): the app at once where Android has checked that the link is Movies Streaming's own
                  (the Assistant's /.well-known/assetlinks.json), else its page, whose button opens the app. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="streamlah-assistant.airroom.workers.dev" android:pathPrefix="/title/" />
+                <data android:scheme="https" android:host="moviesstreaming-assistant.airroom.workers.dev" android:pathPrefix="/title/" />
             </intent-filter>
             <!-- Videos other apps hand over ("Open with"): a file manager's, a NAS app's, a browser's link. -->
             <intent-filter>
@@ -138,17 +138,17 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/handed_files" />
         </provider>
         <!-- A model translating on the device (AndroidLlama.kt): in a process of its own, so one too big for the memory ends it, not the app. -->
-        <service android:name="com.streamlah.LlamaService" android:exported="false" android:process=":llama" />
-        <service android:name="com.streamlah.SaveService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <service android:name="com.moviesstreaming.LlamaService" android:exported="false" android:process=":llama" />
+        <service android:name="com.moviesstreaming.SaveService" android:exported="false" android:foregroundServiceType="dataSync" />
         <!-- Keeping the connection to a cast TV alive in the background (CastService.kt). -->
-        <service android:name="com.streamlah.CastService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name="com.moviesstreaming.CastService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <!-- New episodes and chapters looked for while the app is closed, every few hours (NewJob.kt). -->
-        <service android:name="com.streamlah.NewJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service android:name="com.moviesstreaming.NewJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Music going on out of sight: its notification, lock screen and buttons (Media3's media session). -->
-        <service android:name="com.streamlah.MusicService" android:exported="true" android:foregroundServiceType="mediaPlayback">
+        <service android:name="com.moviesstreaming.MusicService" android:exported="true" android:foregroundServiceType="mediaPlayback">
             <intent-filter><action android:name="androidx.media3.session.MediaSessionService" /></intent-filter>
         </service>
-            <receiver android:name="com.streamlah.UpdateResult" android:exported="false" />
+            <receiver android:name="com.moviesstreaming.UpdateResult" android:exported="false" />
         <!-- The home screen's widgets (Widgets.kt): Continue watching / reading, with its choices, and Music. -->
         <receiver android:name=".ContinueWidget" android:exported="true" android:label="@string/widget_continue">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
@@ -161,7 +161,7 @@
         <activity android:name=".WidgetSetupActivity" android:exported="true" android:theme="@style/App" android:excludeFromRecents="true" android:taskAffinity="">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
         </activity>
-        <receiver android:name="com.streamlah.Updated" android:exported="true"><intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>
+        <receiver android:name="com.moviesstreaming.Updated" android:exported="true"><intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>
         <!-- Its speed can be measured on a TV (simpleperf, Perfetto) as it is released: nothing else is opened by it. -->
         <profileable android:shell="true" tools:targetApi="29" />
     </application>

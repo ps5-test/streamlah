@@ -1,5 +1,5 @@
 @file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test

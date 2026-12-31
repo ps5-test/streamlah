@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.CancellationException

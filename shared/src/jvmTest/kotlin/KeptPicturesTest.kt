@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import coil3.disk.DiskCache
 import kotlinx.coroutines.*

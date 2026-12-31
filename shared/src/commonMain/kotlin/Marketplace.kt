@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -11,16 +11,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 
+/** The directory Discover reads until the person chooses another (or removes it): AIOlist, the community's own list of lists. */
+const val DEFAULT_DIRECTORY = "https://raw.githubusercontent.com/Latrixz/cloudstream-asian/main/directory.json"
+
 /**
  * Discover: every extension that could be installed, from the lists of a directory, in one place. Where they come from is
- * a directory, a list of lists ([DirList]), whose code or address the person gives (Discover asks for one). The app names no lists
- * itself: without a directory, Discover has only the person's own. Giving one installs nothing; each extension is installed as chosen.
+ * a directory, a list of lists ([DirList]), whose code or address the person gives (Discover asks for one). It starts with
+ * [DEFAULT_DIRECTORY], which only names lists; without a directory it has only the person's own. Giving one installs nothing; each extension is installed as chosen.
  * Installing one adds its list quietly and goes the usual way ([Store.toggleInstall], [Store.addAddon]): updates, removal, sync and backup
  * are as for any other.
  */
 object Directory {
     /**
-     * What StreamLah doesn't offer from a list for adults (Kraptor123's Cs-GizliKeyif), whichever directory names it: deepfakes, and
+     * What Movies Streaming doesn't offer from a list for adults (Kraptor123's Cs-GizliKeyif), whichever directory names it: deepfakes, and
      * leaked or "exposed" (ifşa) nudes of real people, whose consent nobody asked. Not in Discover, nor in the list once added; one
      * installed stays as it is.
      */
@@ -30,13 +33,14 @@ object Directory {
     /** A directory as the person gave it: its code where it is a short link, else its site; null for none. */
     fun shown(address: String): String? = when {
         address.isBlank() -> null
+        address == DEFAULT_DIRECTORY -> "aiolist"
         address.startsWith("https://cutt.ly/") -> address.removePrefix("https://cutt.ly/")
         address.startsWith("https://py.md/") -> "!" + address.removePrefix("https://py.md/")
         else -> address.substringAfter("://").substringBefore('/')
     }
     /** What the field to change it starts with: its code, else its whole address. */
-    fun typed(address: String): String = if (address.startsWith("https://cutt.ly/") || address.startsWith("https://py.md/")) shown(address)!! else address
-    /** [p] of the list at [list] is one StreamLah offers. */
+    fun typed(address: String): String = if (address == DEFAULT_DIRECTORY || address.startsWith("https://cutt.ly/") || address.startsWith("https://py.md/")) shown(address)!! else address
+    /** [p] of the list at [list] is one Movies Streaming offers. */
     fun offered(list: String, p: PluginInfo) = leftOut.entries.none { (l, names) -> l in list.lowercase() && p.internalName in names }
 
     /**
@@ -741,7 +745,7 @@ val Offer.roleTag get() = when (role) { Role.Source -> "🏠 " + tr("On Home"); 
 /** Its kind, said plainly: at the head of its page. */
 val Offer.roleTitle get() = when (role) { Role.Source -> tr("A source on Home"); Role.Behind -> tr("Works behind the scenes"); Role.Subtitles -> tr("Adds subtitles") }
 val Offer.roleSaid get() = when (role) {
-    Role.Source -> if (likeOf == Ecosystem.Mihon || likeOf == Ecosystem.LNReader) tr("Pick it on Home to browse and search, and read in Streamlah's reader.") else tr("Pick it on Home to browse its own rows, search it and play its titles.")
+    Role.Source -> if (likeOf == Ecosystem.Mihon || likeOf == Ecosystem.LNReader) tr("Pick it on Home to browse and search, and read in Movies Streaming's reader.") else tr("Pick it on Home to browse its own rows, search it and play its titles.")
     Role.Behind -> tr("It has no page of its own: when you play a film or series from another source, it finds more streams.")
     Role.Subtitles -> tr("It has no page of its own: it adds subtitles to whatever you play.")
 }

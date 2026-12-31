@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.*
 import kotlinx.coroutines.*
@@ -46,12 +46,12 @@ enum class Saved2 { Waiting, Running, Paused, Failed, Done }
 /** Where files of one kind are kept and chosen ([Platform.pickText]): remembered by [name] on this device, [first] the folder (a path) to open before anything is. */
 class FilePlace(val name: String, val first: String? = null)
 class KeepPlace(val path: String, val label: String, val shared: Boolean = false)
-/** These and the folders the person chose ([paths]) on Android, whose storage takes a name in any case: one that is among these already (Download/StreamLah chosen by hand) isn't a second place. */
+/** These and the folders the person chose ([paths]) on Android, whose storage takes a name in any case: one that is among these already (Download/Movies Streaming chosen by hand) isn't a second place. */
 fun List<KeepPlace>.withChosen(paths: List<String>): List<KeepPlace> = this + paths.filter { p -> none { it.at(p) } }.map { p -> KeepPlace(p, p.trimEnd('/').substringAfterLast('/').ifEmpty { p }, shared = true) }
 /** Whether it is the folder [path], as Android's storage sees it. */
 fun KeepPlace.at(path: String) = this.path.trimEnd('/').equals(path.trimEnd('/'), ignoreCase = true)
 /** What a computer's folders for downloads are called. */
-enum class Folder(val word: String) { Own("Streamlah's own folder"), Downloads("Download folder"), Videos("Videos folder"), Movies("Movies folder"); val label get() = tr(word) }
+enum class Folder(val word: String) { Own("Movies Streaming's own folder"), Downloads("Download folder"), Videos("Videos folder"), Movies("Movies folder"); val label get() = tr(word) }
 
 /**
  * The folder of its kind a title's downloads go in, inside the place they are kept (issue 39): Anime, Shows, Shorts (short dramas),
@@ -226,7 +226,7 @@ class Downloads(private val store: Store, private val platform: Platform, privat
     internal suspend fun find(quiet: Boolean = false): String? {
         var got = unlisted()
         // Nothing this app may see: the ones from before it was installed again are another's to the system, until the person lets it see them.
-        if (got.isEmpty() && !quiet && platform.asksToFind) { if (!platform.mayFind()) return tr("Let Streamlah see videos, to find those from before it was installed again"); got = unlisted() }
+        if (got.isEmpty() && !quiet && platform.asksToFind) { if (!platform.mayFind()) return tr("Let Movies Streaming see videos, to find those from before it was installed again"); got = unlisted() }
         val sp = inSpace; var titles = 0; var unknown = 0
         val mine = (all.map { it.title } + store.own()).filter { !it.read && it.type != MUSIC && it.type != "Live" && it.source != DIRECT }.distinctBy { it.key }
         val read = (all.map { it.title } + store.own()).filter { it.read && it.source != DIRECT }.distinctBy { it.key }
@@ -250,7 +250,7 @@ class Downloads(private val store: Store, private val platform: Platform, privat
             val inner = places.map { at(it.path).trimEnd('/') + "/" }.filter { it != at(p).trimEnd('/') + "/" && it.startsWith(at(p).trimEnd('/') + "/") }
             val files = platform.filesUnder(p).filter { f -> inner.none { at(f.path).startsWith(it) } }
             // A folder the person chose on a computer may hold films of their own: there, only what is named as this app names it.
-            withContext(Dispatchers.Default) { foundIn(p, files, mark, strict = place.shared && nameOf(p.trimEnd('/', '\\')) != "StreamLah") }
+            withContext(Dispatchers.Default) { foundIn(p, files, mark, strict = place.shared && nameOf(p.trimEnd('/', '\\')) != "Movies Streaming") }
         }
         val files = every.mapNotNull { it.path }.mapTo(HashSet(), ::at)
         // One on its way, or kept as pieces: all in its folder is its own.
@@ -399,7 +399,7 @@ class Downloads(private val store: Store, private val platform: Platform, privat
     }
     /** A private space's own after its folder's name where others see them ("Title [3fa2]"): never the same folder as one made
      *  outside it, or in another space, whose list can't be seen from here to tell them apart; nothing said of what it is. */
-    private fun spaceMark() = inSpace?.let { " [" + sha256("streamlah-space-folder:$it").take(4) + "]" }.orEmpty()
+    private fun spaceMark() = inSpace?.let { " [" + sha256("moviesstreaming-space-folder:$it").take(4) + "]" }.orEmpty()
     /** A private space's folder where others see them: marked so gallery apps (Photos, Gallery) leave it out. Its files stay as
      *  any others are, to copy and play elsewhere. */
     private fun hideFromGalleries(base: String, dir: String) {
@@ -607,13 +607,35 @@ class Downloads(private val store: Store, private val platform: Platform, privat
             running.forEach { it.cancelAndJoin() }
             // A title's folder in the Download folder goes with its last episode.
             // Its kind's too, where it was the last of that kind.
+            var leftAny = false
             for (d in gone) {
+                // Files under the title's folder (not the list): siblings of a loose file (its subtitles too), or the whole own folder.
+                val paths = LinkedHashSet<String>()
+                if (d.loose) {
+                    val home = home(d)
+                    val stem = nameOf(d.path ?: d.data).replace(Regex("^\\.trashed-\\d+-"), "").substringBeforeLast('.')
+                    for (p in platform.filesIn(home)) {
+                        val n = nameOf(p).replace(Regex("^\\.trashed-\\d+-"), "")
+                        if (stem.isNotEmpty() && (n.substringBeforeLast('.') == stem || n.startsWith("$stem."))) paths += p
+                    }
+                    for (p in listOfNotNull(d.path) + d.audio) paths += p
+                    for (x in d.texts) paths += x.path
+                } else {
+                    paths += runCatching { platform.filesUnder(d.dir).map { it.path } }.getOrDefault(emptyList())
+                    d.path?.let { paths += it }
+                    d.pages.forEach { paths += it }
+                }
+                val left = platform.deleteKept(paths.toList())
+                if (left.isNotEmpty()) leftAny = true
                 dropLoose(d); platform.deleteTree(d.dir)
                 var up = d.dir.substringBeforeLast('/')
                 while (up !in places && places.any { p -> up.startsWith("$p/") }) { platform.deleteIfEmpty(up); up = up.substringBeforeLast('/') }
+                // A title's folder goes too when its last file just went.
+                val top = home(d)
+                if (top !in places && places.any { p -> top.startsWith("$p/") }) platform.deleteIfEmpty(top)
             }
             // One from before the app was installed again: Android lets only a file manager take it away.
-            if (gone.any { d -> d.found && (d.path ?: d.pages.firstOrNull())?.let { platform.fileThere(it) } == true }) store.notice = tr("Out of the list. Its file is still in the folder: delete it in your file manager")
+            if (leftAny || gone.any { d -> d.found && (d.path ?: d.pages.firstOrNull())?.let { platform.fileThere(it) } == true }) store.notice = tr("Out of the list. Its file is still in the folder: delete it in your file manager")
         }
         pump()
     }

@@ -1,5 +1,5 @@
 @file:OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.cinterop.*
 import kotlinx.coroutines.*

@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -153,7 +153,7 @@ fun ExtensionsScreen(s: Screen.Extensions, nav: Nav) {
                 } else {
                 // More than a device short of memory holds: said, with those nothing here comes from to take out (Store.crowded, unusedHere).
                 if (s.kind == Kind.CloudStream && store.crowded) {
-                    item { LaunchedEffect(Unit) { store.readUsed(); runCatching { store.readKeptSources() } }; StatusCard(tr("{1} extensions is more than this device can hold", store.cloudStreamCount), tr("Each extension takes some of this device's memory once it is used, and with this many Streamlah can stand still or close. Keep the ones you use: open a list below to remove the others."), Health.Wrong, Modifier.padding(top = 10.dp), aboutLines = 10, titleLines = 3) }
+                    item { LaunchedEffect(Unit) { store.readUsed(); runCatching { store.readKeptSources() } }; StatusCard(tr("{1} extensions is more than this device can hold", store.cloudStreamCount), tr("Each extension takes some of this device's memory once it is used, and with this many Movies Streaming can stand still or close. Keep the ones you use: open a list below to remove the others."), Health.Wrong, Modifier.padding(top = 10.dp), aboutLines = 10, titleLines = 3) }
                     val unused = store.unusedHere()
                     if (!unused.isNullOrEmpty()) {
                         item {
@@ -219,7 +219,7 @@ fun ExtensionsScreen(s: Screen.Extensions, nav: Nav) {
             }
             Kind.Music -> {
                 val m = store.music
-                if (store.saved.musicLists.isEmpty()) item { Txt(tr("Add a list of music sources by its address, then turn on the ones you want: they show beside Audius and radio in Music. Streamlah doesn't make or check these sources: what they play is their makers' to answer for."), type.body, Modifier.padding(top = 10.dp), 4) }
+                if (store.saved.musicLists.isEmpty()) item { Txt(tr("Add a list of music sources by its address, then turn on the ones you want: they show beside Audius and radio in Music. Movies Streaming doesn't make or check these sources: what they play is their makers' to answer for."), type.body, Modifier.padding(top = 10.dp), 4) }
                 if (store.saved.musicLists.isEmpty()) item { AddHere(s.kind, nav) }
                 else item {
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -545,7 +545,7 @@ private fun Extension(p: PluginInfo, repo: Repo, have: Installed?, nav: Nav, mod
     Row(
         modifier.then(mark(p.internalName)).pressable(14.dp) {
             onPress(p.internalName)
-            if (have == null && p.dart) store.notice = tr("{1} is written in Dart, which Streamlah can't run", p.name)
+            if (have == null && p.dart) store.notice = tr("{1} is written in Dart, which Movies Streaming can't run", p.name)
             else if (have == null && p.status == 0) store.notice = tr("Its makers marked {1} as down", p.name)
             else if (have != null) nav.sheet = menuOf(p.name, null, listOf(if (newer != null) Doing(tr("Update it"), Icons.refresh) { store.updateAll(repo) } else null,
                 if (store.prefs.categories && store.homeSources.any { s -> have.sources.any { it.id == s.id } }) Doing(tr("Where it shows"), Icons.compass) { nav.adding = Adding(placing = listOf(have.key)) } else null, if (have.hasSettings) Doing(tr("Its settings"), Icons.settings) { if (repo.manga || repo.myo || repo.vega || repo.yorin || repo.aidoku) nav.push(Screen.SourceSettings(have.key)) else store.openSettings(have); Unit } else null, if (have.path in store.platform.notes) Doing(tr("Support"), Icons.coffee) { store.platform.showNotes(have.path) } else null,
@@ -799,10 +799,8 @@ private fun Knob(on: Boolean) = Box(Modifier.size(46.dp, 28.dp).background(if (o
 internal fun websiteSheet(w: MediaServer, store: Store, nav: Nav): Sheet {
     val signed = store.websites.signedIn[w.id] == true; val opens = w.site?.tvBox != true
     return menuOf(w.shown, hostIn(w.address) ?: w.address, listOf(
-        if (opens) Doing(tr("Open the site"), Icons.globe) { nav.push(Screen.Site(w.address)) } else null,
         Doing(tr("Rename"), Icons.edit) { nav.naming = Naming(w.id, site = true) },
         // A members' site: signed in to in the app's browser, its titles read as the person's then (on every device).
-        if (store.platform.visits) Doing(if (signed) tr("Sign in again") else tr("Sign in"), Icons.key) { store.websites.signIn(w) } else null,
         if (signed) Doing(tr("Sign out"), Icons.lock) { store.websites.signOut(w) } else null,
         Doing(tr("Look at it again"), Icons.refresh, 2) { store.websites.look(w.address)?.let { store.notice = it } },
         Doing(tr("Send report"), Icons.share, 2) { askToSend(nav) { store.websites.send(w) } },
@@ -823,7 +821,7 @@ private fun LazyListScope.websites(nav: Nav, pick: Picking) {
     }
     item(key = " sites") {
         val store = LocalStore.current; val type = LocalType.current; val all = store.websites.all
-        if (all.isEmpty()) Column { Txt(tr("Paste a site's address: Streamlah looks for its search, rows, episodes and video. Where it finds them, the site is a source as any other; where not, it opens in the app's browser, with its ads and pop-ups blocked. Streamlah doesn't make or check these sites: what they show is their makers' to answer for."), type.body, Modifier.padding(top = 10.dp), 6)
+        if (all.isEmpty()) Column { Txt(tr("Paste a site's address: Movies Streaming looks for its search, rows, episodes and video. Where it finds them, the site is a source as any other; where not, it opens in the app's browser, with its ads and pop-ups blocked. Movies Streaming doesn't make or check these sites: what they show is their makers' to answer for."), type.body, Modifier.padding(top = 10.dp), 6)
             if (store.websites.looking == null) AddHere(Kind.Websites, nav) }
         else Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
             val picked = pick.keys
@@ -901,9 +899,9 @@ internal fun Looking(l: WebsiteKeeper.Looking, nav: Nav) {
             val door = map.signIn != null && !map.works
             val signs = door && store.platform.visits
             Txt(if (map.works) tr("Works as a source") else if (door) tr("Sign in first") else tr("Opens as a website"), type.title, Modifier.padding(top = 20.dp), 2)
-            Txt(if (map.works) (if (map.kind == MangaParts.KIND) tr("Its titles show on Home and in Search, and open in Streamlah's reader.") else tr("Its titles show on Home and in Search, and play in Streamlah's player."))
-                else if (door) (if (signs) tr("Its titles are only for its members. Sign in to it in Streamlah's browser, press Done, and it is looked at again as you. Your sign-in syncs to your devices.") else tr("This device has no browser to sign in with"))
-                else if (map.walled) SiteWalls.says else tr("Its titles couldn't be read: it opens as a website, its videos played in Streamlah's player."),
+            Txt(if (map.works) (if (map.kind == MangaParts.KIND) tr("Its titles show on Home and in Search, and open in Movies Streaming's reader.") else tr("Its titles show on Home and in Search, and play in Movies Streaming's player."))
+                else if (door) (if (signs) tr("Its titles are only for its members. Sign in to it in Movies Streaming's browser, press Done, and it is looked at again as you. Your sign-in syncs to your devices.") else tr("This device has no browser to sign in with"))
+                else if (map.walled) SiteWalls.says else tr("Its titles couldn't be read: it opens as a website, its videos played in Movies Streaming's player."),
                 type.body, Modifier.padding(top = 4.dp), 5)
             // What it has, as the site says of itself: the person may say otherwise.
             // Along where its six don't fit (Tamil on a phone).
@@ -917,13 +915,10 @@ internal fun Looking(l: WebsiteKeeper.Looking, nav: Nav) {
             FlowRow(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (map.works) {
                     Button(if (updating) tr("Update") else tr("Add as a source"), if (updating) Icons.check else Icons.plus, Look.Primary, Modifier.focusRequester(main)) { scope.launch { store.websites.keep(true) } }
-                    // A TVBox link has no page to open.
-                    if (!map.tvBox) Button(tr("Open as a website"), Icons.globe) { val a = l.address; scope.launch { store.websites.keep(false); nav.push(Screen.Site(a)) } }
                 } else if (signs) {
                     Button(tr("Sign in"), Icons.key, Look.Primary, Modifier.focusRequester(main)) { store.websites.signIn(l) }
-                    Button(tr("Open as a website"), Icons.globe) { val a = l.address; scope.launch { store.websites.keep(false); nav.push(Screen.Site(a)) } }
-                } else Button(tr("Open as a website"), Icons.globe, Look.Primary, Modifier.focusRequester(main)) { val a = l.address; scope.launch { store.websites.keep(false); nav.push(Screen.Site(a)) } }
-                // Something not found: its report, to StreamLah's Discord or a file, right where it failed.
+                }
+                // Something not found: its report, to Movies Streaming's Discord or a file, right where it failed.
                 if (steps.any { it.second.state == StepState.None }) {
                     Button(tr("Send report"), look = Look.Quiet) { askToSend(nav) { store.websites.send(l) } }
                     Button(tr("Save diagnostic report"), look = Look.Quiet) { store.websites.report(l) }
@@ -948,9 +943,9 @@ private fun StepMark(state: StepState, walled: Boolean) {
     }
 }
 
-/** Asked before a website's report goes to StreamLah's Discord: what it says, and that nothing of the person goes. */
+/** Asked before a website's report goes to Movies Streaming's Discord: what it says, and that nothing of the person goes. */
 private fun askToSend(nav: Nav, send: () -> Unit) {
-    nav.sheet = Sheet(tr("Send this site's report to Streamlah's Discord?"), tr("It has the site's address and what Streamlah found on it: nothing of you or this device."), listOf(tr("Cancel") to {}, tr("Send") to send))
+    nav.sheet = Sheet(tr("Send this site's report to Movies Streaming's Discord?"), tr("It has the site's address and what Movies Streaming found on it: nothing of you or this device."), listOf(tr("Cancel") to {}, tr("Send") to send))
 }
 
 /** An extension, add-on or website turned off, kept, or on again. */

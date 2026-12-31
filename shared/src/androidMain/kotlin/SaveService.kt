@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.app.*
 import android.content.Context
@@ -30,7 +30,7 @@ class SaveService : Service() {
         now = this
         val shown = runCatching { if (Build.VERSION.SDK_INT >= 29) startForeground(7, note(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(7, note()) }
         if (what == null || shown.isFailure) { end(); return START_NOT_STICKY }
-        if (wake == null) wake = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "streamlah:download").apply { setReferenceCounted(false); acquire(6 * 3_600_000L) }
+        if (wake == null) wake = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "moviesstreaming:download").apply { setReferenceCounted(false); acquire(6 * 3_600_000L) }
         return START_NOT_STICKY
     }
     private fun note(): Notification {

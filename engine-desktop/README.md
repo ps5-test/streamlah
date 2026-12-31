@@ -1,4 +1,4 @@
-The CloudStream engine of Mac, Windows, Linux and iPhone: Streamlah's own, as `../engine-android` is Android's.
+The CloudStream engine of Mac, Windows, Linux and iPhone: Movies Streaming's own, as `../engine-android` is Android's.
 
 `engine/` is its source, a Gradle build of its own (Kotlin 2.4.0, Java 11 bytecode, as the iPhone's OpenJDK runs it):
 android-stubs (Android's classes as extensions use them), app-shims (CloudStream's app classes they call), engine-core
@@ -14,10 +14,10 @@ tools/iphone.sh copies it for iPhone, the installers carry it. Its tests: `./gra
 CloudStream's `library` comes from `../engine-android/m2` (tools/cloudstream-library.sh).
 Its M3u8Helper is patched (0002): a size whose sound is a playlist of its own isn't given by itself, the master playlist is.
 
-What Streamlah changed in SkyStream's (once patches, now in the code):
+What Movies Streaming changed in SkyStream's (once patches, now in the code):
 - Engine.kt: loadLinks asked with `tell` tells each link and subtitle as it is found (`linkFound`), so a list to choose
   from fills while a source that looks in many places goes on (the same is in engine-android); `relay`, the address
-  where a link is had with what its source does to requests (VideoRelay.kt, Streamlah's); each provider known by the name
+  where a link is had with what its source does to requests (VideoRelay.kt, Movies Streaming's); each provider known by the name
   it loaded with, as some rename themselves after (GramFlix); `prefs` and `setPrefs`,
   extensions' settings read and set while it runs, as engine-android's (sync: DesktopPlatform and IosPlatform's
   setExtensionPrefs, then reloadPlugin).
@@ -77,13 +77,13 @@ What Streamlah changed in SkyStream's (once patches, now in the code):
   says it has none of its features, as an old web view's: androidx.webkit (and keiyoushi's copy of it) keeps to plain
   web view calls instead of failing on a null provider.
 
-Beside it, Streamlah's own: extensions' screens made with Compose (StreamPlay's, Cinemacity's) need nothing of
+Beside it, Movies Streaming's own: extensions' screens made with Compose (StreamPlay's, Cinemacity's) need nothing of
 SkyStream's: ../engine-compose stands in for Android's Compose classes they name and runs them on the app's own Compose,
 out of sight, read as the engine's views (`./gradlew :engine-compose:intoEngine` puts it and material3 in lib/compose).
 Manga: ../engine-manga-jvm (`./gradlew :engine-manga-jvm:intoEngine`: lib/manga and lib/manga-entry.jar). Its own
 kotlinx.coroutines has a Main dispatcher of its own (the engine's main thread), and its loader lists only its own
 coroutines services: the engine's are for the engine's copy, and left the host with none.
-STREAMLAH_SEMANTICS=1 writes what Compose tells of each screen to the engine's log.
+MOVIESSTREAMING_SEMANTICS=1 writes what Compose tells of each screen to the engine's log.
 - WayOut.kt: a plain socket isn't sent through an extension's proxy (ByeDPI's), as on Android. A computer's Java asks the
   process's chooser for each socket too, so the proxy's own way to a site led back into itself, and every request failed
   ("SOCKS: Connection refused").

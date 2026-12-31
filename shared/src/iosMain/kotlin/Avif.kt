@@ -1,5 +1,5 @@
 @file:OptIn(ExperimentalForeignApi::class)
-package com.streamlah
+package com.moviesstreaming
 
 import coil3.ImageLoader
 import androidx.compose.ui.graphics.asComposeImageBitmap

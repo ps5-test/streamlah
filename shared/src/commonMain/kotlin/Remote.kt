@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -11,10 +11,10 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 // The phone as the remote of a TV or computer (a "screen"): the phone says what to play, the screen plays it from its own
-// sources and says how it goes. The two talk over a line of StreamLah's relay (remote/, worker.js), which passes on what is
+// sources and says how it goes. The two talk over a line of Movies Streaming's relay (remote/, worker.js), which passes on what is
 // sealed with a key it never has: a screen of one's own sync by the sync code, any other by a key given when it was added.
 
-const val REMOTE_SERVER = "https://streamlah-remote.airroom.workers.dev"
+const val REMOTE_SERVER = "https://moviesstreaming-remote.airroom.workers.dev"
 /** Whose what plays from a private title is ([Screen.Play.whose]): nobody's here, so none of it is kept ([Store.keepsFor]). */
 const val REMOTE_SPACE = "remote"
 /** How long a screen has to say it heard a title, before it is greeted and told again. */
@@ -40,17 +40,17 @@ private val whole = Json { encodeDefaults = true; ignoreUnknownKeys = true; expl
 private fun plain(vararg x: Pair<String, JsonElement>) = JsonObject(mapOf(*x)).toString()
 private fun hexBytes(h: String) = ByteArray(h.length / 2) { h.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
 /** The line all devices of one sync meet on, and the key they seal with: both of the sync code, neither tells it. */
-fun syncRoom(code: String) = sha256("streamlah-remote-line|$code").take(32)
-fun syncRemoteKey(code: String) = hexBytes(sha256("streamlah-remote-key|$code"))
+fun syncRoom(code: String) = sha256("moviesstreaming-remote-line|$code").take(32)
+fun syncRemoteKey(code: String) = hexBytes(sha256("moviesstreaming-remote-key|$code"))
 /** Which sync a phone's profile is of, told to a screen added with a code too: its profiles are the phone's only where this is its own. Neither the code nor its line can be told from it. */
-fun syncMark(code: String) = sha256("streamlah-remote-profiles|$code").take(16)
+fun syncMark(code: String) = sha256("moviesstreaming-remote-profiles|$code").take(16)
 /** Which device of a sync this is, told where it was added with a code too: known only to who has the same sync code. */
-fun deviceMark(code: String, device: String) = sha256("streamlah-remote-device|$code|$device").take(16)
+fun deviceMark(code: String, device: String) = sha256("moviesstreaming-remote-device|$code|$device").take(16)
 /** The line a screen waits on while it shows [digits], and the key there: enough to ask by, not to be let in. */
-fun pairRoom(digits: String) = sha256("streamlah-remote-pair|$digits").take(32)
-fun pairKey(digits: String) = hexBytes(sha256("streamlah-remote-pair-key|$digits"))
+fun pairRoom(digits: String) = sha256("moviesstreaming-remote-pair|$digits").take(32)
+fun pairKey(digits: String) = hexBytes(sha256("moviesstreaming-remote-pair-key|$digits"))
 /** What the code on a screen says when scanned: its digits, and a secret the digits alone don't tell. */
-fun remoteLink(digits: String, secret: String) = "streamlah://remote?code=$digits&k=$secret"
+fun remoteLink(digits: String, secret: String) = "moviesstreaming://remote?code=$digits&k=$secret"
 
 internal fun JsonObject.word(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull
 internal fun JsonObject.longOf(k: String) = (this[k] as? JsonPrimitive)?.longOrNull
@@ -140,7 +140,7 @@ interface RemoteStage {
 
 /** What plays on this screen on its way to [name]'s phone ([to]): it plays on here until it has started there. [taken]: someone there said yes. */
 class RemoteHanding(val id: String, val to: String, val name: String, val title: String) { var taken by mutableStateOf(false) }
-/** A phone this screen could give what plays to: [key] where Streamlah is open on it now. */
+/** A phone this screen could give what plays to: [key] where Movies Streaming is open on it now. */
 class RemoteTaker(val key: String?, val name: String)
 
 /** What a phone asks a screen to play. [hushed]: a private title, kept nowhere on the screen. [who]: the profile the phone is in, of this screen's own sync: it plays as theirs. */
@@ -252,7 +252,7 @@ class RemoteHost(private val store: Store, private val server: String = REMOTE_S
                 val yes = {
                     val dev = o.word("dev")?.take(16).orEmpty(); val p = RemotePhone(newSecretWord().take(16), name, newRemoteKey(), platform.now(), dev = dev)
                     val room = kept.room.ifEmpty { sha256(newSecretWord()).take(32) }
-                    val s = RemoteScreen(room, p.id, p.key, platform.deviceName.substringBefore(" · Streamlah").let { n -> screenName().ifEmpty { n } }, platform.isTv, platform.now())
+                    val s = RemoteScreen(room, p.id, p.key, platform.deviceName.substringBefore(" · Movies Streaming").let { n -> screenName().ifEmpty { n } }, platform.isTv, platform.now())
                     val sealed = sealFor(theirs, whole.encodeToString(RemoteScreen.serializer(), s))
                     if (sealed != null) { l.say(from, buildJsonObject { put("t", "added"); put("screen", sealed) }); /* Added again, it is there once, and let in again on its sync too. */ keep(kept.copy(room = room, phones = kept.phones.filter { dev.isEmpty() || it.dev != dev } + p, away = kept.away.filter { dev.isEmpty() || markOf(it) != dev }.toSet())); settle(); store.notice = tr("{1} can control this screen now", nameOf(p)) }
                     scope.launch { delay(1500); unpair() }; Unit
@@ -528,8 +528,8 @@ class RemoteHost(private val store: Store, private val server: String = REMOTE_S
 }
 
 internal fun newSecretWord() = PartyClient.newSecret()
-/** "Android TV · Streamlah · Sony BRAVIA" as a person would call it: the last part. */
-fun deviceWord(device: String) = device.split(" · ").filter { it.isNotBlank() && !it.equals("Streamlah", true) && !it.equals("StreamLah", true) }.let { p -> p.lastOrNull() ?: device }
+/** "Android TV · Movies Streaming · Sony BRAVIA" as a person would call it: the last part. */
+fun deviceWord(device: String) = device.split(" · ").filter { it.isNotBlank() && !it.equals("Movies Streaming", true) && !it.equals("Movies Streaming", true) }.let { p -> p.lastOrNull() ?: device }
 
 /** The field being typed in on this screen, for a phone to type in: the one that has the focus, or Search's on a TV, whose own keys fill it ([TvSearchKeys]). */
 object RemoteTyping {

@@ -1,6 +1,6 @@
-# StreamLah Assistant: announces StreamLah releases in the Telegram group and on Discord.
-# Secrets (never in this file): STREAMLAH_BOT_TOKEN, STREAMLAH_DISCORD_WEBHOOK, ADMIN_TOKEN.
-name = "streamlah-assistant"
+# Movies Streaming Assistant: announces Movies Streaming releases in the Telegram group and on Discord.
+# Secrets (never in this file): MOVIESSTREAMING_BOT_TOKEN, MOVIESSTREAMING_DISCORD_WEBHOOK, ADMIN_TOKEN.
+name = "moviesstreaming-assistant"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 
@@ -8,15 +8,15 @@ compatibility_date = "2026-11-01"
 binding = "STATE"
 id = "67c0bd3c749f4a17b7abc2388343c73c"
 
-# The party server (streamlah-party, on this account), to see that a room is open: workers.dev can't be fetched from here.
+# The party server (moviesstreaming-party, on this account), to see that a room is open: workers.dev can't be fetched from here.
 [[services]]
 binding = "PARTY"
-service = "streamlah-party"
+service = "moviesstreaming-party"
 
 [triggers]
-crons = ["*/20 * * * *"]  # new Streamlah releases
+crons = ["*/20 * * * *"]  # new Movies Streaming releases
 
 [vars]
-STREAMLAH_DISCORD_BUGS = "1576878707237453824"  # #bug-reports, which Discord's release post points at, and /issues reads
-STREAMLAH_DISCORD_WEBSITES = "1583397140472922182"  # #website-discovery-failure, where the app's website reports go (report.js)
-# STREAMLAH_DISCORD_PARTY: the watch party channel's id, where POST /party posts; unset, the bot finds a channel called "watch party" itself (party.js)
+MOVIESSTREAMING_DISCORD_BUGS = "1576878707237453824"  # #bug-reports, which Discord's release post points at, and /issues reads
+MOVIESSTREAMING_DISCORD_WEBSITES = "1583397140472922182"  # #website-discovery-failure, where the app's website reports go (report.js)
+# MOVIESSTREAMING_DISCORD_PARTY: the watch party channel's id, where POST /party posts; unset, the bot finds a channel called "watch party" itself (party.js)

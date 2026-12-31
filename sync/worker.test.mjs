@@ -4,18 +4,18 @@ import assert from "node:assert/strict";
 import worker, { notApp, via } from "./worker.js";
 
 const req = (headers) => new Request("https://x/v1/changes?since=0", { headers });
-test("SkyStream Dev's apps are turned away, Streamlah's not", async () => {
+test("SkyStream Dev's apps are turned away, Movies Streaming's not", async () => {
   assert.equal(notApp(req({ "user-agent": "Dart/3.9 (dart:io)" })), true);
   assert.equal(notApp(req({ "user-agent": "okhttp/4.12.0" })), false);
-  assert.equal(notApp(req({ "user-agent": "StreamLah/1 CFNetwork/3826 Darwin/25.0.0" })), false);
+  assert.equal(notApp(req({ "user-agent": "Movies Streaming/1 CFNetwork/3826 Darwin/25.0.0" })), false);
   assert.equal(notApp(req({})), false);
-  assert.equal(notApp(req({ "user-agent": "Dart/3.9 (dart:io)", "x-app": "streamlah" })), false);
+  assert.equal(notApp(req({ "user-agent": "Dart/3.9 (dart:io)", "x-app": "moviesstreaming" })), false);
   const r = await worker.fetch(req({ "user-agent": "Dart/3.9 (dart:io)", authorization: "Bearer X" }), {});
   assert.equal(r.status, 403); assert.equal((await r.json()).error, "app");
 });
 
 test("which address a device came by", () => {
-  assert.equal(via(new Request("https://streamlah-sync.airroom.workers.dev/v1/push")), "new");
+  assert.equal(via(new Request("https://moviesstreaming-sync.airroom.workers.dev/v1/push")), "new");
   assert.equal(via(new Request("https://skystream-sync.airroom.workers.dev/v1/push")), "old");
 });
 
@@ -34,8 +34,8 @@ test("a device's last_seen is written again only when stale, renamed or by anoth
   });
   const env = { DB: { prepare: (sql) => stmt(sql), batch: async (list) => { for (const s of list) await s.run(); } } };
   const c = "ABCDEFGHJKMNPQRS2345";
-  await worker.fetch(new Request("https://streamlah-sync.x/v1/spaces", { method: "POST", headers: { "x-app": "streamlah", authorization: `Bearer ${c}` } }), env);
-  const pull = (name = "Phone", host = "streamlah-sync.x") => worker.fetch(new Request(`https://${host}/v1/changes?since=0`, { headers: { "x-app": "streamlah", authorization: `Bearer ${c}`, "x-device-id": "device-0001", "x-device-name": name } }), env);
+  await worker.fetch(new Request("https://moviesstreaming-sync.x/v1/spaces", { method: "POST", headers: { "x-app": "moviesstreaming", authorization: `Bearer ${c}` } }), env);
+  const pull = (name = "Phone", host = "moviesstreaming-sync.x") => worker.fetch(new Request(`https://${host}/v1/changes?since=0`, { headers: { "x-app": "moviesstreaming", authorization: `Bearer ${c}`, "x-device-id": "device-0001", "x-device-name": name } }), env);
   assert.equal((await pull()).status, 200); assert.equal(writes, 1);
   await pull(); await pull(); assert.equal(writes, 1);
   await pull("Tablet"); assert.equal(writes, 2);
@@ -59,7 +59,7 @@ async function memoryEnv() {
   return { db, DB: { prepare: (sql) => stmt(sql), batch: async (list) => { for (const s of list) await s.run(); } } };
 }
 const code = "ABCDEFGHJKMNPQRS2345";
-const call = (env, path, body) => worker.fetch(new Request(`https://streamlah-sync.x${path}`, { method: body ? "POST" : "GET", headers: { "x-app": "streamlah", authorization: `Bearer ${code}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined }), env);
+const call = (env, path, body) => worker.fetch(new Request(`https://moviesstreaming-sync.x${path}`, { method: body ? "POST" : "GET", headers: { "x-app": "moviesstreaming", authorization: `Bearer ${code}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined }), env);
 
 test("a planner's long order is kept; one too big is said to be skipped, not passed over in silence", async () => {
   const { MAX_DATA } = await import("./worker.js");
@@ -96,7 +96,7 @@ test("more than a page of changes: the next pull begins where the page ended, no
 
 test("a removed device stops syncing, whatever its version; the others go on; its code typed there lets it in again", async () => {
   const env = await memoryEnv(); console.log = () => {};
-  const as = (device, path, body, method = body ? "POST" : "GET") => worker.fetch(new Request(`https://streamlah-sync.x${path}`, { method, headers: { "x-app": "streamlah", authorization: `Bearer ${code}`, "x-device-id": device, "x-device-name": device }, body: body ? JSON.stringify(body) : undefined }), env);
+  const as = (device, path, body, method = body ? "POST" : "GET") => worker.fetch(new Request(`https://moviesstreaming-sync.x${path}`, { method, headers: { "x-app": "moviesstreaming", authorization: `Bearer ${code}`, "x-device-id": device, "x-device-name": device }, body: body ? JSON.stringify(body) : undefined }), env);
   const entry = (v, at) => ({ entries: [{ kind: "p", key: "main", updatedAt: at, deleted: false, data: { name: v } }] });
   const mine = "device-mine", theirs = "device-theirs";
   await as(mine, "/v1/spaces", {});

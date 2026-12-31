@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 enum class Gives { List, Addon, Nuvio, Party, Music, Sync, Pair, Friend, Pack, Remote, Title }
 /** What a link asks for: a list (and extensions of it, "all" for every one), an add-on, or a list of scrapers. */
@@ -31,12 +31,12 @@ private fun plain(x: String): String {
 }
 
 /**
- * streamlah://repo?url=…, streamlah://install?repo=…&plugin=A,B (or all), streamlah://addon?url=…, streamlah://nuvio?url=…,
- * streamlah://music?url=…&source=A,B (a list of music sources, and those to turn on: by id or name, or all),
- * streamlah://sync?code=123456 (a code a device that syncs shows, for this one to join with), streamlah://pair?pin=123456 (a device asking to be let in),
- * streamlah://friend?code=123456 or [FRIEND_LINK]123456 (a profile's code to be added as a friend),
- * streamlah://pack?code=ABC234 or StreamLah Assistant's /pack/ABC234 (a shared set of extensions, [Pack]),
- * streamlah://title?code=ABC234 or its /title/ABC234 (a title someone sent, [TitleLink]),
+ * moviesstreaming://repo?url=…, moviesstreaming://install?repo=…&plugin=A,B (or all), moviesstreaming://addon?url=…, moviesstreaming://nuvio?url=…,
+ * moviesstreaming://music?url=…&source=A,B (a list of music sources, and those to turn on: by id or name, or all),
+ * moviesstreaming://sync?code=123456 (a code a device that syncs shows, for this one to join with), moviesstreaming://pair?pin=123456 (a device asking to be let in),
+ * moviesstreaming://friend?code=123456 or [FRIEND_LINK]123456 (a profile's code to be added as a friend),
+ * moviesstreaming://pack?code=ABC234 or Movies Streaming Assistant's /pack/ABC234 (a shared set of extensions, [Pack]),
+ * moviesstreaming://title?code=ABC234 or its /title/ABC234 (a title someone sent, [TitleLink]),
  * and the links of others: cloudstreamrepo://, https://cs.repo/, stremio://, nuvio://. Null for anything else.
  */
 fun parseLink(raw: String): Link? {
@@ -54,7 +54,7 @@ fun parseLink(raw: String): Link? {
         "/p#" in t && (t.startsWith(PARTY_SERVER) || t.startsWith(OLD_PARTY_SERVER)) || t.startsWith("$ASSISTANT/party/") -> return partyCode(t)?.let { Link(Gives.Party, it) }
         t.startsWith("$ASSISTANT/pack/", true) -> return packCode(t)?.let { Link(Gives.Pack, it) }
         t.startsWith("$ASSISTANT/title/", true) -> return titleCode(t)?.let { Link(Gives.Title, it) }
-        scheme != "streamlah" -> return null
+        scheme != "moviesstreaming" -> return null
     }
     val rest = t.substringAfter("://")
     val what = rest.substringBefore('?').trim('/').lowercase()

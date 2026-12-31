@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
@@ -114,7 +114,7 @@ class FriendsTest {
         assertNull(readLetter(mei, dan.key, "accept", l))
         assertNull(readLetter(eve, dan.key, "request", l))
         // Eve seals for Mei a letter that says it is Dan's: Dan's signature isn't on it.
-        val forged = sealFor(mei.key, buildJsonObject { put("m", """{"from":"${dan.key}","to":"${mei.key}","kind":"request","id":"x","at":1}"""); put("s", eve.sign("streamlah-letter|x")) }.toString())!!
+        val forged = sealFor(mei.key, buildJsonObject { put("m", """{"from":"${dan.key}","to":"${mei.key}","kind":"request","id":"x","at":1}"""); put("s", eve.sign("moviesstreaming-letter|x")) }.toString())!!
         assertNull(readLetter(mei, dan.key, "request", forged))
     }
 
@@ -125,7 +125,7 @@ class FriendsTest {
         assertEquals(HandleProblem.Short, handleProblem("ab")); assertEquals(HandleProblem.Long, handleProblem("a".repeat(21)))
         assertEquals(HandleProblem.Letters, handleProblem("dan-k")); assertEquals(HandleProblem.Letters, handleProblem("Dan")); assertEquals(HandleProblem.Letters, handleProblem("dän"))
         for (h in listOf(".dan", "dan.", "d..an")) assertEquals(HandleProblem.Dots, handleProblem(h), h)
-        for (h in listOf("streamlah", "admin", "support", "mod", "s.t.r.e.a.m.l.a.h", "streamlah_tv", "the.streamlah", "ad_min")) assertEquals(HandleProblem.Reserved, handleProblem(h), h)
+        for (h in listOf("moviesstreaming", "admin", "support", "mod", "s.t.r.e.a.m.l.a.h", "moviesstreaming_tv", "the.moviesstreaming", "ad_min")) assertEquals(HandleProblem.Reserved, handleProblem(h), h)
     }
 
     /** What sync carries of a profile's friends: each one an entry, taken away as "". */
@@ -169,7 +169,7 @@ class FriendsTest {
         var later = 0L
         fun ok(key: String, path: String, text: String, sig: String): Boolean {
             val pk = KeyFactory.getInstance("Ed25519").generatePublic(X509EncodedKeySpec(byteArrayOf(0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00) + unb64u(key)!!))
-            return Signature.getInstance("Ed25519").apply { initVerify(pk); update("streamlah-friends|$path|$text".encodeToByteArray()) }.verify(unb64u(sig))
+            return Signature.getInstance("Ed25519").apply { initVerify(pk); update("moviesstreaming-friends|$path|$text".encodeToByteArray()) }.verify(unb64u(sig))
         }
         fun wire(url: String, onText: (String) -> Unit, onEnd: (Int) -> Unit): Socket {
             val q = url.substringAfter('?').split('&').associate { it.substringBefore('=') to java.net.URLDecoder.decode(it.substringAfter('='), "UTF-8") }
@@ -197,7 +197,7 @@ class FriendsTest {
             }
             val b = Json.parseToJsonElement(text).jsonObject; val key = b.text("key")!!
             val pk = KeyFactory.getInstance("Ed25519").generatePublic(X509EncodedKeySpec(byteArrayOf(0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00) + unb64u(key)!!))
-            if (!Signature.getInstance("Ed25519").apply { initVerify(pk); update("streamlah-friends|$path|$text".encodeToByteArray()) }.verify(unb64u(h["x-sig"]!!))) return a("{}", 401)
+            if (!Signature.getInstance("Ed25519").apply { initVerify(pk); update("moviesstreaming-friends|$path|$text".encodeToByteArray()) }.verify(unb64u(h["x-sig"]!!))) return a("{}", 401)
             return when (path) {
                 // One given up is held for its owner (friends.js HOLD): taken to anyone else.
                 "/v1/friends/handle" -> { val x = b.text("handle")!!; if (handles[x].let { it != null && it != key } || held[x].let { it != null && it != key }) a("{}", 409) else { handles.entries.filter { it.value == key }.forEach { held[it.key] = key }; handles.entries.removeIf { it.value == key }; held.remove(x); handles[x] = key; a("""{"ok":true}""") } }
@@ -248,7 +248,7 @@ class FriendsTest {
         val l = amy.frames.proven("ABC123", PartyLook("founder", "cat"))
         assertEquals(me.key, l.key); assertEquals("founder", l.frame); assertEquals("cat", l.picture)
         val pk = KeyFactory.getInstance("Ed25519").generatePublic(X509EncodedKeySpec(byteArrayOf(0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00) + unb64u(me.key)!!))
-        assertTrue(Signature.getInstance("Ed25519").apply { initVerify(pk); update("streamlah-team|ABC123|founder".encodeToByteArray()) }.verify(unb64u(l.proof!!)))
+        assertTrue(Signature.getInstance("Ed25519").apply { initVerify(pk); update("moviesstreaming-team|ABC123|founder".encodeToByteArray()) }.verify(unb64u(l.proof!!)))
         assertEquals("""{"f":"founder","p":"cat","k":"${me.key}","s":"${l.proof}"}""", l.json().toString())
         assertEquals(PartyLook("gold"), amy.frames.proven("ABC123", PartyLook("gold")))
         // Nobody hears that someone "got" a team frame.
@@ -707,8 +707,8 @@ class FriendsTest {
 
     /** The links a code goes in. */
     @Test fun links() {
-        assertEquals(Link(Gives.Friend, "482913"), parseLink("streamlah://friend?code=482913"))
+        assertEquals(Link(Gives.Friend, "482913"), parseLink("moviesstreaming://friend?code=482913"))
         assertEquals(Link(Gives.Friend, "482913"), parseLink(FRIEND_LINK + "482913"))
-        assertNull(parseLink("streamlah://friend?code=12"))
+        assertNull(parseLink("moviesstreaming://friend?code=12"))
     }
 }

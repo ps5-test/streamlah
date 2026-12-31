@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
@@ -56,7 +56,7 @@ val christmasLooks = listOf(ChristmasLook("Pine", Room.Pine, Accent.Red), Christ
 
 /** Takes [l] for the season, keeping what was set to go back to on the 26th ([endChristmasLook]). */
 fun Store.tryChristmasLook(l: ChristmasLook) {
-    setPrefs { it.copy(roomBack = it.roomBack ?: it.room.takeIf { r -> !r.seasonal }, accentBack = it.accentBack ?: it.accent, room = l.room, accent = l.accent, christmasOffered = true) }
+    setPrefs { it.copy(roomBack = it.roomBack ?: it.room.takeIf { r -> !r.seasonal }, accentBack = it.accentBack ?: it.accent, room = l.room, accent = l.accent, extras = it.extras.copy(christmasOffered = true)) }
 }
 
 /** From the 26th: the theme from before comes back; a Christmas room with nothing to go back to goes to Dark. */
@@ -99,7 +99,7 @@ fun ChristmasCards(nav: Nav, calm: Boolean, modifier: Modifier) {
     val type = LocalType.current
     val p = store.prefs
     if (today.endsWith("-12-25") && p.greetedYear < year) {
-        val done = { store.setPrefs { it.copy(greetedYear = year) } }
+        val done = { store.setPrefs { it.copy(extras = it.extras.copy(greetedYear = year)) } }
         Column(modifier.padding(horizontal = 16.dp).padding(bottom = 96.dp).widthIn(max = 440.dp).swipeAway(year) { done() }.background(Color(0xF7261318), RoundedCornerShape(22.dp)).border(1.dp, Color(0xFFD9434B).copy(alpha = .5f), RoundedCornerShape(22.dp)).padding(20.dp).testTag("greeting")) {
             if (store.motion == Motion.Full) Confetti(Modifier.fillMaxWidth().height(16.dp))
             Txt(tr("Merry Christmas, {1}!", store.profile.label), type.title.copy(color = Color(0xFFF5F1E8)), maxLines = 2)
@@ -110,11 +110,11 @@ fun ChristmasCards(nav: Nav, calm: Boolean, modifier: Modifier) {
         }
     } else if (!p.christmasOffered) {
         // Unanswered a while, it goes, and stays gone: the looks wait in Appearance.
-        LaunchedEffect(Unit) { delay(14_000); store.setPrefs { it.copy(christmasOffered = true) } }
-        Column(modifier.padding(horizontal = 16.dp).padding(bottom = 96.dp).widthIn(max = 440.dp).swipeAway(Unit) { store.setPrefs { it.copy(christmasOffered = true) } }.background(Color(0xF71E2027), RoundedCornerShape(22.dp)).border(1.dp, Color.White.copy(alpha = .16f), RoundedCornerShape(22.dp)).padding(16.dp).testTag("look offer")) {
+        LaunchedEffect(Unit) { delay(14_000); store.setPrefs { it.copy(extras = it.extras.copy(christmasOffered = true)) } }
+        Column(modifier.padding(horizontal = 16.dp).padding(bottom = 96.dp).widthIn(max = 440.dp).swipeAway(Unit) { store.setPrefs { it.copy(extras = it.extras.copy(christmasOffered = true)) } }.background(Color(0xF71E2027), RoundedCornerShape(22.dp)).border(1.dp, Color.White.copy(alpha = .16f), RoundedCornerShape(22.dp)).padding(16.dp).testTag("look offer")) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Txt(tr("Try the Christmas look?"), type.label.copy(color = Color(0xFFF5F1E8), fontWeight = FontWeight.Bold), maxLines = 1)
-                Box(Modifier.pressable(16.dp) { store.setPrefs { it.copy(christmasOffered = true) } }.size(32.dp).semantics { contentDescription = tr("Not now") }, Alignment.Center) { Icon(Icons.close, 16.dp, Color(0xFFA4A59F)) }
+                Box(Modifier.pressable(16.dp) { store.setPrefs { it.copy(extras = it.extras.copy(christmasOffered = true)) } }.size(32.dp).semantics { contentDescription = tr("Not now") }, Alignment.Center) { Icon(Icons.close, 16.dp, Color(0xFFA4A59F)) }
             }
             Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
                 for (l in christmasLooks) Column(Modifier.weight(1f).testTag("look " + l.word).pressable(14.dp) { store.tryChristmasLook(l); store.notice = tr("You can change this any time in {1}.", listOf(tr("Settings"), tr("Appearance")).joinToString(" › ")) }

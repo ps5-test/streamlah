@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.*
 import kotlinx.coroutines.*
@@ -193,7 +193,7 @@ internal suspend fun aniIds(platform: Platform, mal: List<Int>, manga: Boolean =
 class Catalogs(private val platform: Platform, private val scope: CoroutineScope) {
     /** The person's logins, once there are any to ask with. */
     var trackers: Trackers? = null
-    private val agent = "User-Agent" to "streamlah/${platform.version}"
+    private val agent = "User-Agent" to "moviesstreaming/${platform.version}"
 
     /** The rows of [c] for [k] with [s] chosen, told as they come ([told]); throws where none could be read. */
     suspend fun rows(c: Catalog, k: Exploring, s: Seek, told: (List<ExploreRow>) -> Unit) = when (c) {
@@ -253,7 +253,7 @@ class Catalogs(private val platform: Platform, private val scope: CoroutineScope
     /** One of its files, by kind; kept an hour, as it is there, the last few of them. */
     private suspend fun file(name: String, kind: String? = null): Map<String, List<SimklTitle>> = reading.withLock {
         files[name]?.let { (at, got) -> if (platform.now() - at < HOUR) return@withLock got }
-        val by = if (TrackerIds.simkl.isEmpty()) "" else "?client_id=${TrackerIds.simkl}&app-name=streamlah&app-version=${platform.version}"
+        val by = if (TrackerIds.simkl.isEmpty()) "" else "?client_id=${TrackerIds.simkl}&app-name=moviesstreaming&app-version=${platform.version}"
         val d = get("https://data.simkl.in/discover/trending/$name.json$by")
         val got = withContext(Dispatchers.Default) {
             val lists = if (kind != null) mapOf(kind to d as? JsonArray) else listOf("movies", "tv", "anime").associateWith { (d as? JsonObject)?.get(it) as? JsonArray }

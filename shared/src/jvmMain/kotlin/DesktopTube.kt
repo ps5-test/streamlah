@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -9,7 +9,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.dp
 
-/** YouTube's player on a computer: laid over the panel's place in StreamLah's window (a Mac's), or in a window of its own (Windows', Linux's). */
+/** YouTube's player on a computer: laid over the panel's place in Movies Streaming's window (a Mac's), or in a window of its own (Windows', Linux's). */
 internal class DesktopTube(private val page: WebHelper.Page, start: String, private val headers: Map<String, String>, private val own: Boolean) : TubePlayer {
     override var gone by mutableStateOf(false); private set
     override var onLink: ((String?) -> Unit)? = null

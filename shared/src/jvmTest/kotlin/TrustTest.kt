@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -13,7 +13,7 @@ class TrustTest {
         val (f, t) = trustWith(emptyList(), pem)
         assertTrue(t.acceptedIssuers.size > 100, "${t.acceptedIssuers.size}")
         val c = OkHttpClient.Builder().sslSocketFactory(f, t).build()
-        for (u in listOf("https://release-assets.githubusercontent.com/", "https://api.github.com/", "https://streamlah-assistant.airroom.workers.dev/")) {
+        for (u in listOf("https://release-assets.githubusercontent.com/", "https://api.github.com/", "https://moviesstreaming-assistant.airroom.workers.dev/")) {
             runCatching { c.newCall(Request.Builder().url(u).head().build()).execute().close() }.onFailure { fail("$u: $it") }
         }
     }
@@ -41,7 +41,7 @@ class TrustTest {
             assertEquals(0, t.acceptedIssuers.size)
         } finally {
             java.security.Security.setProperty("ssl.TrustManagerFactory.algorithm", was ?: "PKIX"); javax.net.ssl.SSLContext.setDefault(context)
-            java.security.Security.getProviders().filter { it.name == "StreamLahTrust" }.forEach { java.security.Security.removeProvider(it.name) }
+            java.security.Security.getProviders().filter { it.name == "MoviesStreamingTrust" }.forEach { java.security.Security.removeProvider(it.name) }
         }
     }
 }

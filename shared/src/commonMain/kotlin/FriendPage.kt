@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background

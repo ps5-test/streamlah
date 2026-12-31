@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -130,27 +130,27 @@ fun PlayerSettings(nav: Nav) {
                                 }
                             }
                         }
-                        if (others.isNotEmpty() || p.player != null) choice(tr("Play videos in"), listOf<String?>(null) + listOfNotNull("ask".takeIf { store.platform.androidHost }) + others.map { it.first }, p.player, { id -> when (id) { null -> "Streamlah"; "ask" -> tr("Ask each time"); else -> others.firstOrNull { it.first == id }?.second ?: id } },
+                        if (others.isNotEmpty() || p.player != null) choice(tr("Play videos in"), listOf<String?>(null) + listOfNotNull("ask".takeIf { store.platform.androidHost }) + others.map { it.first }, p.player, { id -> when (id) { null -> "Movies Streaming"; "ask" -> tr("Ask each time"); else -> others.firstOrNull { it.first == id }?.second ?: id } },
                             about = tr("In another app there are no skips, and the next episode isn't played by itself."), icon = Icons.box, hue = Hue.slate) { x -> set { it.copy(player = x) } }
                         // Live TV's own (issue 21): a channel in this player, films in another, or the other way round.
                         if (others.isNotEmpty() || p.livePlayer.isNotEmpty()) choice(tr("Play Live TV in"), listOfNotNull("", LIVE_HERE, "ask".takeIf { store.platform.androidHost }) + others.map { it.first }, p.livePlayer,
-                            { id -> when (id) { "" -> tr("Same as videos"); LIVE_HERE -> "Streamlah"; "ask" -> tr("Ask each time"); else -> others.firstOrNull { it.first == id }?.second ?: id } },
+                            { id -> when (id) { "" -> tr("Same as videos"); LIVE_HERE -> "Movies Streaming"; "ask" -> tr("Ask each time"); else -> others.firstOrNull { it.first == id }?.second ?: id } },
                             icon = Icons.tv, hue = Hue.red) { x -> set { it.copy(livePlayer = x) } }
                         // A television has no Touch tab: its mouse holds for speed too.
-                        if (store.platform.isTv) switch(tr("Hold for twice the speed"), p.holdFast, tr("Holding the mouse button on the video"), icon = Icons.speed, hue = Hue.teal) { it.copy(holdFast = !it.holdFast) }
+                        if (store.platform.isTv) switch(tr("Hold for twice the speed"), p.holdFast, tr("Holding the mouse button on the video"), icon = Icons.speed, hue = Hue.teal) { it.copy(extras = it.extras.copy(holdFast = !it.holdFast)) }
                         heading(tr("On screen"))
                         choice(tr("Picture"), Fit.entries, p.fit, { it.label }, icon = Icons.fit, hue = Hue.slate) { x -> set { it.copy(fit = x) } }
                         switch(tr("Show the picture's size"), p.sizeMark, tr("Such as 1080p, above the timeline"), icon = Icons.tv, hue = Hue.amber) { it.copy(sizeMark = !it.sizeMark) }
                         if (previewsHere) switch(tr("Previews on the timeline"), p.previews, tr("A picture of the moment under the mouse or finger. Not over mobile data"), icon = Icons.picture, hue = Hue.blue) { it.copy(previews = !it.previews) }
                         switch(tr("Picture while it opens"), p.orders.openingArt, tr("The title's picture and logo until it plays. Off, only a loading sign on black"), icon = Icons.picture, hue = Hue.violet) { it.copy(orders = it.orders.copy(openingArt = !it.orders.openingArt)) }
                         switch(tr("Streams while it opens"), p.openingStreams, tr("Which stream is being tried. Off, none is named until it plays"), icon = PlayerIcons.streams, hue = Hue.slate) { it.copy(openingStreams = !it.openingStreams) }
-                        switch(tr("Stream names as given"), p.wholeStreamNames, tr("In Which stream?, each name whole as its source writes it, emojis and all. Off, tidied into lines and badges"), icon = Icons.paper, hue = Hue.slate) { it.copy(wholeStreamNames = !it.wholeStreamNames) }
+                        switch(tr("Stream names as given"), p.wholeStreamNames, tr("In Which stream?, each name whole as its source writes it, emojis and all. Off, tidied into lines and badges"), icon = Icons.paper, hue = Hue.slate) { it.copy(extras = it.extras.copy(wholeStreamNames = !it.wholeStreamNames)) }
                         switch(tr("Details while paused"), p.pauseDetails, tr("The title, the episode and what happens in it, over the paused picture"), icon = Icons.info, hue = Hue.blue) { it.copy(pauseDetails = !it.pauseDetails) }
                         if (p.pauseDetails) choice(tr("Show details after"), PAUSE_WAITS, p.orders.pauseAfter, { if (it < 60) tr("{1} seconds", it) else minutesWord(it / 60) },
                             about = tr("How long the picture stays clear once you pause"), icon = Icons.pause, hue = Hue.blue) { x -> set { it.copy(orders = it.orders.copy(pauseAfter = x)) } }
-                        switch(tr("Age rating as it starts"), p.startRating, tr("For a few seconds at the top, where the title has one"), icon = Icons.lock, hue = Hue.red) { it.copy(startRating = !it.startRating) }
+                        switch(tr("Age rating as it starts"), p.startRating, tr("For a few seconds at the top, where the title has one"), icon = Icons.lock, hue = Hue.red) { it.copy(extras = it.extras.copy(startRating = !it.startRating)) }
                         if (p.startRating) choice(tr("Show as it starts"), listOf(false, true), p.startAdvice, { if (it) tr("What is in it") else tr("Age rating") },
-                            about = tr("What is in it: violence, nudity, profanity and the like, and how much, from IMDb's parents guide. The age rating where IMDb has none"), icon = Icons.info, hue = Hue.red) { x -> set { it.copy(startAdvice = x) } }
+                            about = tr("What is in it: violence, nudity, profanity and the like, and how much, from IMDb's parents guide. The age rating where IMDb has none"), icon = Icons.info, hue = Hue.red) { x -> set { it.copy(extras = it.extras.copy(startAdvice = x)) } }
                     }
                     // How the controls look (PlayerLook.kt): the app's, Minimal's or the person's own buttons on each bar, the shading behind them, glass behind the buttons.
                     Group.Controls -> {
@@ -279,7 +279,7 @@ fun PlayerSettings(nav: Nav) {
                         switch(tr("Send skip times"), p.sendSkips, tr("In the player, under More: mark an intro, recap or credits and send it to AniSkip or IntroDB for everyone. They are told the title, the episode and the times"), icon = Icons.cloud, hue = Hue.teal) { it.copy(sendSkips = !it.sendSkips) }
                     }
                     Group.Touch -> {
-                        if (store.platform.canFloat) switch(tr("Small window when I leave"), p.floatAway, tr("The video goes on over other apps"), icon = Icons.float, hue = Hue.violet) { it.copy(floatAway = !it.floatAway) }
+                        if (store.platform.canFloat) switch(tr("Small window when I leave"), p.floatAway, tr("The video goes on over other apps"), icon = Icons.float, hue = Hue.violet) { it.copy(extras = it.extras.copy(floatAway = !it.floatAway)) }
                         // Issue 32: one who watches standing has it open so every time; the rotate button still turns it.
                         choice(tr("Open the player"), listOf(null, Way.Tall, Way.Wide), p.turning.opens, { when (it) { null -> tr("As the video has it"); Way.Tall -> tr("Portrait"); Way.Wide -> tr("Landscape") } }, icon = Icons.phone, hue = Hue.blue) { x -> set { it.copy(turning = it.turning.copy(opens = x)) } }
                         switch(tr("Turn the phone with the video"), p.turn, icon = Icons.turn, hue = Hue.blue) { it.copy(turning = it.turning.copy(withVideo = !it.turn)) }
@@ -290,13 +290,13 @@ fun PlayerSettings(nav: Nav) {
                         switch(tr("Double tap the middle to pause"), p.tapMiddle, icon = Icons.play, hue = Hue.green) { it.copy(tapMiddle = !it.tapMiddle) }
                         switch(tr("Hide everything in Shorts"), p.orders.cleanShorts, tr("The title, buttons and timeline go after a few seconds. A tap pauses and brings them back"), icon = eyeOff, hue = Hue.violet) { it.copy(orders = it.orders.copy(cleanShorts = !it.orders.cleanShorts)) }
                         switch(tr("Swipe sideways to seek"), p.swipeSeek, icon = Icons.rewind, hue = Hue.teal) { it.copy(swipeSeek = !it.swipeSeek) }
-                        switch(tr("Hold for twice the speed"), p.holdFast, icon = Icons.speed, hue = Hue.teal) { it.copy(holdFast = !it.holdFast) }
+                        switch(tr("Hold for twice the speed"), p.holdFast, icon = Icons.speed, hue = Hue.teal) { it.copy(extras = it.extras.copy(holdFast = !it.holdFast)) }
                     }
                     // A computer's: what the mouse does, and every key the player answers (as asked on Discord: the keys weren't written anywhere).
                     Group.Keys -> {
                         heading(tr("Mouse"))
                         choice(tr("Hover or click for the controls"), listOf(false, true), p.clickControls, { if (it) tr("On a click") else tr("On hover") },
-                            about = tr("On a click: a click shows or hides them, as a tap does on a phone, and the mouse can rest on the picture. Space plays and pauses, a double click fills the screen."), icon = Icons.options, hue = Hue.blue) { x -> set { it.copy(clickControls = x) } }
+                            about = tr("On a click: a click shows or hides them, as a tap does on a phone, and the mouse can rest on the picture. Space plays and pauses, a double click fills the screen."), icon = Icons.options, hue = Hue.blue) { x -> set { it.copy(extras = it.extras.copy(clickControls = x)) } }
                         heading(tr("Keyboard shortcuts"))
                         val ctrl = if (store.platform.deviceName.startsWith("Mac")) "⌘" else tr("Ctrl")
                         val step = p.step.let { if (it < 60) tr("{1} seconds", it) else if (it == 60) tr("1 minute") else tr("{1} minutes", it / 60) }
@@ -327,7 +327,7 @@ fun LazyListScope.textLook(p: Prefs, store: Store) {
     item("look bold", SettingRow) { Pick(tr("Bold"), p.bold, value = if (p.bold) tr("On") else tr("Off")) { set { it.copy(bold = !it.bold) } } }
 }
 
-/** The letters of a subtitle as [p] has them, for what the app draws itself: StreamLah's own fonts, the person's own file where it is ready ([Store.subFont]). */
+/** The letters of a subtitle as [p] has them, for what the app draws itself: Movies Streaming's own fonts, the person's own file where it is ready ([Store.subFont]). */
 @Composable
 internal fun subtitleFamily(p: Prefs): FontFamily {
     appLettersOf(p.font)?.let { l -> lettersOf(l)?.let { return it.second } }

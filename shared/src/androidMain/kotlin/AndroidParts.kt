@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.content.Context
 import androidx.compose.runtime.getValue
@@ -15,17 +15,17 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
-/** The files of [FetchedPart]s: a pre-release of their own on GitHub and streamlah-get, made by tools/torrserver-pack.sh. */
+/** The files of [FetchedPart]s: a pre-release of their own on GitHub and moviesstreaming-get, made by tools/torrserver-pack.sh. */
 internal object AppParts {
     const val TAG = "v1.5.0-parts1"
 
-    /** [name] downloaded into the cache, from streamlah-get, else GitHub's copy; null where it didn't come whole, as its SHA-256 [sum] says. */
+    /** [name] downloaded into the cache, from moviesstreaming-get, else GitHub's copy; null where it didn't come whole, as its SHA-256 [sum] says. */
     suspend fun fetch(c: Context, http: OkHttpClient, name: String, sum: String, told: (Long) -> Unit = {}): File? = withContext(Dispatchers.IO) {
         val tmp = File(c.cacheDir, "$name.part")
         for (url in listOfNotNull(testMirror?.let { "$it/$name" }, "$DOWNLOADS/$TAG/$name", "https://github.com/$APP_REPO/releases/download/$TAG/$name")) {
             ensureActive()
             val got = try {
-                http.newCall(Request.Builder().url(url).header("User-Agent", "StreamLah/$APP_VERSION").build()).execute().use { r ->
+                http.newCall(Request.Builder().url(url).header("User-Agent", "Movies Streaming/$APP_VERSION").build()).execute().use { r ->
                     if (!r.isSuccessful) return@use false
                     val d = MessageDigest.getInstance("SHA-256"); var n = 0L
                     r.body.byteStream().use { i -> tmp.outputStream().use { o -> val b = ByteArray(128 * 1024); while (true) { ensureActive(); val k = i.read(b); if (k < 0) break; o.write(b, 0, k); d.update(b, 0, k); n += k; told(n) } } }
@@ -67,7 +67,7 @@ internal class TorrPack(private val context: Context, private val http: OkHttpCl
         if (here) return@withContext null
         (going?.takeIf { it.isActive } ?: scope.async {
             progress = 0f
-            try { fetched { n -> progress = (n.toFloat() / size).coerceIn(0f, 1f) } } catch (e: CancellationException) { throw e } catch (t: Throwable) { android.util.Log.w("StreamLah", "torrent engine: $t"); failed() }
+            try { fetched { n -> progress = (n.toFloat() / size).coerceIn(0f, 1f) } } catch (e: CancellationException) { throw e } catch (t: Throwable) { android.util.Log.w("Movies Streaming", "torrent engine: $t"); failed() }
             finally { here = withContext(Dispatchers.IO) { look() }; progress = null }
         }.also { going = it }).await()
     }
@@ -94,7 +94,7 @@ internal class TorrPack(private val context: Context, private val http: OkHttpCl
     private var loaded: Class<*>? = null
     @Synchronized fun server(): Class<*>? = loaded ?: if (!look()) null else try {
         Class.forName("torrServer.TorrServer", true, DexClassLoader(File(dir, "go.jar").path, context.codeCacheDir.path, dir.path, context.classLoader)).also { loaded = it }
-    } catch (t: Throwable) { android.util.Log.w("StreamLah", "torrent engine: $t"); null }
+    } catch (t: Throwable) { android.util.Log.w("Movies Streaming", "torrent engine: $t"); null }
 }
 
 /** The sounds behind a novel, each downloaded the first time it is to play (0.6 MB), and kept. */

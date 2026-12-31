@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -87,7 +87,7 @@ class LooksTest {
         override suspend fun write(name: String, text: String) { if (name.startsWith("photo-") || name == SUB_FONT_FILE || name == "islands-tour.txt" || name == "wheel-hint.txt") photos[name] = text }
         var newest = 1
         override suspend fun follow(url: String): Pair<String, String> = if (url.startsWith("http://127.0.0.1:")) real.follow(url) else if (url.endsWith("none") || "CSasian" in url) throw java.io.IOException("HTTP 404") else "https://lists/" + url.substringAfterLast('/') to """{"name":"${url.substringAfterLast('/').replaceFirstChar { it.uppercase() }} list","pluginLists":["https://lists/plugins"]}"""
-        override val deviceName = "Android TV · Streamlah · Box"
+        override val deviceName = "Android TV · Movies Streaming · Box"
         override suspend fun secret(name: String) = if (signedIn) """{"Trakt":{"token":"a"},"AniList":{"token":"b"}}""" else null
         override suspend fun keepSecret(name: String, text: String?) {}
         var signedIn = false
@@ -123,7 +123,7 @@ class LooksTest {
             return q + byteArrayOf(0xC0.toByte(), 12, 0, 1, 0, 1, 0, 0, 1, 44, 0, 4, 104, 21, 14, 7)
         }
         override suspend fun send(url: String, headers: Map<String, String>, body: String?, method: String?) = if (url.startsWith("http://127.0.0.1:")) real.send(url, headers, body, method) else if (url == "$ASSISTANT/party") { announced++; if (noAssistant) Answer(502, ByteArray(0)) else Answer(200, """{"ok":true}""".encodeToByteArray()) } else if (advised && "graphql.imdb.com" in url && body?.contains("parentsGuide") == true) Answer(200, """{"data":{"title":{"parentsGuide":{"categories":[{"category":{"id":"VIOLENCE"},"severity":{"id":"moderateVotes"}},{"category":{"id":"PROFANITY"},"severity":{"id":"mildVotes"}},{"category":{"id":"ALCOHOL"},"severity":{"id":"mildVotes"}},{"category":{"id":"FRIGHTENING"},"severity":{"id":"moderateVotes"}}]}}}}""".encodeToByteArray())
-            else if (url.startsWith("https://tv.imgcdn.kim/") && removedFile) Answer(200, "File Has been Removed.".encodeToByteArray()) else if (url.startsWith("https://tv.imgcdn.kim/")) Answer(404, "<!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n<html><head>\n<title>404 Not Found</title>\n</head><body>\n<h1>Not Found</h1>\n</body></html>".encodeToByteArray()) else if ("dns=" in url) Answer(200, found(url)) else also { if (url.endsWith("/v1/rooms") && roomsWait > 0) kotlinx.coroutines.delay(roomsWait) }.let { Answer(200, (if ("device/code" in url) """{"device_code":"D","user_code":"5F2A91C8","verification_url":"https://trakt.tv/activate","interval":60,"expires_in":600}""" else if (url.endsWith("/pair")) """{"pin":"482913"}""" else if ("/pair/" in url) """{"waiting":true}""" else if (url.endsWith("/devices")) """{"devices":[{"id":"${headers["x-device-id"]}","name":"Android%20TV%20%C2%B7%20Streamlah%20%C2%B7%20Box","lastSeen":${System.currentTimeMillis()}},{"id":"other123","name":"Mac%20%C2%B7%20SkyStream","lastSeen":${System.currentTimeMillis() - 7_300_000}}]}""" else """{"seq":1,"entries":[]}""").encodeToByteArray()) }
+            else if (url.startsWith("https://tv.imgcdn.kim/") && removedFile) Answer(200, "File Has been Removed.".encodeToByteArray()) else if (url.startsWith("https://tv.imgcdn.kim/")) Answer(404, "<!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n<html><head>\n<title>404 Not Found</title>\n</head><body>\n<h1>Not Found</h1>\n</body></html>".encodeToByteArray()) else if ("dns=" in url) Answer(200, found(url)) else also { if (url.endsWith("/v1/rooms") && roomsWait > 0) kotlinx.coroutines.delay(roomsWait) }.let { Answer(200, (if ("device/code" in url) """{"device_code":"D","user_code":"5F2A91C8","verification_url":"https://trakt.tv/activate","interval":60,"expires_in":600}""" else if (url.endsWith("/pair")) """{"pin":"482913"}""" else if ("/pair/" in url) """{"waiting":true}""" else if (url.endsWith("/devices")) """{"devices":[{"id":"${headers["x-device-id"]}","name":"Android%20TV%20%C2%B7%20MoviesStreaming%20%C2%B7%20Box","lastSeen":${System.currentTimeMillis()}},{"id":"other123","name":"Mac%20%C2%B7%20SkyStream","lastSeen":${System.currentTimeMillis() - 7_300_000}}]}""" else """{"seq":1,"entries":[]}""").encodeToByteArray()) }
         var hear: (String) -> Unit = {}
         /** What this device said to the party's room. */
         val told = java.util.Collections.synchronizedList(ArrayList<String>())
@@ -1950,7 +1950,7 @@ class LooksTest {
             runBlocking { Lang.use(lang) }; unasked = true
             look("look-choice-$lang", 0, { _, _ ->
                 runBlocking { Lang.use(lang) }; repeat(6) { Thread.sleep(60); waitForIdle() }
-                onNodeWithText(tr("How should Streamlah look on this TV?")).assertIsDisplayed()
+                onNodeWithText(tr("How should Movies Streaming look on this TV?")).assertIsDisplayed()
                 onNodeWithText(tr("Smooth")).assertIsDisplayed(); onNodeWithText(tr("Full look")).assertIsDisplayed()
                 onNodeWithText(tr("Recommended")).assertIsDisplayed()
             }) { s, _ -> App(s) }
@@ -1958,19 +1958,19 @@ class LooksTest {
         runBlocking { Lang.use("en") }
     }
     /**
-     * A computer's window stopped: StreamLah's own page, not Java's box. Something went wrong (Restart focused, Copy report, Save
+     * A computer's window stopped: Movies Streaming's own page, not Java's box. Something went wrong (Restart focused, Copy report, Save
      * logs, the report folded until opened) and Updated while open (Restart, Close), in English, Arabic (from the right) and Tamil.
      */
     @Test fun faultPage() {
         val e = IllegalStateException("Expected a list here")
-        val stops = listOf(FaultKind.Wrong to Fault(FaultKind.Wrong, faultReport(e, "Streamlah 1.3.0 · Mac OS X 27.2 · aarch64")), FaultKind.Updated to Fault(FaultKind.Updated, "Streamlah 1.3.0"))
+        val stops = listOf(FaultKind.Wrong to Fault(FaultKind.Wrong, faultReport(e, "Movies Streaming 1.3.0 · Mac OS X 27.2 · aarch64")), FaultKind.Updated to Fault(FaultKind.Updated, "Movies Streaming 1.3.0"))
         for (lang in listOf("en", "ar", "ta")) for ((kind, f) in stops) runComposeUiTest {
             runBlocking { Lang.use(lang) }
             var restarted = 0; var closed = 0; var copied = 0
             look("fault-${kind.name.lowercase()}-$lang", 0, { _, _ ->
                 runBlocking { Lang.use(lang) }; repeat(4) { Thread.sleep(60); waitForIdle() }
                 val updated = kind == FaultKind.Updated
-                onNodeWithText(if (updated) tr("Streamlah was updated while it was open") else tr("Something went wrong")).assertIsDisplayed()
+                onNodeWithText(if (updated) tr("Movies Streaming was updated while it was open") else tr("Something went wrong")).assertIsDisplayed()
                 onNodeWithTag("restart", true).assertIsFocused()
                 // A keyboard's or remote's Right goes to the next button, Left back (the other way round in Arabic, laid out from the right).
                 val (on, off) = androidx.compose.ui.input.key.Key.DirectionRight to androidx.compose.ui.input.key.Key.DirectionLeft
@@ -2716,7 +2716,7 @@ class LooksTest {
             // Its edge, halfway along the top.
             val x = after.width / 2; val c = after[x, 1]; assertTrue(c != before[x, 1], "$where, $room: nothing shows")
             val accent = Ink.pandan; assertEquals(where != "computer", abs(c.red - accent.red) + abs(c.green - accent.green) + abs(c.blue - accent.blue) < .1f, "$where, $room: the ring")
-        }) { _, _ -> Box(Modifier.fillMaxSize().ground().padding(30.dp)) { Field(androidx.compose.foundation.text.input.rememberTextFieldState("streamlah"), "Search", Modifier.testTag("box").focusRequester(at).width(360.dp), icon = Icons.globe, badge = "Google", onClear = {}) {} } }
+        }) { _, _ -> Box(Modifier.fillMaxSize().ground().padding(30.dp)) { Field(androidx.compose.foundation.text.input.rememberTextFieldState("moviesstreaming"), "Search", Modifier.testTag("box").focusRequester(at).width(360.dp), icon = Icons.globe, badge = "Google", onClear = {}) {} } }
     }; Ink.use(Prefs()) }
 
     /** The logo at Settings' foot, scrolled to the end: little room under it, and never under the notice that counts its taps, on a phone, a narrow window and a wide one, in long languages and a short one. */
@@ -2848,7 +2848,7 @@ class LooksTest {
         r.arrivals = listOf(answer(null, (0 until films).map { film(it, TMDB) })) + src.mapIndexed { i, x -> answer(x, (0 until films step i + 1).map { film(it, x.id) } + Title("Popular Drama $i", "p$i", x.id, year = 2024)) }
         r.done += src.map { it.id }; r.total = 12; r.answered = if (still) 5 else 12; r.skipped = List(skipped) { Source("Old $it", "O") }; if (still) r.busy = true
     }
-    /** The new Search: each title once, no source by it; on a phone in a long language and a short one, on a computer, a TV and Streamlah TV. */
+    /** The new Search: each title once, no source by it; on a phone in a long language and a short one, on a computer, a TV and Movies Streaming TV. */
     @Test fun searchOnce() { for ((where, lang) in listOf("phone" to "en", "phone" to "ta", "phone" to "zh", "wide" to "en", "tv" to "en", "tv" to "ta")) runComposeUiTest {
         runBlocking { Lang.use(lang) }; if (where == "phone") { area = 390.dp to 800.dp; phone = true } else if (where == "wide") { area = 1280.dp to 800.dp; phone = true } else area = 960.dp to 540.dp
         look("search-once-$where-$lang", 0, { s, n -> runBlocking { Lang.use(lang) }; waitForIdle()
@@ -3141,7 +3141,7 @@ class LooksTest {
     /**
      * Search with nothing typed: the searches made before in a line, a card for each of a few genres; one pressed finds its titles, in an order to
      * choose, and a language alone also the rows of the person's sources that say it. On a phone (long and short words, and from the right), a
-     * computer, a television with its pictures and without, and under Streamlah TV's keys.
+     * computer, a television with its pictures and without, and under Movies Streaming TV's keys.
      */
     @Test fun findByFilters() { for (where in listOf("phone-en", "phone-ta", "phone-zh", "phone-ar", "wide-en", "tv-en", "tv-ta", "light-en", "keys-en")) runComposeUiTest {
         val at = where.substringBefore('-'); val lang = where.substringAfter('-'); val narrow = at == "phone"
@@ -3410,7 +3410,7 @@ class LooksTest {
         runBlocking { Lang.use(lang) }; if (!wide) { area = 390.dp to 800.dp; phone = true }
         look("update-progress-$lang-${if (wide) "wide" else "phone"}", 0, { s, _ -> runBlocking { Lang.use(lang) }
             s.selfUpdate.apply { coming = Release("0.9.0", "", "https://x", "https://x/a.zip"); step = UpdateStep.Down; got = 56_400_000; whole = 91_000_000; speed = 4_800_000; open = true }; waitForIdle()
-            onNodeWithText(tr("Downloading Streamlah {1}", "0.9.0")).assertExists(); onNodeWithText("61%").assertExists(); onNodeWithText(amountText(56_400_000, 91_000_000)).assertExists()
+            onNodeWithText(tr("Downloading Movies Streaming {1}", "0.9.0")).assertExists(); onNodeWithText("61%").assertExists(); onNodeWithText(amountText(56_400_000, 91_000_000)).assertExists()
             onNodeWithText(tr("{1} left", clock(8000))).assertExists(); onNodeWithText(tr("Cancel")).assertExists(); onNodeWithText(tr("Hide")).performClick(); waitForIdle()
             assertFalse(s.selfUpdate.open); onNodeWithText(tr("Updating · {1}%", 61)).assertExists()
             s.selfUpdate.apply { step = UpdateStep.Failed; failed = tr("The connection stopped at {1}%", 48); open = true }; waitForIdle()
@@ -3438,18 +3438,18 @@ class LooksTest {
             s.selfUpdate.offered = r; waitForIdle()
             waitUntil(timeoutMillis = 5000) { onAllNodes(isFocused() and hasText(tr("Update"))).fetchSemanticsNodes().isNotEmpty() }
             s.selfUpdate.apply { offered = null; coming = r; step = UpdateStep.Down; got = 30_000_000; whole = 65_000_000 }; waitForIdle()
-            waitUntil(timeoutMillis = 5000) { onAllNodes(isFocused() and hasText(tr("Streamlah {1}", r.version), substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            waitUntil(timeoutMillis = 5000) { onAllNodes(isFocused() and hasText(tr("Movies Streaming {1}", r.version), substring = true)).fetchSemanticsNodes().isNotEmpty() }
             onNode(isFocused()).performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionCenter) }; waitForIdle()
             assertTrue(s.selfUpdate.open, "OK on ⓘ didn't open the panel")
         }) { s, n -> Box(Modifier.fillMaxSize()) { UpdateBanner(s, n, Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(12.dp)) } }
     }
     /**
-     * An iPhone's update, put in place by the app StreamLah was installed with: the card says Get it, and that opens the steps with
+     * An iPhone's update, put in place by the app Movies Streaming was installed with: the card says Get it, and that opens the steps with
      * Download .ipa (on a phone in Tamil and Chinese too), never pretending to install it.
      */
     @Test fun updateSideload() { for (lang in listOf("en", "ta", "zh")) runComposeUiTest {
         runBlocking { Lang.use(lang) }; area = 390.dp to 760.dp; phone = true
-        val r = Release("1.4.0", "", "https://x", null, 92_000_000, sideload = "https://x/streamlah-ios-unsigned-v1.4.0.ipa")
+        val r = Release("1.4.0", "", "https://x", null, 92_000_000, sideload = "https://x/moviesstreaming-ios-unsigned-v1.4.0.ipa")
         look("update-sideload-$lang", 0, { s, _ -> runBlocking { Lang.use(lang) }
             s.selfUpdate.offered = r; waitForIdle()
             onNodeWithText(tr("Get it")).performClick(); waitForIdle()
@@ -3464,12 +3464,12 @@ class LooksTest {
         val r = Release("1.4.0", "", "https://x", "https://x/a.apk", 65_000_000)
         look("update-banner-swiped", 0, { s, _ ->
             s.selfUpdate.offered = r; waitForIdle()
-            onNodeWithText(tr("Streamlah {1}", r.version)).performTouchInput { swipeUp(centerY, centerY - 300f, 150) }; waitForIdle()
+            onNodeWithText(tr("Movies Streaming {1}", r.version)).performTouchInput { swipeUp(centerY, centerY - 300f, 150) }; waitForIdle()
             assertEquals(null, s.selfUpdate.offered, "swiped up, the offer stayed")
             s.selfUpdate.apply { coming = r; step = UpdateStep.Down; got = 30_000_000; whole = 65_000_000 }; waitForIdle()
-            onNodeWithText(tr("Streamlah {1}", r.version)).performTouchInput { swipeLeft(centerX, centerX - 600f, 150) }; waitForIdle()
+            onNodeWithText(tr("Movies Streaming {1}", r.version)).performTouchInput { swipeLeft(centerX, centerX - 600f, 150) }; waitForIdle()
             assertTrue(s.selfUpdate.away, "swiped while downloading, it stayed"); assertEquals(UpdateStep.Down, s.selfUpdate.step, "the swipe stopped the download")
-            onAllNodesWithText(tr("Streamlah {1}", r.version)).assertCountEquals(0)
+            onAllNodesWithText(tr("Movies Streaming {1}", r.version)).assertCountEquals(0)
         }) { s, n -> Box(Modifier.fillMaxSize()) { UpdateBanner(s, n, Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(12.dp)) } }
     }
     /** Live TV's row and page on a phone; round channels (Settings, Live TV) too, in Tamil and Chinese as well, for their names under the circles. */
@@ -3983,7 +3983,7 @@ class LooksTest {
         runComposeUiTest { runBlocking { Lang.use(lang) }; area = 390.dp to 800.dp; phone = true
             look("services-phone-$lang", 0, { _, _ -> runBlocking { Lang.use(lang) }; repeat(3) { Thread.sleep(60); waitForIdle() } }) { _, nav -> CompositionLocalProvider(LocalWide provides false) { SettingPage(Part.Services, nav) } } }
     }; runBlocking { Lang.use("en") } }
-    /** Subtitles' letters on a phone: StreamLah's own fonts among them, and the person's own font, its name, the preview in it. */
+    /** Subtitles' letters on a phone: Movies Streaming's own fonts among them, and the person's own font, its name, the preview in it. */
     @Test fun subtitleFonts() { try { for (lang in listOf("en", "ta", "zh")) runComposeUiTest {
         area = 390.dp to 800.dp; phone = true
         look("subtitle-fonts-phone-$lang", 0, { s, _ ->
@@ -3994,7 +3994,7 @@ class LooksTest {
             onNodeWithText(fontFamilyName(hand)!!).assertExists(); onNodeWithText(Letters.Own.label).assertExists()
             // The preview in it, once its file is written and read.
             waitUntil(timeoutMillis = 5000) { s.subFont?.family == fontFamilyName(hand) }; Thread.sleep(300); waitForIdle()
-            // Stepping on goes from the person's own back round to Plain; StreamLah's own are between.
+            // Stepping on goes from the person's own back round to Plain; Movies Streaming's own are between.
             assertEquals(listOf(Letters.Plain, Letters.Serif, Letters.Mono, Letters.Rounded, Letters.Condensed, Letters.Hand, Letters.Pixel, Letters.Own), subtitleLetters(s, s.prefs.font))
         }) { _, nav -> CompositionLocalProvider(LocalWide provides false) { PlayerSettings(nav) } }
     } } finally { runBlocking { Lang.use("en") }; File("/tmp/none/$SUB_FONT_FILE").delete(); File("/tmp/none/$SUB_FONT_DIR").deleteRecursively() } }
@@ -6421,7 +6421,7 @@ class LooksTest {
         c.saveProfile(c.profile, "Ann", 5, Room.Navy, Accent.Pink, null, false); assertFalse(c.profile.locked)
         c.removeProfile(ann.id); settle { c.profiles.size == 1 }; assertEquals(MAIN, c.profile.id); assertEquals(listOf("t"), c.saved.history.map { it.title.url }); assertEquals(Room.Plum, c.prefs.room); delay(100); assertEquals("", files[shelfFile(ann.id)])
         c.removeProfile(MAIN); assertEquals(1, c.profiles.size)
-        assertEquals(64, pictureOrder.toSet().size); for (n in 0 until PICTURES) assertTrue(com.streamlah.res.Res.readBytes(pictureFile(n)).size > 1000)
+        assertEquals(64, pictureOrder.toSet().size); for (n in 0 until PICTURES) assertTrue(com.moviesstreaming.res.Res.readBytes(pictureFile(n)).size > 1000)
     }
     @Test fun ownExtensions() = runBlocking<Unit> {
         val files = HashMap<String, String>(); val gone = ArrayList<String>(); val real = Fake(DesktopPlatform(File("/tmp/none"), File("/tmp/none"), scope), Still(0))
@@ -6899,13 +6899,13 @@ class LooksTest {
                     else -> { LaunchedEffect(Unit) { s.discovery.open() }; s.discovery.offers.firstOrNull()?.let { OfferScreen(remember { Screen.Offered(it.key) }, n) } }
                 }
             } }
-            val names = "1x 4K 1080p Aa NSFW AniList Apache-2.0 Vega Yorin Discord C L LNReader smbj Cinemeta CloudStream Emby FFmpeg Jellyfin Plex WebDAV Subsonic Audius LRCLIB MusicBrainz GPL-3.0 LGPL-2.1 MPL-2.0 TorrServer anacrolix/torrent mpv LGPL OpenJDK libffi MIT AGPL-3.0 Mangayomi Media3 MyAnimeList NewPipeExtractor NextLib Nuvio OpenSubtitles P S Simkl SkyStream Stremio SubDL SubSource TMDB Trakt".split(" ") + listOf("A", "D", "K", "N", "O", /* a media server's initial */ "J", "E", "KokoTV", /* keys, as on a keyboard */ "F", "M", /* debrid services, by their names and initials */ "Real-Debrid", "AllDebrid", "TorBox", "R", "T", /* resolvers, by their names, and where one of one's own is written */ "AdGuard", "Cloudflare", "Google", "Quad9", "OpenDNS", "https://…/dns-query", "DramaCool", "AniWave", "NetMirror", "OneTouch", "Bilibili", "AsiaFlix", "EN", "ZH", "HI", "TH", "Repos-db.json list", "Repo.json list", "1", "Bouncy Castle", "cheerio, htmlparser2, dayjs, noble-ciphers", "edge-tts (its Read aloud stamp, ported)", "Yorin's media prelude", "LGPL-3.0", "Anime titles and pictures", "Compose and Compose Multiplatform", "GPL-2.0 WITH Classpath-exception-2.0", "openjdk-mobile ios-tools", "SkyStream's CloudStream engine, by Akash", "This product uses the TMDB API but is not endorsed or certified by TMDB", /* Trakt's, as it asks for it word for word */ "Streamlah uses Trakt but is not endorsed or certified by Trakt", "simkl.com", "myanimelist.net", /* where downloads are kept, as the system writes it */ "/tmp/none/downloads")
+            val names = "1x 4K 1080p Aa NSFW AniList Apache-2.0 Vega Yorin Discord C L LNReader smbj Cinemeta CloudStream Emby FFmpeg Jellyfin Plex WebDAV Subsonic Audius LRCLIB MusicBrainz GPL-3.0 LGPL-2.1 MPL-2.0 TorrServer anacrolix/torrent mpv LGPL OpenJDK libffi MIT AGPL-3.0 Mangayomi Media3 MyAnimeList NewPipeExtractor NextLib Nuvio OpenSubtitles P S Simkl SkyStream Stremio SubDL SubSource TMDB Trakt".split(" ") + listOf("A", "D", "K", "N", "O", /* a media server's initial */ "J", "E", "KokoTV", /* keys, as on a keyboard */ "F", "M", /* debrid services, by their names and initials */ "Real-Debrid", "AllDebrid", "TorBox", "R", "T", /* resolvers, by their names, and where one of one's own is written */ "AdGuard", "Cloudflare", "Google", "Quad9", "OpenDNS", "https://…/dns-query", "DramaCool", "AniWave", "NetMirror", "OneTouch", "Bilibili", "AsiaFlix", "EN", "ZH", "HI", "TH", "Repos-db.json list", "Repo.json list", "1", "Bouncy Castle", "cheerio, htmlparser2, dayjs, noble-ciphers", "edge-tts (its Read aloud stamp, ported)", "Yorin's media prelude", "LGPL-3.0", "Anime titles and pictures", "Compose and Compose Multiplatform", "GPL-2.0 WITH Classpath-exception-2.0", "openjdk-mobile ios-tools", "SkyStream's CloudStream engine, by Akash", "This product uses the TMDB API but is not endorsed or certified by TMDB", /* Trakt's, as it asks for it word for word */ "Movies Streaming uses Trakt but is not endorsed or certified by Trakt", "simkl.com", "myanimelist.net", /* where downloads are kept, as the system writes it */ "/tmp/none/downloads")
             // The profile page's: the person's name and their titles'.
             val theirs = listOf("Dan", "Mei", "Eve", "@dan.k", "@mei", "@kai", "@eve", "@sam.k", /* the trackers not signed in to, by name */ "Trakt, Simkl, AniList, MyAnimeList, TMDB", "anime at 2am", "nothing dubbed pls", "Sam", "One Piece", "Queen of Tears", "Dune: Part Two", "Frieren", "Weekend", "Lord of the Mysteries", "Ocean Eyes", "Lovers Rock", "Billie", "TV Girl", "Late night")
             // Languages by their own names ("English", "日本語"), as the Browser's Translate pages into says the one chosen.
             val tongues = googleLanguages.map { it.own } + appLanguages.values
             // The built-in collection's rows and folders, by its own names: on Explore only where it was read before the page was looked at.
-            val collected = runBlocking { unpackNuvio(com.streamlah.res.Res.readBytes("files/nuvio/collection.txt").decodeToString()) }.orEmpty().flatMap { row -> listOf(row.name) + row.folders.map { it.name } }
+            val collected = runBlocking { unpackNuvio(com.moviesstreaming.res.Res.readBytes("files/nuvio/collection.txt").decodeToString()) }.orEmpty().flatMap { row -> listOf(row.name) + row.folders.map { it.name } }
             assertTrue(collected.isNotEmpty())
             assertEquals(emptySet(), all - names.toSet() - theirs.toSet() - tongues.toSet() - collected.toSet(), "Not in the languages: put these in tr()")
         } finally { Lang.words = emptyMap() }
@@ -6948,7 +6948,7 @@ class LooksTest {
                     all.addAll(unsaidNow())
                     assertEquals(emptySet(), all - setOf("Asura Scans", "Bato.to", "ReadManga"), "Not in the languages: put these in tr()")
                 } else if (way == "en") when (phase) {
-                    "kototoro" -> { onNodeWithText("1 titles that Streamlah can't open").assertExists(); onNodeWithText("Keep them in my library").assertExists(); onNodeWithText("From sources only the other app has: ReadManga").assertExists() }
+                    "kototoro" -> { onNodeWithText("1 titles that Movies Streaming can't open").assertExists(); onNodeWithText("Keep them in my library").assertExists(); onNodeWithText("From sources only the other app has: ReadManga").assertExists() }
                     "review" -> { onNodeWithText("Install 1 and import").assertExists(); onNodeWithText("1 NSFW titles").assertExists(); onNodeWithText("Keep them for my private space").assertExists(); onNodeWithText("Bato.to").assertExists() }
                     "working" -> { onNodeWithText("Opening your titles at their sources, 1 of 2").assertExists(); onNodeWithText("Kept for your private space").assertExists() }
                     else -> { onNodeWithText("Your library is here").assertExists(); onNodeWithText("Open My list").assertExists(); onNodeWithText("42").assertExists() }
@@ -7005,7 +7005,7 @@ class LooksTest {
                     "panel" -> { onNodeWithText("Choose none").assertExists(); onNodeWithText("R").assertExists() }
                     "take" -> {
                         // The playlist is here; the manga list can't be run here (a test's device reads no manga): what is left is chosen.
-                        onNodeWithText("Add to my Streamlah").assertExists(); assertTrue(onAllNodesWithText("Replaces yours").fetchSemanticsNodes().isNotEmpty())
+                        onNodeWithText("Add to my Movies Streaming").assertExists(); assertTrue(onAllNodesWithText("Replaces yours").fetchSemanticsNodes().isNotEmpty())
                         onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Live TV playlists")); onNodeWithText("Added").assertExists()
                         assertEquals(setOf(packListKey("https://x.example/repo.json"), packExtensionKey("https://x.example/repo.json", "Kisskh"), packExtensionKey("https://x.example/repo.json", "Dramacool"), packAddonKey("https://v3-cinemeta.strem.io/manifest.json")), take.chosen.orEmpty().filterTo(HashSet()) { !it.startsWith("set|") } - store!!.packHas(set))
                     }
@@ -7248,7 +7248,7 @@ class LooksTest {
                 onNodeWithText(tr("Cancel")).performClick(); settle(); assertEquals(null, nav.sheet); assertEquals(0, fake.announced)
                 if (!onPhone) onNode(isFocused() and hasText(tr("Announce on Discord"))).assertExists()
                 press(); onAllNodesWithText(tr("Announce on Discord"))[1].performClick(); settle(); assertEquals(1, fake.announced)
-                onNodeWithText(tr("Posted in #watch-party on Streamlah's Discord")).assertExists()
+                onNodeWithText(tr("Posted in #watch-party on Movies Streaming's Discord")).assertExists()
                 press()
             }) { _, nav -> CompositionLocalProvider(LocalWide provides !onPhone) { Box(Modifier.fillMaxSize().background(Color(0xFF38506B))) { PartyDrawer(nav, PartyView.Room); nav.sheet?.let { SheetPanel(it, nav, Modifier) } } } } }
             finally { runBlocking { Lang.use("en") }; phone = false }
@@ -7839,7 +7839,7 @@ class LooksTest {
                 runBlocking { Lang.use(lang) }; waitForIdle()
                 // Named as the list was made, in English before the language was changed.
                 if (lang == "en") for (said in listOf("Copy the link", "Download this stream", "Play in another app")) assertEquals(4, onAllNodesWithContentDescription(said, useUnmergedTree = true).fetchSemanticsNodes().size, said)
-                onNodeWithText(tr("Plays in")).assertExists(); onNodeWithText("Streamlah").assertExists()
+                onNodeWithText(tr("Plays in")).assertExists(); onNodeWithText("Movies Streaming").assertExists()
                 if (lang == "en") {
                     // Right from the row the keys are on: its first button; Left: the row again.
                     waitUntil(timeoutMillis = 3000) { onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }
@@ -8180,7 +8180,7 @@ class LooksTest {
         }
         runBlocking { Lang.use("en") }; Ink.use(Prefs())
     }
-    /** Streamlah TV's Home ([TvHome]): the still top describing the card in focus, the category pill, rows under it; Right moves the top along. */
+    /** Movies Streaming TV's Home ([TvHome]): the still top describing the card in focus, the category pill, rows under it; Right moves the top along. */
     @Test fun tvHome() = runComposeUiTest {
         area = 960.dp to 540.dp
         try {
@@ -8192,7 +8192,7 @@ class LooksTest {
                 waitUntil(timeoutMillis = 8000) { onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }; waitForIdle()
                 assertTrue(onAllNodesWithText(first.name).fetchSemanticsNodes().size >= 2, "the top doesn't name the first card")
                 shot("tv-home-start")
-                assertTrue(onAllNodesWithText(Media.Manga.label).fetchSemanticsNodes().isEmpty(), "Manga offered on Streamlah TV")
+                assertTrue(onAllNodesWithText(Media.Manga.label).fetchSemanticsNodes().isEmpty(), "Manga offered on Movies Streaming TV")
                 repeat(2) { onAllNodes(isFocused()).onFirst().performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionRight) }; waitForIdle() }
                 Thread.sleep(800); waitForIdle()
                 val third = s.rows.first().items[2]
@@ -8218,7 +8218,7 @@ class LooksTest {
             }) { s, _ -> App(s) }
         } finally { Lite.on = false }
     }
-    /** Streamlah TV's Home as Settings has it (testers of 1.5.0): Live TV's row, search and a private space's lock in its top line, the categories away, bigger posters, no banner, a poster's menu by holding OK or by the remote's Menu key. */
+    /** Movies Streaming TV's Home as Settings has it (testers of 1.5.0): Live TV's row, search and a private space's lock in its top line, the categories away, bigger posters, no banner, a poster's menu by holding OK or by the remote's Menu key. */
     @Test fun tvHomeAsSet() = runComposeUiTest {
         area = 960.dp to 540.dp
         try {
@@ -8269,7 +8269,7 @@ class LooksTest {
             }) { s, _ -> App(s) }
         } finally { Lite.on = false }
     }
-    /** Home rows on Streamlah TV lists what its Home has; put in another order, the ones it hasn't keep their places. */
+    /** Home rows on Movies Streaming TV lists what its Home has; put in another order, the ones it hasn't keep their places. */
     @Test fun liteRowsOrder() {
         val all = Prefs().homeLines("s", listOf("A", "B")); val some = all.filter(::onLiteHome)
         assertEquals(listOf(HomeLine.Part(HomePart.Live), HomeLine.Part(HomePart.Watching), HomeLine.Of("A"), HomeLine.Of("B")).map { it.key }, some.map { it.key })
@@ -8285,7 +8285,7 @@ class LooksTest {
             assertTrue(ClockWay.Device.twelve(true)); assertFalse(ClockWay.Device.twelve(false)); assertTrue(ClockWay.Twelve.twelve(false)); assertFalse(ClockWay.Day.twelve(true))
         } finally { ClockHours.twelve = false }
     }
-    /** Streamlah TV's Search without its keys ("Keys on the Search page" off): the box alone, the categories still there. */
+    /** Movies Streaming TV's Search without its keys ("Keys on the Search page" off): the box alone, the categories still there. */
     @Test fun tvSearchNoKeys() = runComposeUiTest {
         area = 960.dp to 540.dp
         try {
@@ -8307,7 +8307,7 @@ class LooksTest {
             }) { _, nav -> SettingPage(Part.Player, nav) }
         }
     }
-    /** Streamlah TV's top line: the clock beside the category pill, on none of it, in long words too; with one Home for everything, no pill on Home, in Library or Search. */
+    /** Movies Streaming TV's top line: the clock beside the category pill, on none of it, in long words too; with one Home for everything, no pill on Home, in Library or Search. */
     @Test fun tvHomeTopLine() {
         for (code in listOf("en", "ta")) runComposeUiTest {
             area = 960.dp to 540.dp
@@ -8351,7 +8351,7 @@ class LooksTest {
             }) { s, _ -> App(s) }
         }
     }
-    /** Streamlah TV's Search: the remote's own keys on the left type into the box, and it searches as typing rests; Delete takes a letter away. */
+    /** Movies Streaming TV's Search: the remote's own keys on the left type into the box, and it searches as typing rests; Delete takes a letter away. */
     @Test fun tvSearch() = runComposeUiTest {
         area = 960.dp to 540.dp
         var fm: androidx.compose.ui.focus.FocusManager? = null
@@ -8395,7 +8395,7 @@ class LooksTest {
             }) { s, _ -> fm = androidx.compose.ui.platform.LocalFocusManager.current; App(s) }
         } finally { Lite.on = false }
     }
-    /** Streamlah TV's Library is its category's, another chosen by pressing it; its Settings neither lists nor finds the readers' pages or the Browser's. */
+    /** Movies Streaming TV's Library is its category's, another chosen by pressing it; its Settings neither lists nor finds the readers' pages or the Browser's. */
     @Test fun tvLibraryAndSettings() = runComposeUiTest {
         area = 960.dp to 540.dp
         try {
@@ -8902,7 +8902,7 @@ class LooksTest {
             } finally { runBlocking { Lang.use("en") }; Ink.use(Prefs()) }
         }
     }
-    /** The same keys with a TV's remote: into each page on what is there to press, and back on the key that opened it. Streamlah TV has Bookmarks alone. */
+    /** The same keys with a TV's remote: into each page on what is there to press, and back on the key that opened it. Movies Streaming TV has Bookmarks alone. */
     @Test fun libraryKeysTv() {
         for ((where, lang) in listOf("app" to "en", "app" to "ta", "lite" to "en")) runComposeUiTest {
             area = 960.dp to 540.dp; windowless = true
@@ -8931,7 +8931,7 @@ class LooksTest {
         }
     }
     /**
-     * The Library on a TV (design board library-tv), Streamlah TV's and the app's own: the next to watch big with Play lit, the queue beside it
+     * The Library on a TV (design board library-tv), Movies Streaming TV's and the app's own: the next to watch big with Play lit, the queue beside it
      * and the week under them, all on the first screen. By the remote alone: Right to Details and the queue, one held there and moved; Down to
      * the week; Up to the shelves; Downloads opened from their icon, and Back to it.
      */

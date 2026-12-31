@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -91,7 +91,7 @@ private const val ROW_FRESH = 24L * 3600 * 1000
     /** iptv-org's logos for those without one of their own ([LiveLogos.spare]): Home doesn't read its whole index for a row. */
     val logos: Map<String, List<String>> = emptyMap())
 /** Playlists' logos are mostly on Wikimedia, which turns away Java's own name for itself: they are asked for by the app's. */
-private val logoHeaders = mapOf("User-Agent" to "Streamlah (https://github.com/Latrixz/streamlah)")
+private val logoHeaders = mapOf("User-Agent" to "Movies Streaming (https://github.com/Latrixz/moviesstreaming)")
 
 /** A playlist (.m3u) of live channels: an address, or a file kept here ("kept:" and its name). */
 @Serializable @Immutable data class Playlist(val url: String, val name: String) { val kept get() = url.startsWith(KEPT) }

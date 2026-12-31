@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -236,7 +236,10 @@ internal class DlnaPlayer(override val target: CastTarget, private val device: D
         work.execute {
             if (closed) return@execute
             if (stream.drm) { failure = Failure.Other; loading = false; return@execute }
-            val address = relay.video(stream.url, stream.headers)
+            // A DLNA TV picks subtitles from the file it is given: a Matroska stream gets the found subtitles embedded so the TV's own menu lists them.
+            // Streams whose address has no file name are probed as Matroska, as many add-ons give bare CDN links.
+            val matroska = looksLikeMkv(stream) || (mightBeMkv(stream) && runCatching { relay.remuxStart(stream.url, stream.headers, 0) }.getOrNull() != null)
+            val address = if (matroska && subtitles.isNotEmpty()) relay.mkvWithSubs(stream.url, stream.headers, subtitles) else relay.video(stream.url, stream.headers)
             if (address == null) { lost = true; loading = false; return@execute }
             val title = about?.title ?: stream.name.ifBlank { "Video" }
             val didl = didl(title, address, mimeOf(stream, address))

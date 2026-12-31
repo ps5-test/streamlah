@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -313,10 +313,7 @@ private fun settingsOf(s: Source, store: Store, nav: Nav): (() -> Unit)? {
  * Its own site in the app's own browser, where it is known (issue 34): a site that wants a check passed (Cloudflare's) before
  * its pages load. What the check gave then goes with the source's requests; the one on Home loads again after.
  */
-private fun siteVisit(s: Source, store: Store): (() -> Unit)? {
-    if (!store.hasSite(s)) return null
-    return { store.scope.launch { if (store.visitSource(s) && store.current?.id == s.id) store.showHome() } }
-}
+private fun siteVisit(s: Source, store: Store): (() -> Unit)? = null
 
 /** How big its posters are beside the others' ([Prefs.posterSizes]): a manga's smaller than a film's. */
 private fun offerSize(s: Source, store: Store, nav: Nav) {

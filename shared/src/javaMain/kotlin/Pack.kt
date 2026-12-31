@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 actual fun gzip(bytes: ByteArray): ByteArray {
     val out = java.io.ByteArrayOutputStream()

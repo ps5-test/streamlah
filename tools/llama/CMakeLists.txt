@@ -1,4 +1,4 @@
-# Streamlah's own wrapper of llama.cpp's server, for the systems where it can't be a program of its own beside the app:
+# Movies Streaming's own wrapper of llama.cpp's server, for the systems where it can't be a program of its own beside the app:
 # Android (a library in a process of the app's own) and the iPhone (inside the app). tools/llama.sh builds it.
 cmake_minimum_required(VERSION 3.16)
 project(slllama C CXX)

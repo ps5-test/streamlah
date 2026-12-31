@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -72,12 +72,12 @@ fun Store.sendAsk(s: Screen.Play, at: Long): RemoteAsk? {
     val c = Screen.Play(s.title, line, line.indexOf(e), at.coerceAtLeast(0), s.art, s.partial); c.whose = if (s.unkept) s.whose else whose
     return RemoteAsk(c, m, s.unkept || space != null || saved.installed.any { i -> i.info.forAdults && i.sources.any { it.id == s.title.source } })
 }
-/** Whether the player's button for it asks which device: there is another with Streamlah to choose. A TV shows the button only then. */
+/** Whether the player's button for it asks which device: there is another with Movies Streaming to choose. A TV shows the button only then. */
 fun Store.sendsOn(s: Screen.Play) = s.title.type != "Live" && !s.title.trailer && s.title.source != DIRECT && s.title.source != LIVE && (remoteHost.sends || !platform.isTv && remote.sends)
 
 private fun RemoteLive?.sign(tv: Boolean) = if (this?.tv ?: tv) Icons.tv else Icons.laptop
 /** What a screen is doing, under its name. */
-private fun RemoteLive?.doing(): String = when { this == null -> tr("Open Streamlah on it first"); hush -> tr("Private title"); play != null -> tr("Playing {1}", title.orEmpty()); else -> tr("Ready") }
+private fun RemoteLive?.doing(): String = when { this == null -> tr("Open Movies Streaming on it first"); hush -> tr("Private title"); play != null -> tr("Playing {1}", title.orEmpty()); else -> tr("Ready") }
 
 /** The player's page, told to phones while it is open. */
 @Composable
@@ -280,15 +280,15 @@ private fun BoxScope.PickScreen(nav: Nav, v: RemoteView.Pick, slide: Modifier) {
                 val lines = mutableListOf<PickLine>()
                 if (ask != null && !move) lines += PickLine(Icons.phone, tr("This phone"), tr("Watch here"), filled = true) { here() }
                 val takers = if (move && (ask?.hushed != true || host.hushed)) host.takers else emptyList()
-                for (x in takers) lines += PickLine(Icons.phone, x.name, if (x.key != null) tr("Ready") else tr("Open Streamlah on it first"), x.key != null, modifier = if (x.key != null) firstOne() else Modifier) { x.key?.let { k -> val a = now(); close(); host.handOver(k, a) } }
+                for (x in takers) lines += PickLine(Icons.phone, x.name, if (x.key != null) tr("Ready") else tr("Open Movies Streaming on it first"), x.key != null, modifier = if (x.key != null) firstOne() else Modifier) { x.key?.let { k -> val a = now(); close(); host.handOver(k, a) } }
                 // A phone's private title goes back to that phone and nowhere else.
                 val rows = if (move && host.hushed) emptyList() else r.rows
                 for (x in rows) { val on = x.key != null && x.key == r.on
                     lines += PickLine(x.live.sign(x.tv), x.name, x.live.doing(), x.live != null, on, on && ask == null, x.live?.play != null, if (x.live != null) firstOne() else Modifier) { x.live?.let(::pick) } }
                 if (move) {
-                    if (rows.isEmpty() && takers.isEmpty()) lines += PickLine(Icons.tv, null, tr("Open Streamlah on the other device and it shows here by itself, if it is on your sync."), false) {}
+                    if (rows.isEmpty() && takers.isEmpty()) lines += PickLine(Icons.tv, null, tr("Open Movies Streaming on the other device and it shows here by itself, if it is on your sync."), false) {}
                     if (v.cast != null) lines += PickLine(PlayerIcons.cast, tr("Cast or AirPlay"), tr("Any other TV. This device sends it the video"), modifier = firstOne()) { close(); v.cast.invoke() }
-                } else lines += PickLine(Icons.plus, tr("Add a TV or computer"), if (rows.isEmpty() && store.sync.on) tr("Open Streamlah on it, or use its code") else tr("With the code on its screen")) { close(); nav.openSetting(Part.Remote) }
+                } else lines += PickLine(Icons.plus, tr("Add a TV or computer"), if (rows.isEmpty() && store.sync.on) tr("Open Movies Streaming on it, or use its code") else tr("With the code on its screen")) { close(); nav.openSetting(Part.Remote) }
                 for ((i, x) in lines.withIndex()) key(x.icon, x.name, i) {
                     Box(Modifier.overNeighboursWhenLit().parted(i > 0, 72.dp)) { ScreenLine(x, if (lines.size == 1) End.Only else when (i) { 0 -> End.First; lines.lastIndex -> End.Last; else -> End.Middle }) }
                 }
@@ -426,7 +426,7 @@ private fun BoxScope.RemotePage(nav: Nav, slide: Modifier) {
             }
             SlidingChoice(listOf(tr("Playing"), tr("Remote")), part, Modifier.fillMaxWidth().padding(top = 14.dp), height = 42.dp, fill = true) { part = it }
             if (part == 1) Ring(nav, l, Modifier.weight(1f))
-            else if (l == null) Middle(Icons.cloud, tr("Not connected"), tr("Is Streamlah still open on {1}? What plays there goes on by itself.", name))
+            else if (l == null) Middle(Icons.cloud, tr("Not connected"), tr("Is Movies Streaming still open on {1}? What plays there goes on by itself.", name))
             else {
                 val step = l.step
                 if (step != null && step != RemoteStep.Queued && !(step == RemoteStep.Loading && l.play != null && !l.waits)) Steps(l, step, Modifier.weight(1f)) { r.stop(); close() }

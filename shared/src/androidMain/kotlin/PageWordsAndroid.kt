@@ -1,59 +1,19 @@
-package com.streamlah
+package com.moviesstreaming
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
 import android.graphics.Color
 import android.graphics.Rect
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.Text
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.TextRecognizer
-import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
-import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
-import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Words read off a manga's pages with Google's ML Kit, on the phone (its models inside the app: nothing is sent), and
- * the translation lettered over them with Android's own drawing.
+ * Page pictures and their colours, without on-device OCR (ML Kit's models are not in this cast-focused build).
+ * [words] always returns null, so text recognition is skipped.
  */
 internal object PageWordsAndroid {
-    private val readers = HashMap<String, TextRecognizer>()
-
-    /** The reader for a source's language: Korean, Japanese and Chinese each have their own (which read Latin letters too). */
-    private fun reader(lang: String?): TextRecognizer {
-        val kind = when (lang?.lowercase()?.substringBefore('-')) { "ko" -> "ko"; "ja" -> "ja"; "zh" -> "zh"; else -> "latin" }
-        return synchronized(readers) {
-            readers.getOrPut(kind) {
-                TextRecognition.getClient(when (kind) {
-                    "ko" -> KoreanTextRecognizerOptions.Builder().build()
-                    "ja" -> JapaneseTextRecognizerOptions.Builder().build()
-                    "zh" -> ChineseTextRecognizerOptions.Builder().build()
-                    else -> TextRecognizerOptions.DEFAULT_OPTIONS
-                })
-            }
-        }
-    }
-
-    private suspend fun TextRecognizer.read(b: Bitmap): Text = suspendCancellableCoroutine { c ->
-        process(InputImage.fromBitmap(b, 0)).addOnSuccessListener { c.resume(it) }.addOnFailureListener { c.resumeWithException(it) }
-    }
-
-    /**
-     * Languages ML Kit can't read, written in letters other than its Latin, Chinese, Japanese and Korean: Arabic's (a
-     * Team X reader's pages, Discord 2026-12-15), Cyrillic, Thai, India's, and others. Those are read online ([lensWords]).
-     */
-    private val unread = setOf(
-        "ar", "fa", "ur", "ps", "ku", "he", "yi", "ru", "uk", "bg", "sr", "mk", "be", "kk", "ky", "mn", "tg", "th", "lo", "km", "my",
-        "hi", "mr", "ne", "bn", "as", "ta", "te", "kn", "ml", "gu", "pa", "or", "si", "ka", "hy", "el", "am", "bo", "dv",
-    )
-    fun reads(lang: String?) = lang?.lowercase()?.substringBefore('-')?.substringBefore('_') !in unread
+    fun reads(lang: String?) = false
 
     /** Rows [top] to [bottom] of a page as a JPEG, [most] across at most: a slice sent to Google Lens. */
     @Suppress("DEPRECATION")
@@ -66,46 +26,8 @@ internal object PageWordsAndroid {
         } finally { d.recycle() }
     }.getOrNull()
 
-    /** Joined without spaces where the language writes without them. */
-    private fun joined(lines: List<String>, lang: String?) = if (lang?.lowercase()?.substringBefore('-') in setOf("ja", "zh")) lines.joinToString("") else lines.joinToString(" ")
-
-    /**
-     * A tall webtoon's slice is read a piece at a time (each no taller than one and a half widths, overlapping), so its
-     * words aren't shrunk to nothing; a block found twice where the pieces overlap is kept once. Only [rows] where given:
-     * a band of a long page ([readBands]).
-     */
     @Suppress("DEPRECATION")
-    suspend fun words(path: String, lang: String?, rows: IntRange? = null): List<PageWords>? {
-        val d = runCatching { BitmapRegionDecoder.newInstance(path, false) }.getOrNull() ?: return null
-        try {
-            val w = d.width; val h = d.height
-            if (w <= 0 || h <= 0) return null
-            val step = max(1200, (w * 1.5f).toInt()); val overlap = min(step / 4, 400)
-            val reader = reader(lang)
-            val out = ArrayList<PageWords>()
-            val end = min(h, rows?.let { it.last + 1 } ?: h)
-            var top = rows?.first?.coerceIn(0, h) ?: 0
-            while (top < end) {
-                val bottom = min(end, top + step)
-                val piece = d.decodeRegion(Rect(0, top, w, bottom), BitmapFactory.Options()) ?: return null
-                val text = try { reader.read(piece) } finally { piece.recycle() }
-                for (b in text.textBlocks) {
-                    val r = b.boundingBox ?: continue
-                    val lines = b.lines.map { it.text.trim() }.filter { it.isNotEmpty() }
-                    val said = joined(lines, lang)
-                    if (said.count(Char::isLetter) < 1) continue
-                    val x = r.left; val y = r.top + top
-                    val cx = x + r.width() / 2; val cy = y + r.height() / 2
-                    if (out.any { cx in it.x..(it.x + it.w) && cy in it.y..(it.y + it.h) }) continue
-                    out += PageWords(x, y, r.width(), r.height(), said, lines.size.coerceAtLeast(1))
-                }
-                if (bottom >= end) break
-                top = bottom - overlap
-            }
-            return out
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (t: Throwable) { AndroidCrashes.note("translate: the page's words couldn't be read: $t"); return null }
-        finally { d.recycle() }
-    }
+    suspend fun words(path: String, lang: String?, rows: IntRange? = null): List<PageWords>? = null
 
     /** The colour around the words: the commonest of the pixels just outside them (a balloon's white, a box's colour). */
     private fun groundAround(b: Bitmap, r: Rect): Int {

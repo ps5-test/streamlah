@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""A release's APKs: each no bigger than it should be, and without the parts taken out of it (people said Streamlah TV was
+"""A release's APKs: each no bigger than it should be, and without the parts taken out of it (people said Movies Streaming TV was
 as big as the whole app). Fails, naming what is wrong; a part that belongs there raises the limit here, on purpose.
-  python3 tools/apk-size.py dist/v<version>/streamlah-android-*.apk"""
+  python3 tools/apk-size.py dist/v<version>/moviesstreaming-android-*.apk"""
 import os, sys, zipfile
-# The most each may be, in MB: Streamlah TV, and the phones' app.
+# The most each may be, in MB: Movies Streaming TV, and the phones' app.
 MOST = {True: 54, False: 69}
-# Never in either: the torrent engine and the novel's sounds are downloaded (AndroidParts.kt). Nor in Streamlah TV: ML Kit.
+# Never in either: the torrent engine and the novel's sounds are downloaded (AndroidParts.kt). Nor in Movies Streaming TV: ML Kit.
 NEVER, NOT_TV = ("libgojni", "files/ambience/", "bouncycastle/pqc/crypto/picnic/"), ("mlkit",)
 bad = []
 for p in sys.argv[1:]:

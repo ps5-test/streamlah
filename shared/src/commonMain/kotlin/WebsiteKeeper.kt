@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Stable
@@ -212,11 +212,11 @@ class WebsiteKeeper(private val store: Store) {
 
     fun remove(s: MediaServer) { store.removeServer(s) }
 
-    /** Saves a sanitized report through the device's own file picker. Nothing is uploaded by StreamLah. */
+    /** Saves a sanitized report through the device's own file picker. Nothing is uploaded by Movies Streaming. */
     fun report(s: MediaServer) = saveReport(s.address) { platform.read(diagnosticFile(s.id)) ?: diagnostic(s.address, s.site ?: SiteMap(), emptyMap()) }
     /** The site being looked at, as each step went: where it failed is where a report is wanted most. */
     fun report(l: Looking) = saveReport(l.address) { diagnostic(l.address, l.map ?: SiteMap(), stagesOf(l)) }
-    /** Sends [s]'s report to StreamLah's Discord (#bug-reports, through StreamLah Assistant), asked first: only when the person says so. */
+    /** Sends [s]'s report to Movies Streaming's Discord (#bug-reports, through Movies Streaming Assistant), asked first: only when the person says so. */
     fun send(s: MediaServer) = sendReport { platform.read(diagnosticFile(s.id)) ?: diagnostic(s.address, s.site ?: SiteMap(), emptyMap()) }
     fun send(l: Looking) = sendReport { diagnostic(l.address, l.map ?: SiteMap(), stagesOf(l)) }
     private fun sendReport(made: suspend () -> String) {
@@ -225,7 +225,7 @@ class WebsiteKeeper(private val store: Store) {
     private fun saveReport(address: String, made: suspend () -> String) {
         store.scope.launch {
             val text = made()
-            val asked = platform.saveFile("Streamlah-website-report-${siteName(address)}-${platform.todayAt()}.json", text) {
+            val asked = platform.saveFile("Movies Streaming-website-report-${siteName(address)}-${platform.todayAt()}.json", text) {
                 store.notice = tr("Diagnostic report saved. Attach it to a GitHub issue or Discord message")
             }
             if (!asked) store.notice = tr("This device has nothing to choose a file with")
@@ -524,12 +524,12 @@ internal suspend fun <T : Any> firstWithVideo(alone: Long, first: suspend () -> 
     if (got != null) { left.cancel(); got } else left.await()
 }
 
-/** [report] posted in StreamLah's Discord by the Assistant: what to tell the person, sent or not. */
+/** [report] posted in Movies Streaming's Discord by the Assistant: what to tell the person, sent or not. */
 suspend fun sendReport(platform: Platform, report: String, server: String = ASSISTANT): String = try {
     val a = withTimeout(20_000) { platform.send("$server/website-report", mapOf("content-type" to "application/json"), report) }
     // Sent only when it says so: anything else at that address (an older Assistant, a page in between) is not.
     val o = runCatching { Json.parseToJsonElement(a.text).jsonObject }.getOrNull()
-    if (a.ok && o?.get("ok")?.jsonPrimitive?.booleanOrNull == true) tr("Report sent to Streamlah's Discord")
+    if (a.ok && o?.get("ok")?.jsonPrimitive?.booleanOrNull == true) tr("Report sent to Movies Streaming's Discord")
     else when (o?.get("error")?.jsonPrimitive?.contentOrNull) {
         "soon" -> tr("This site was reported a few minutes ago")
         "many" -> tr("Too many reports from here. Try again in an hour")

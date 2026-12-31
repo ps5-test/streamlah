@@ -1,6 +1,6 @@
-package com.streamlah
+package com.moviesstreaming
 
-import com.streamlah.mpv.*
+import com.moviesstreaming.mpv.*
 import kotlinx.cinterop.*
 import okio.FileSystem
 import okio.Path.Companion.toPath

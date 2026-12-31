@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.*
 import java.io.File
@@ -59,7 +59,7 @@ class AddBoxTest {
 
     @Test fun aLinkNamingExtensionsTicksThem() {
         val s = store()
-        val f = assertIs<LinkIs.OfList>(runBlocking { s.whatIs("streamlah://install?repo=https://cs.example/repo.json&plugin=AnimeKai,Naughty") })
+        val f = assertIs<LinkIs.OfList>(runBlocking { s.whatIs("moviesstreaming://install?repo=https://cs.example/repo.json&plugin=AnimeKai,Naughty") })
         // The NSFW one named isn't ticked outside a private space.
         assertEquals(setOf("AnimeKai"), f.ticked)
     }
@@ -251,8 +251,8 @@ class AddBoxTest {
 
     @Test fun otherLinksAreAskedAboutAsBefore() {
         val s = store()
-        assertIs<LinkIs.OfLink>(runBlocking { s.whatIs("streamlah://pack?code=ABC234") })
-        assertIs<LinkIs.OfLink>(runBlocking { s.whatIs("streamlah://friend?code=123456") })
+        assertIs<LinkIs.OfLink>(runBlocking { s.whatIs("moviesstreaming://pack?code=ABC234") })
+        assertIs<LinkIs.OfLink>(runBlocking { s.whatIs("moviesstreaming://friend?code=123456") })
     }
 
     @Test fun linksWordsAndCodes() {

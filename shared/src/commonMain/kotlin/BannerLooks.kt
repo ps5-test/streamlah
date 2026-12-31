@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween

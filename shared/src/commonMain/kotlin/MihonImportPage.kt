@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -39,7 +39,7 @@ class MihonImport(val plan: Store.MihonPlan, val canKeep: Boolean) {
     var phase by mutableStateOf(MihonPhase.Review)
     var way by mutableStateOf(if (canKeep) NsfwWay.Keep else NsfwWay.Now)
     val counts = MihonCounts()
-    /** Its titles of sources that Streamlah can't open ([Store.MihonPlan.closed]) come into the library all the same. */
+    /** Its titles of sources that Movies Streaming can't open ([Store.MihonPlan.closed]) come into the library all the same. */
     var keepClosed by mutableStateOf(true)
     var installing by mutableStateOf(false)
     var installed by mutableStateOf<List<String>>(emptyList())
@@ -84,7 +84,7 @@ fun MihonImportPage(nav: Nav) {
                     aside(tr("Their titles are kept all the same. They open once a source of theirs is installed in Extensions"))
                 }
                 if (p.closed.isNotEmpty()) {
-                    heading(tr("{1} titles that Streamlah can't open", p.closed.size))
+                    heading(tr("{1} titles that Movies Streaming can't open", p.closed.size))
                     item(contentType = SettingRow) { Pick(tr("Keep them in my library"), m.keepClosed, note = tr("Their names and covers stay, but they don't open")) { m.keepClosed = true } }
                     item(contentType = SettingRow) { Pick(tr("Leave them out"), !m.keepClosed) { m.keepClosed = false } }
                     aside(tr("From sources only the other app has: {1}", p.closed.groupBy { b.sources[it.source] ?: it.source }.entries.sortedByDescending { it.value.size }.joinToString(", ") { it.key }))

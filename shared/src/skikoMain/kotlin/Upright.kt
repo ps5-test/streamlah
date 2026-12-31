@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 /**
  * A video filmed with the phone held upright (or on its other side) is stored lying down, with how far to turn it beside it. mpv turns it

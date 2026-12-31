@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -59,7 +59,7 @@ class StatsPlace(private val store: Store) {
     internal var from = Offset.Zero
     private var pulled = Offset.Zero
 
-    fun toggle() { val on = !store.prefs.torrentStats; store.setPrefs { it.copy(torrentStats = on) }; told = on }
+    fun toggle() { val on = !store.prefs.torrentStats; store.setPrefs { it.copy(extras = it.extras.copy(torrentStats = on)) }; told = on }
     /** Its button held: to the next corner; turned on first where it is off. */
     fun next() {
         if (!store.prefs.torrentStats) return toggle()

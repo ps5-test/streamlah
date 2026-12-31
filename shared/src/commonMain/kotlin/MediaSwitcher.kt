@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -139,6 +139,8 @@ fun BoxScope.MediaSwitcher(nav: Nav, wide: Boolean) {
         Column(Modifier.panelled(shape).border(1.dp, Ink.line, shape).pointerInput(Unit) { detectTapGestures { } }.padding(10.dp), Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Txt(tr("Media"), type.small, Modifier.weight(1f))
+                AddExtensionButton { nav.mediaOpen = false; nav.adding = Adding(media = if (store.prefs.categories) now else null) }
+                Spacer(Modifier.width(4.dp))
                 Box(Modifier.pressable(14.dp) { editing = !editing }.padding(horizontal = 10.dp, vertical = 6.dp)) { Txt(if (editing) tr("Done") else tr("Edit"), type.label.copy(color = if (editing) Ink.pandan else Ink.mute)) }
             }
             // The five, side by side: the one in use raised, the one under the mouse or the remote shown below.
@@ -174,6 +176,19 @@ fun BoxScope.MediaSwitcher(nav: Nav, wide: Boolean) {
             transformOrigin = origin
             alpha = if (k.value < .45f) .6f else .6f * (1f - (k.value - .45f) / .55f)
         }.background(Brush.radialGradient(listOf(m.color.copy(alpha = .8f), m.color.copy(alpha = .25f), Color.Transparent)), RoundedCornerShape(48.dp)))
+    }
+}
+
+/** The menu's quick way to the Add box: a link, a short code, or words to search for. */
+@Composable
+private fun AddExtensionButton(onClick: () -> Unit) {
+    val type = LocalType.current
+    Row(
+        Modifier.pressable(12.dp, onClick = onClick).background(Ink.pandan.copy(alpha = .16f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+        Arrangement.spacedBy(5.dp), Alignment.CenterVertically,
+    ) {
+        Icon(Icons.plus, 15.dp, Ink.pandan)
+        Txt(tr("Add extension"), type.small.copy(color = Ink.pandan))
     }
 }
 
@@ -280,6 +295,8 @@ private fun GrownBar(nav: Nav, editing: Boolean, edit: (Boolean) -> Unit, fancy:
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(tr("Media"), type.small, Modifier.weight(1f))
+            AddExtensionButton { nav.mediaOpen = false; nav.adding = Adding(media = if (store.prefs.categories) now else null) }
+            Spacer(Modifier.width(4.dp))
             Box(Modifier.pressable(14.dp) { edit(!editing) }.padding(horizontal = 10.dp, vertical = 6.dp)) { Txt(if (editing) tr("Done") else tr("Edit"), type.label.copy(color = if (editing) Ink.pandan else Ink.mute)) }
         }
         // Side by side; in two rows where a name wouldn't fit beside the others (a narrow phone, a long language: German, Tamil).

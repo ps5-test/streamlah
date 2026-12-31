@@ -1,5 +1,5 @@
 headers = slllama.h
 headerFilter = slllama.h
-package = com.streamlah.llama
+package = com.moviesstreaming.llama
 staticLibraries = libslllama.a
 linkerOpts = -lc++ -framework Metal -framework MetalKit -framework Foundation -framework Accelerate

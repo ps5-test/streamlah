@@ -1,4 +1,4 @@
-package com.streamlah.app
+package com.moviesstreaming.app
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -17,11 +17,11 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
-import com.streamlah.HomeWidgets
-import com.streamlah.showWidgetSetup
-import com.streamlah.WidgetShelf
-import com.streamlah.WidgetShows
-import com.streamlah.WidgetTitle
+import com.moviesstreaming.HomeWidgets
+import com.moviesstreaming.showWidgetSetup
+import com.moviesstreaming.WidgetShelf
+import com.moviesstreaming.WidgetShows
+import com.moviesstreaming.WidgetTitle
 
 /** The person's accent where the app never said one: Lime. */
 private const val LIME = 0xFFC7F24A.toInt()
@@ -147,7 +147,7 @@ class MusicWidget : AppWidgetProvider() {
     }
 
     companion object {
-        private const val PRESS = "com.streamlah.widget.PRESS"
+        private const val PRESS = "com.moviesstreaming.widget.PRESS"
         fun all(c: Context) = runCatching {
             val m = AppWidgetManager.getInstance(c) ?: return@runCatching
             m.getAppWidgetIds(ComponentName(c, MusicWidget::class.java)).forEach { draw(c, m, it) }
@@ -162,7 +162,7 @@ class MusicWidget : AppWidgetProvider() {
         }
 
         private fun press(c: Context, id: Int, what: String, code: Int) = PendingIntent.getBroadcast(c, id * 8 + code,
-            Intent(c, MusicWidget::class.java).setAction(PRESS).putExtra("what", what).setData(android.net.Uri.parse("streamlah-widget://music/$id/$what")),
+            Intent(c, MusicWidget::class.java).setAction(PRESS).putExtra("what", what).setData(android.net.Uri.parse("moviesstreaming-widget://music/$id/$what")),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
         private fun build(c: Context, id: Int, wide: Boolean, now: HomeWidgets.Music?, shelf: WidgetShelf?): RemoteViews {

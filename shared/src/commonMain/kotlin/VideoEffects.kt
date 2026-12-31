@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
@@ -85,14 +85,14 @@ fun compareAt(x: Float, w: Float, h: Float, ratio: Float, fit: Fit, zoom: Zoom):
     return Compare((px - left) / pw, (px - maxOf(0f, left)) / minOf(pw, bw), px / bw, from, to)
 }
 
-/** The numbers in Streamlah's own shaders where a player can give them as it draws ([MpvCore.dials]): two uniforms of four, and depth. */
+/** The numbers in Movies Streaming's own shaders where a player can give them as it draws ([MpvCore.dials]): two uniforms of four, and depth. */
 object LiveDials {
     const val LOOK = "slDials"; const val SEEN = "slSeen"; const val DEPTH = "slDepth"
     /** The four dials; the look's strength, where it is cut, upscaling's strength and where that is cut; depth. */
     fun of(e: VideoEffects, cut: Float, upscale: Float, upscaleCut: Float) = e.dials.copyOf(4) + floatArrayOf(e.strength / 100f, cut, upscale, upscaleCut, e.dials[4])
 }
 /** [glsl] the same but for a name in the last ([other] or not): given it, mpv draws a video held still anew, with no shader to make. */
-fun nudged(glsl: List<String>, other: Boolean) = if (glsl.isEmpty() || !other) glsl else glsl.dropLast(1) + glsl.last().replace("//!DESC Streamlah", "//!DESC Again, Streamlah").replace("//!DESC StreamLah", "//!DESC Again, StreamLah")
+fun nudged(glsl: List<String>, other: Boolean) = if (glsl.isEmpty() || !other) glsl else glsl.dropLast(1) + glsl.last().replace("//!DESC Movies Streaming", "//!DESC Again, Movies Streaming").replace("//!DESC Movies Streaming", "//!DESC Again, Movies Streaming")
 
 /**
  * Each look as GLSL that the three players' graphics read alike: Skia's SkSL on a computer, mpv's own shaders on an iPhone,
@@ -324,7 +324,7 @@ vec4 main(vec2 at) { return vec4(seen(at * px), 1.0); }
         val (bri, con, sat, gam) = e.dials.map { it.toString() }
         return """//!HOOK OUTPUT
 //!BIND HOOKED
-//!DESC StreamLah video effects
+//!DESC Movies Streaming video effects
 #define px HOOKED_pt
 #define t (float(frame) / 30.0)
 ${if (live) "uniform highp vec4 ${LiveDials.LOOK};\nuniform highp vec4 ${LiveDials.SEEN};\nuniform highp float ${LiveDials.DEPTH};\n" + names.joinToString("\n") { (n, at) -> "#define $n $at" }

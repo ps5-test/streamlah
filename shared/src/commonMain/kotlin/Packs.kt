@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeout
@@ -17,7 +17,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * A shared set (Settings, Share setup): what one person chose of their extensions and settings, for another to take with one
- * link. Of extensions only addresses and names, never an extension's own settings, a sign-in or a key; of settings only [SetupLine]'s. Kept by StreamLah Assistant under a
+ * link. Of extensions only addresses and names, never an extension's own settings, a sign-in or a key; of settings only [SetupLine]'s. Kept by Movies Streaming Assistant under a
  * code of six letters ([Packs]); a link to it opens the page where the other chooses what to take ([TakePackPage]).
  */
 @Serializable data class Pack(
@@ -141,7 +141,7 @@ fun Pack.keyed(): Set<String> = (lists.filter { mayHoldKeys(it.url) }.map { pack
     nuvio.filter { mayHoldKeys(it.url) }.map { packNuvioKey(it.url) } + music.filter { mayHoldKeys(it.url) }.map { packMusicKey(it.url) } + live.filter { mayHoldKeys(it.url) }.map { packLiveKey(it.url) } +
     websites.filter { mayHoldKeys(it.url) }.map { packSiteKey(it.url) }).toSet()
 
-/** A shared set's code from what was typed or pasted: "ABC 234", its link, or streamlah://pack?code=…; null for anything else. */
+/** A shared set's code from what was typed or pasted: "ABC 234", its link, or moviesstreaming://pack?code=…; null for anything else. */
 fun packCode(raw: String?): String? {
     val t = raw?.trim() ?: return null
     val c = (if ("/pack/" in t) t.substringAfter("/pack/") else if ("code=" in t) t.substringAfter("code=") else t).substringBefore('?').substringBefore('&').removeSuffix(".json").trimEnd('/')
@@ -151,7 +151,7 @@ fun packCode(raw: String?): String? {
 object Packs {
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNulls = false; encodeDefaults = false }
     fun link(code: String) = "$ASSISTANT/pack/$code"
-    /** The set kept by StreamLah Assistant: its code, or why it couldn't be. */
+    /** The set kept by Movies Streaming Assistant: its code, or why it couldn't be. */
     suspend fun make(platform: Platform, p: Pack, server: String = ASSISTANT): Pair<String?, String?> = try {
         val a = withTimeout(20_000) { platform.send("$server/pack", mapOf("content-type" to "application/json"), json.encodeToString(p.copy(code = null))) }
         val o = runCatching { Json.parseToJsonElement(a.text).jsonObject }.getOrNull()
@@ -172,5 +172,5 @@ object Packs {
     } catch (e: CancellationException) { if (e is kotlinx.coroutines.TimeoutCancellationException) null to tr("The set can't be reached. Try again") else throw e } catch (_: Throwable) { null to tr("The set can't be reached. Try again") }
 
     /** What to send with the link: its name and what it has, then the link alone on a line, as chat apps make a link of it only so. */
-    fun message(p: Pack, code: String) = listOf(if (p.name.isNotBlank()) tr("{1}, for Streamlah: {2}", p.name, p.says) else tr("My Streamlah setup: {1}", p.says), tr("Code of the set: {1}", prettyParty(code)), link(code)).joinToString("\n")
+    fun message(p: Pack, code: String) = listOf(if (p.name.isNotBlank()) tr("{1}, for Movies Streaming: {2}", p.name, p.says) else tr("My Movies Streaming setup: {1}", p.says), tr("Code of the set: {1}", prettyParty(code)), link(code)).joinToString("\n")
 }

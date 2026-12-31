@@ -1,8 +1,8 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlin.test.*
 
-/** Streamlah TV ([Lite]): only films, anime and shorts shown, the person's choices untouched, its own APK. */
+/** Movies Streaming TV ([Lite]): only films, anime and shorts shown, the person's choices untouched, its own APK. */
 class LiteTest {
     @AfterTest fun off() { Lite.on = false }
 
@@ -26,15 +26,15 @@ class LiteTest {
     }
 
     @Test fun eachAppTakesItsOwnApk() {
-        val names = listOf("streamlah-android-arm64-v8a-v1.5.0.apk", "streamlah-android-armeabi-v7a-v1.5.0.apk",
-            "streamlah-android-tv-64bit-v1.5.0.apk", "streamlah-android-tv-32bit-v1.5.0.apk", "Streamlah-1.5.0-mac.dmg")
-        assertEquals("streamlah-android-tv-32bit-v1.5.0.apk", updateApk(names, wide = false, tv = true))
-        assertEquals("streamlah-android-tv-64bit-v1.5.0.apk", updateApk(names, wide = true, tv = true))
-        assertEquals("streamlah-android-armeabi-v7a-v1.5.0.apk", updateApk(names, wide = false, tv = false))
-        assertEquals("streamlah-android-arm64-v8a-v1.5.0.apk", updateApk(names, wide = true, tv = false))
-        // Apps up to 1.4.1 take the first APK with their chip's word in it, whatever the order: never Streamlah TV's.
-        for (chip in listOf("arm64-v8a", "armeabi-v7a")) assertEquals(listOf("streamlah-android-$chip-v1.5.0.apk"), names.filter { chip in it })
-        // A release from before Streamlah TV: the phones' app, as before.
-        assertEquals("streamlah-android-armeabi-v7a-v1.5.0.apk", updateApk(names.filter { "-tv-" !in it }, wide = false, tv = true))
+        val names = listOf("moviesstreaming-android-arm64-v8a-v1.5.0.apk", "moviesstreaming-android-armeabi-v7a-v1.5.0.apk",
+            "moviesstreaming-android-tv-64bit-v1.5.0.apk", "moviesstreaming-android-tv-32bit-v1.5.0.apk", "Movies Streaming-1.5.0-mac.dmg")
+        assertEquals("moviesstreaming-android-tv-32bit-v1.5.0.apk", updateApk(names, wide = false, tv = true))
+        assertEquals("moviesstreaming-android-tv-64bit-v1.5.0.apk", updateApk(names, wide = true, tv = true))
+        assertEquals("moviesstreaming-android-armeabi-v7a-v1.5.0.apk", updateApk(names, wide = false, tv = false))
+        assertEquals("moviesstreaming-android-arm64-v8a-v1.5.0.apk", updateApk(names, wide = true, tv = false))
+        // Apps up to 1.4.1 take the first APK with their chip's word in it, whatever the order: never Movies Streaming TV's.
+        for (chip in listOf("arm64-v8a", "armeabi-v7a")) assertEquals(listOf("moviesstreaming-android-$chip-v1.5.0.apk"), names.filter { chip in it })
+        // A release from before Movies Streaming TV: the phones' app, as before.
+        assertEquals("moviesstreaming-android-armeabi-v7a-v1.5.0.apk", updateApk(names.filter { "-tv-" !in it }, wide = false, tv = true))
     }
 }

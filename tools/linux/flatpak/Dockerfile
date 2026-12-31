@@ -1,4 +1,4 @@
-# What tools/linux-flatpak.sh makes StreamLah's Flatpak with, and tries it in: Flatpak itself, the GNOME runtime
+# What tools/linux-flatpak.sh makes Movies Streaming's Flatpak with, and tries it in: Flatpak itself, the GNOME runtime
 # the app runs on (from Flathub; Freedesktop's with WebKitGTK, which websites open with) and a screen of its own (Xvfb) for the app's own check.
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive

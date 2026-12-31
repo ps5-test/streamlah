@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -25,7 +25,7 @@ enum class Media(val word: String, val short: String, val tint: Long) {
 }
 
 /**
- * Streamlah TV ([Platform.lite]): only [media] are shown, the rest kept as they are (in [Prefs.hiddenMedia] nothing changes, what
+ * Movies Streaming TV ([Platform.lite]): only [media] are shown, the rest kept as they are (in [Prefs.hiddenMedia] nothing changes, what
  * syncs is the same), so a phone beside it still has its manga and music.
  */
 object Lite { var on = false; val media = setOf(Media.Films, Media.Anime, Media.Shorts) }
@@ -126,7 +126,7 @@ fun Prefs.offTop(s: Source, m: Media): Prefs {
 
 /** The categories the person keeps; Music too where its tab was left out before there were categories. */
 fun Prefs.mediaShown() = Media.entries.filter { (!Lite.on || it in Lite.media) && it !in hiddenMedia && !(it == Media.Music && Tab.Music in hiddenTabs) && (it != Media.Audiobooks || Books.here()) }.ifEmpty { listOf(Media.Films) }
-/** Those of Streamlah TV's pill (Home, Library, Search): none with one Home for everything ([Prefs.categories]), where there is nothing to choose. */
+/** Those of Movies Streaming TV's pill (Home, Library, Search): none with one Home for everything ([Prefs.categories]), where there is nothing to choose. */
 fun Prefs.mediaPill() = if (categories) mediaShown() else emptyList()
 /** The categories to choose among (Settings, editing the switcher): Audiobooks only once a source is in it. */
 fun mediaChoices() = Media.entries.filter { (!Lite.on || it in Lite.media) && (it != Media.Audiobooks || Books.here()) }
@@ -176,9 +176,9 @@ fun Prefs.aside(t: Title, s: Source, m: Media): Boolean {
 }
 
 /**
- * The APK an Android update takes from a release's [names]: its chip family's ([wide] 64-bit), Streamlah TV's ("-tv-" in its name)
- * where [tv], else the phones' app. A release without Streamlah TV's gives a TV the phones' app, as before.
- * Streamlah TV's say 64bit and 32bit, never the chip's own word: apps up to 1.4.1 take the first APK with that word in it.
+ * The APK an Android update takes from a release's [names]: its chip family's ([wide] 64-bit), Movies Streaming TV's ("-tv-" in its name)
+ * where [tv], else the phones' app. A release without Movies Streaming TV's gives a TV the phones' app, as before.
+ * Movies Streaming TV's say 64bit and 32bit, never the chip's own word: apps up to 1.4.1 take the first APK with that word in it.
  */
 fun updateApk(names: List<String>, wide: Boolean, tv: Boolean): String? {
     val apks = names.filter { it.endsWith(".apk") }

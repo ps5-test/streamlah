@@ -1,4 +1,4 @@
-package com.streamlah
+package com.moviesstreaming
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -381,12 +381,12 @@ private fun PackTicket(code: String, p: Pack, first: FocusRequester, said: Outco
                 Box(Modifier.background(Color(0xFFF5F1E8), RoundedCornerShape(14.dp)).padding(8.dp)) { QrPicture(Packs.link(code), 108.dp) }
                 Column(Modifier.weight(1f)) {
                     Txt(prettyParty(code), type.title.copy(fontFamily = FontFamily.Monospace, letterSpacing = 3.sp, fontSize = 30.sp, lineHeight = 34.sp))
-                    Txt(tr("Others open the link, or enter this code in Streamlah under Settings, Share setup."), type.small, Modifier.padding(top = 6.dp), 5)
+                    Txt(tr("Others open the link, or enter this code in Movies Streaming under Settings, Share setup."), type.small, Modifier.padding(top = 6.dp), 5)
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(tr("Copy link"), Icons.copy, Look.Primary, Modifier.weight(1f).focusRequester(first)) { tell(if (store.platform.copy(Packs.message(p, code))) good(tr("Link copied. Send it to a friend: it opens Streamlah on this set")) else bad(tr("This device can't copy. Show the picture or the code instead"))) }
+            Button(tr("Copy link"), Icons.copy, Look.Primary, Modifier.weight(1f).focusRequester(first)) { tell(if (store.platform.copy(Packs.message(p, code))) good(tr("Link copied. Send it to a friend: it opens Movies Streaming on this set")) else bad(tr("This device can't copy. Show the picture or the code instead"))) }
             if (store.platform.sharesText) Button(tr("Share"), Icons.link, Look.Plain, Modifier.weight(1f)) { if (!store.platform.shareText(Packs.message(p, code))) tell(bad(tr("This device can't copy. Show the picture or the code instead"))) }
         }
         said?.let { Said(it) }
@@ -504,7 +504,7 @@ fun SharePackPage(nav: Nav) {
     val bare = groups.isEmpty()
     // Come from extensions, or a category's sources: those first.
     val swapped = from is ShareFrom.Extensions || from is ShareFrom.Category
-    val told = tr("The link holds only what is chosen here, kept on Streamlah's server for anyone with the code: never your profile, history, lists, sign-ins or keys, an extension's own settings, or whether NSFW shows. Addresses that may hold your own keys are left out unless you choose them.")
+    val told = tr("The link holds only what is chosen here, kept on Movies Streaming's server for anyone with the code: never your profile, history, lists, sign-ins or keys, an extension's own settings, or whether NSFW shows. Addresses that may hold your own keys are left out unless you choose them.")
     Box(Modifier.fillMaxSize().ground(), Alignment.TopCenter) {
         BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) { val two = wide && maxWidth >= 900.dp
         Margins(150.dp, 110.dp) { val middle = centred(if (two && tab == 0 && made == null) 1180.dp else 820.dp, edge); LazyColumn(Modifier.fillMaxSize().then(middle.modifier).focusGroup().scrollBar(list), list, contentPadding = PaddingValues(middle.side, 28.dp + barHeight(), middle.side, 120.dp)) { grouped(10.dp) {
@@ -592,7 +592,7 @@ fun TakePackPage(s: Screen.TakePack, nav: Nav) {
                 val undo = store.setupBack?.takeIf { it.code == s.code && it.profile == store.saved.profile }
                 KitCard(if (s.done != null) tr("Added") else tr("Shared with you"), p.says) {
                     val n = if (s.done != null) 0 else todo?.let { it.listCount + it.extensionCount + it.websites.size + it.setup.size } ?: 0
-                    Button(if (working) store.doing ?: tr("One moment") else if (n == 0 && s.done != null) tr("Done") else tr("Add to my Streamlah"), if (working) null else if (n == 0 && s.done != null) Icons.check else Icons.download, Look.Primary, Modifier.fillMaxWidth().focusRequester(first), enabled = working || n > 0 || s.done != null) {
+                    Button(if (working) store.doing ?: tr("One moment") else if (n == 0 && s.done != null) tr("Done") else tr("Add to my Movies Streaming"), if (working) null else if (n == 0 && s.done != null) Icons.check else Icons.download, Look.Primary, Modifier.fillMaxWidth().focusRequester(first), enabled = working || n > 0 || s.done != null) {
                         if (working) return@Button
                         if (n == 0) { nav.pop(); return@Button }
                         val t = todo ?: return@Button

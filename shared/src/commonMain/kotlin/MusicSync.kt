@@ -1,10 +1,10 @@
-package com.streamlah
+package com.moviesstreaming
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /*
- * A profile's music between StreamLah devices, in sealed entries of StreamLah's own, as its collections are: a liked
+ * A profile's music between Movies Streaming devices, in sealed entries of Movies Streaming's own, as its collections are: a liked
  * song, an artist followed (or an album or playlist saved), a playlist's name, each of its songs and where in it, and
  * what was played lately (one entry, the latest few), the lists kept downloaded (one entry each) and the choices of how songs
  * downloaded elsewhere come (one entry, sent only once they aren't as they begin). SkyStream Dev passes over them.
