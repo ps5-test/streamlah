@@ -79,12 +79,14 @@ fun askDownload(store: Store, nav: Nav, t: Title, choices: List<Pair<String, Lis
 }
 
 /** Its streams to choose one from, listed as they are found; each shows its size as it is asked for. */
-private fun chooseStream(store: Store, nav: Nav, scope: CoroutineScope, t: Title, episode: Episode, film: Boolean, onPick: (Stream) -> Unit) {
+private fun chooseStream(store: Store, nav: Nav, scope: CoroutineScope, t: Title, episode: Episode, film: Boolean, source: Deferred<List<Stream>>, onDone: () -> Unit = {}, onPick: (Stream) -> Unit) {
     val rows = mutableStateListOf<Pair<String, () -> Unit>>()
     val found = ArrayList<Stream>()
     val bytes = mutableStateMapOf<Int, String>()
     val asking = mutableStateOf(true)
     var chosen = false
+    // Only a few sizes are asked of their servers at once: hundreds at once made the phone freeze.
+    val gates = Semaphore(4)
     val about = listOfNotNull(t.year?.toString(), episode.takeIf { it.season != null || it.number != null }?.full()).joinToString("  ·  ").ifEmpty { null }
     val sheet = Sheet(tr("Which stream?"), tr("Asking for its streams"), rows, coming = { asking.value }, streams = true,
         stream = { found.getOrNull(it) }, aside = { bytes[it] }, about = t, aboutNote = about)
@@ -93,21 +95,22 @@ private fun chooseStream(store: Store, nav: Nav, scope: CoroutineScope, t: Title
         if (found.any { it.url == l.url }) return
         val i = found.size
         found += l
-        rows += listOfNotNull(l.name, l.quality.takeIf { it > 0 && !l.name.contains("${it}p", true) }?.let { "${it}p" }).joinToString("  ·  ") to { chosen = true; onPick(l) }
-        scope.launch { runCatching { withTimeoutOrNull(25_000) { store.streamBytes(l, 0) } }.getOrNull()?.takeIf { it > 0 }?.let { bytes[i] = sizeText(it) } }
+        rows += listOfNotNull(l.name, l.quality.takeIf { it > 0 && !l.name.contains("${it}p", true) }?.let { "${it}p" }).joinToString("  ·  ") to { chosen = true; onPick(l); onDone() }
+        scope.launch { gates.withPermit { runCatching { withTimeoutOrNull(25_000) { store.streamBytes(l, 0) } }.getOrNull()?.takeIf { it > 0 }?.let { bytes[i] = sizeText(it) } } }
     }
     nav.sheet = sheet
     val job = scope.launch {
         var why: String? = null
-        val got = try { store.linksAsFound(t, episode.data) { l, _ -> l?.let(::add) } } catch (e: CancellationException) { throw e } catch (e: Throwable) { why = (e as? EngineError)?.message; null }
-        got?.links?.forEach(::add)
+        // The same search the download panel already asked for: asking again ran every scraper twice and stalled the phone.
+        val got = try { source.await() } catch (e: CancellationException) { throw e } catch (e: Throwable) { why = (e as? EngineError)?.message; null }
+        got?.forEach(::add)
         asking.value = false
         if (found.isEmpty() && nav.sheet === sheet) {
             nav.sheet = null; nav.closedSheet++
-            store.notice = why ?: if (got?.links?.any { it.torrent } == true) store.torrents.unsaveable() else tr("No streams to download")
+            store.notice = why ?: tr("No streams to download")
         }
     }
-    scope.launch { snapshotFlow { nav.sheet === sheet }.first { !it }; job.cancel() }
+    scope.launch { snapshotFlow { nav.sheet === sheet }.first { !it }; job.cancel(); onDone() }
 }
 
 /** Room kept free on the device: below it a download stops (see [Downloads]). */
@@ -128,6 +131,8 @@ fun BoxScope.DownloadPanel(a: DownloadAsk, nav: Nav, slide: Modifier) {
     var picking by remember { mutableStateOf(false) }
     // The subtitles' languages, chosen in the panel's place too.
     var choosingSubs by remember { mutableStateOf(false) }
+    // The list of streams is open in place of this panel: the panel stays remembered (its search isn't run again), but is not drawn under the list.
+    var choosingSource by remember { mutableStateOf(false) }
     var langs by remember { mutableStateOf(downloadLangs(store.prefs)) }
     var translate by remember { mutableStateOf(store.prefs.downloadTranslate) }
     var translateFrom by remember { mutableStateOf(store.prefs.downloadTranslateFrom) }
@@ -215,7 +220,7 @@ fun BoxScope.DownloadPanel(a: DownloadAsk, nav: Nav, slide: Modifier) {
     // What was watched and is downloaded: room to be had.
     val watched = all.all.filter { d -> d.state == Saved2.Done && d.song == null && store.marks(d.title)[d.episode.id] == 1f }
     val go = remember { FocusRequester() }
-    LaunchedEffect(Unit) { go.take() }
+    LaunchedEffect(choosingSource) { if (!choosingSource) go.take() }
     fun begin() {
         if (!a.reading) store.setPrefs { it.copy(downloadSize = wanted, downloadLarger = larger) }
         if (list.isEmpty()) return
@@ -223,7 +228,7 @@ fun BoxScope.DownloadPanel(a: DownloadAsk, nav: Nav, slide: Modifier) {
             readIn = store.downloads.readInFor(a.t))
         close()
     }
-    Drawer(::close, slide, 420.dp, .85f, fit = true, modifier = Modifier.padding(bottom = 24.dp), arrangement = Arrangement.spacedBy(10.dp)) {
+    if (!choosingSource) Drawer(::close, slide, 420.dp, .85f, fit = true, modifier = Modifier.padding(bottom = 24.dp), arrangement = Arrangement.spacedBy(10.dp)) {
         if (picking) EpisodePicker(a.pool, custom.orEmpty(), a.reading, a.hint, { e -> all.of(a.t, e.data) != null }, { e -> store.marks(a.t)[e.id] == 1f }, { custom = it }) { picking = false }
         else if (choosingSubs) SubtitleChooser(nav, langs, has, inVideo.orEmpty(), sourceName(store, a.t), translate, translateFrom, { langs = it }, { translate = !translate }, { translateFrom = it }) {
             // Remembered for the next download on this device; as the person's own language says while it is that and English.
@@ -276,7 +281,8 @@ fun BoxScope.DownloadPanel(a: DownloadAsk, nav: Nav, slide: Modifier) {
             val more = listOfNotNull<MenuRow>(
                 if (!a.reading) MenuRow(tr("Subtitles"), Icons.captions, value = if (langs.isEmpty()) tr("None") else langs.joinToString(", ") { tr(it) }, opens = true) { choosingSubs = true } else null,
                 if (!a.reading) MenuRow(tr("Download source"), Icons.lines, value = chosenName ?: tr("Best available"), opens = true) {
-                    chooseStream(store, nav, store.scope, a.t, list.first(), a.film) { stream ->
+                    choosingSource = true
+                    chooseStream(store, nav, store.scope, a.t, list.first(), a.film, found!!, onDone = { choosingSource = false }) { stream ->
                         chosenName = stream.name
                         chosenQuality = if (stream.quality > 0) stream.quality else if (wanted == 0) 0 else wanted
                         if (chosenQuality == 0) wanted = 0

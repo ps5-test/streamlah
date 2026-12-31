@@ -1531,6 +1531,7 @@ fun heldStream(store: Store, scope: kotlinx.coroutines.CoroutineScope, t: Title,
     val mine = listOfNotNull<Pair<androidx.compose.ui.graphics.vector.ImageVector, Pair<String, () -> Unit>>>(
         Icons.link to (tr("Copy the link") to copyLink),
         Icons.copy to (tr("Copy the name") to { copied(l.name, tr("Name copied")) }),
+        if (!l.torrent && l.url.startsWith("http")) Icons.search to (tr("Check link") to { LinkChecks.check(store, l, tell = true) }) else null,
         save?.let { Icons.download to (tr("Download this stream") to it) },
         if (other) Icons.elsewhere to (tr("Play in another app") to playOther) else null,
         if (elsewhere && p.androidHost && !l.drm) Icons.box to (tr("Download in another app") to { if (!p.downloadElsewhere(l, t.name)) store.notice = tr("There is no app here to download with") }) else null,

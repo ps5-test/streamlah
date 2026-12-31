@@ -428,6 +428,11 @@ interface Platform {
     val soundFiles: SoundFiles? get() = null
     /** Whether a stream's server answers with something to play: a few bytes are asked for. */
     suspend fun reach(stream: Stream): Reach
+    /**
+     * Checks [stream] without keeping it: whether it opens and which sound tracks it has, as their languages/names (English as
+     * "English"). Used by the on-demand "Check link" button; slow work stays off the main thread.
+     */
+    suspend fun probeLink(stream: Stream): LinkProbe = LinkProbe(reach(stream) in setOf(Reach.Yes, Reach.Slow), emptyList(), null)
     /** [zoom]: the picture made larger by hand, where it plays. */
     @Composable fun Video(player: Player, modifier: Modifier, zoom: Zoom = Zoom())
     /** Of this device's players, the one the person sees: picture in picture and the sound are its. */
@@ -533,6 +538,11 @@ interface Platform {
 }
 
 enum class Way { Wide, Tall }
+
+/** What checking one stream found: whether it opens, its sound tracks' languages, and why it failed where it did. */
+data class LinkProbe(val working: Boolean, val audio: List<String> = emptyList(), val error: String? = null) {
+    val hasEnglish: Boolean get() = audio.any { it.equals("English", true) || spokenIn(it) == "English" }
+}
 
 /** [auto]: leaving the app makes the window. [mine]: what plays is theirs to change. */
 class Floats(val auto: Boolean, val going: Boolean, val ratio: Float, val mine: Boolean, val onToggle: () -> Unit, val onStep: (Int) -> Unit)

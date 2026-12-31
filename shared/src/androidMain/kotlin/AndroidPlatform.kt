@@ -46,6 +46,7 @@ import coil3.toBitmap
 import dev.akash.cs3engine.android.EngineHost
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.awaitClose
+import kotlin.coroutines.resume
 import kotlinx.coroutines.sync.withLock
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -531,6 +532,45 @@ class AndroidPlatform(private val context: Context, scope: CoroutineScope) : Pla
         repeat(50) { if (echoes(url)) return@withContext TorrentServer(url, token).also { torr = it }; delay(200) }
         null
     } }
+    // On-demand link check: opens the stream silently in a throwaway player until it can play, and reports its sound tracks.
+    override suspend fun probeLink(stream: Stream): LinkProbe = withContext(Dispatchers.Main) {
+        if (!stream.url.startsWith("http", true)) return@withContext LinkProbe(false, error = tr("Not a web link"))
+        val red = try { host.videoInterceptor(stream.url) } catch (_: Throwable) { null }
+        val client = if (red == null) http else http.newBuilder().addInterceptor { c -> try { red.intercept(c) } catch (e: IOException) { throw e } catch (t: Throwable) { throw IOException(t) } }.build()
+        val source = ResolvingDataSource.Factory(OkHttpDataSource.Factory(client)) { spec ->
+            spec.buildUpon().setHttpRequestHeaders(requestHeaders(stream.headers, spec.httpRequestHeaders, AGENT)).build()
+        }
+        val factory = DefaultMediaSourceFactory(DefaultDataSource.Factory(context, source), Extractors())
+        val p = try { ExoPlayer.Builder(context).setMediaSourceFactory(factory).setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(2_500, 8_000, 500, 1_000).build()).build() } catch (_: Throwable) { return@withContext LinkProbe(false, error = tr("Could not start the check")) }
+        p.volume = 0f
+        val got = withTimeoutOrNull(15_000) {
+            suspendCancellableCoroutine<LinkProbe> { cont ->
+                val listener = object : androidx.media3.common.Player.Listener {
+                    var done = false
+                    fun finish(ok: Boolean, err: String? = null) {
+                        if (done) return; done = true
+                        val audio = LinkedHashSet<String>()
+                        for (g in p.currentTracks.groups) if (g.type == C.TRACK_TYPE_AUDIO) for (i in 0 until g.length) {
+                            val f = g.getTrackFormat(i)
+                            val raw: String? = f.language?.trim()?.takeIf { it.isNotEmpty() && !it.equals("und", true) && !it.equals("unknown", true) }
+                            val n = languageNamed(raw) ?: f.label?.trim()?.takeIf { it.isNotEmpty() && !it.equals("und", true) }
+                            if (!n.isNullOrBlank()) audio += n
+                        }
+                        if (cont.isActive) cont.resume(LinkProbe(ok, audio.toList(), err))
+                    }
+                    override fun onPlaybackStateChanged(state: Int) { if (state == androidx.media3.common.Player.STATE_READY) finish(true) }
+                    override fun onPlayerError(error: PlaybackException) { finish(false, error.errorCodeName ?: error.message ?: tr("Didn't play")) }
+                }
+                p.addListener(listener)
+                cont.invokeOnCancellation { runCatching { p.removeListener(listener) } }
+                val item = MediaItem.Builder().setUri(stream.url).setMimeType(when (stream.type) { "M3U8" -> MimeTypes.APPLICATION_M3U8; "DASH" -> MimeTypes.APPLICATION_MPD; else -> null }).build()
+                p.setMediaItem(item)
+                p.prepare()
+            }
+        }
+        withContext(Dispatchers.Main) { runCatching { p.release() } }
+        got ?: LinkProbe(false, error = tr("Timed out"))
+    }
     override suspend fun reach(stream: Stream): Reach = withContext(Dispatchers.IO) {
         try {
             val own = host.videoInterceptor(stream.url)

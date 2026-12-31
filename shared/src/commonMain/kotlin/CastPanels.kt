@@ -227,6 +227,7 @@ internal fun CastStreamCard(link: Stream, face: StreamFace?, sourceName: String?
             StreamBadges(badges, Modifier.padding(top = 2.dp), named = false)
             val extra = listOfNotNull(if (on) tr("Chosen") else if (defaultTag) tr("Default") else null, if (link.torrent) tr("Torrent") else null, link.type.takeIf { it.isNotBlank() && it.uppercase() !in setOf("VIDEO", "HLS", "M3U8", "DASH") })
             if (extra.isNotEmpty()) Txt(extra.joinToString("  ·  "), type.small.copy(color = if (on) Ink.pandan else Ink.mute), maxLines = 2)
+            LinkCheckBadge(link, Modifier.padding(top = 4.dp))
         }
         if (sizeText != null) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Txt(sizeText, type.label.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold), maxLines = 1)

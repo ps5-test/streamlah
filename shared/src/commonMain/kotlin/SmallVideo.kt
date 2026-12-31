@@ -36,6 +36,8 @@ fun SmallVideoTest(
     val type = LocalType.current
     val player = store.platform.rememberPreview() ?: return
     var sound by remember { mutableStateOf(false) }
+    // 5× speed for skimming a long stream; the ±5 second keys jump while playing at any speed.
+    var fast by remember { mutableStateOf(false) }
     // Which panel is open under the picture: subtitles, sound, or none.
     var open by remember { mutableStateOf<String?>(null) }
     val allSubs = remember(subtitles) { subtitles.filter { it.url.isNotBlank() }.distinctBy { it.url } }
@@ -77,6 +79,7 @@ fun SmallVideoTest(
         if (t != null) { player.selectSubtitle(t.id); wantSubLang = null }
     }
     LaunchedEffect(player, sound) { runCatching { player.mute(!sound) } }
+    LaunchedEffect(player, fast) { runCatching { player.changeSpeed(if (fast) 5f else 1f) } }
     val shape = RoundedCornerShape(14.dp)
     Column(modifier.then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Box(
@@ -106,11 +109,16 @@ fun SmallVideoTest(
             }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            TextKey("−5s", tr("Back 5 seconds")) { runCatching { player.seekTo((player.positionMs - 5_000).coerceAtLeast(0)) } }
             VideoKey(if (player.playing) Icons.pause else Icons.play, if (player.playing) tr("Pause") else tr("Play")) { runCatching { player.toggle() } }
+            TextKey("+5s", tr("Forward 5 seconds")) { runCatching { player.seekTo(player.positionMs + 5_000) } }
+            TextKey("5×", tr("5× speed"), on = fast) { fast = !fast }
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             VideoKey(if (sound) PlayerIcons.sound else PlayerIcons.mute, if (sound) tr("Mute") else tr("Unmute")) { sound = !sound }
             VideoKey(PlayerIcons.captions, tr("Subtitles"), on = open == "subs") { open = if (open == "subs") null else "subs" }
             VideoKey(PlayerIcons.audio, tr("Audio track"), on = open == "audio") { open = if (open == "audio") null else "audio" }
-            Txt(clock(player.positionMs), type.small.copy(fontSize = 10.sp, color = Ink.mute), Modifier.weight(1f), maxLines = 1)
+            Txt(if (fast) clock(player.positionMs) + "  ·  5×" else clock(player.positionMs), type.small.copy(fontSize = 10.sp, color = Ink.mute), Modifier.weight(1f), maxLines = 1)
         }
         val panel = open
         if (panel != null) Column(
@@ -165,4 +173,14 @@ private fun VideoKey(icon: ImageVector, said: String, on: Boolean = false, onCli
         Modifier.pressable(15.dp, onClick = onClick).size(30.dp).background(if (on) Ink.pandan else Ink.raised, RoundedCornerShape(15.dp)).border(1.dp, if (on) Ink.pandan else Ink.line, RoundedCornerShape(15.dp)),
         Alignment.Center,
     ) { Icon(icon, 15.dp, if (on) Ink.on else Ink.ivory) }
+}
+
+/** A short word on a round key (the ±5 second jumps and the 5× speed switch), as small as the icon keys. */
+@Composable
+private fun TextKey(label: String, said: String, on: Boolean = false, onClick: () -> Unit) {
+    val type = LocalType.current
+    Box(
+        Modifier.pressable(15.dp, onClick = onClick).height(30.dp).widthIn(min = 34.dp).background(if (on) Ink.pandan else Ink.raised, RoundedCornerShape(15.dp)).border(1.dp, if (on) Ink.pandan else Ink.line, RoundedCornerShape(15.dp)).padding(horizontal = 6.dp),
+        Alignment.Center,
+    ) { Txt(label, type.small.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (on) Ink.on else Ink.ivory), maxLines = 1) }
 }
