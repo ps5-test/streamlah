@@ -27,7 +27,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 
 val FOOTBALL_REFRESH = listOf(0, 15, 30, 60, 120)
 val MOVIE_COUNTS = listOf(12, 18, 24, 36, 48)
@@ -35,11 +40,11 @@ val MOVIE_COUNTS = listOf(12, 18, 24, 36, 48)
 /** One line under Home page in Settings, saying which sections are on. */
 fun homePageSummary(store: Store): String? {
     val e = store.prefs.extras
-    val on = listOfNotNull(if (e.footballOn) tr("Football") else null, if (e.newMoviesOn) tr("New movies") else null)
+    val on = listOfNotNull(if (e.footballOn) tr("Football") else null, if (e.popularOn) tr("Popular") else null, if (e.newMoviesOn) tr("New movies") else null)
     return when {
         on.isEmpty() -> tr("Off")
         on.size == 1 -> on[0]
-        else -> tr("Football and new movies")
+        else -> on.joinToString(", ")
     }
 }
 
@@ -57,9 +62,11 @@ fun NewHomeScreen(nav: Nav) {
     val extras = store.prefs.extras
     val football = store.football
     val movies = store.movies
+    val popular = store.popular
     LaunchedEffect(Unit) {
         football.refresh(false)
         movies.refresh(false)
+        popular.refresh(false)
     }
     val every = extras.footballRefresh
     LaunchedEffect(every) {
@@ -67,6 +74,11 @@ fun NewHomeScreen(nav: Nav) {
             delay(every * 1000L)
             football.refresh(true)
         }
+    }
+    // Only the sections this Home really has, in the order and visibility chosen in Settings, and only when switched on.
+    val parts = store.prefs.homeOrder().filter {
+        it in setOf(HomePart.Football, HomePart.Popular, HomePart.NewMovies) && it !in store.prefs.homeOff &&
+            when (it) { HomePart.Football -> extras.footballOn; HomePart.Popular -> extras.popularOn; HomePart.NewMovies -> extras.newMoviesOn; else -> false }
     }
     Box(Modifier.fillMaxSize().ground()) {
         Margins(60.dp, 64.dp) {
@@ -79,21 +91,21 @@ fun NewHomeScreen(nav: Nav) {
                 item(key = "home-header", contentType = 0) {
                     HomeTopBar(
                         wide = wide,
-                        loading = football.loading || movies.loading,
-                        onRefresh = { football.refresh(true); movies.refresh(true) },
+                        loading = football.loading || movies.loading || popular.loading,
+                        onRefresh = { football.refresh(true); movies.refresh(true); popular.refresh(true) },
                         onSettings = { nav.openSetting(Part.HomePage) },
                     )
                 }
-                if (extras.footballOn) item(key = "home-football", contentType = 1) {
-                    FootballSection(store, nav, wide)
+                for (part in parts) when (part) {
+                    HomePart.Football -> item(key = "home-football", contentType = 1) { FootballSection(store, nav, wide) }
+                    HomePart.Popular -> item(key = "home-popular", contentType = 2) { PopularSection(store, nav, wide) }
+                    HomePart.NewMovies -> item(key = "home-new-movies", contentType = 3) { NewMoviesSection(store, nav, wide) }
+                    else -> {}
                 }
-                if (extras.newMoviesOn) item(key = "home-new-movies", contentType = 2) {
-                    NewMoviesSection(store, nav, wide)
-                }
-                if (!extras.footballOn && !extras.newMoviesOn) item(key = "home-off", contentType = 3) {
+                if (parts.isEmpty()) item(key = "home-off", contentType = 4) {
                     HomeEmptyCard(
                         title = tr("No Home sections are on"),
-                        body = tr("Turn Live football or New movies back on in Home page settings."),
+                        body = tr("Turn Live football, Popular movies and series, or New movies back on in Home page settings, or show them under Home rows."),
                         action = tr("Home page settings"),
                         icon = Icons.settings,
                         primary = true,
@@ -123,7 +135,7 @@ private fun HomeTopBar(wide: Boolean, loading: Boolean, onRefresh: () -> Unit, o
 private fun HomeTopActions(loading: Boolean, onRefresh: () -> Unit, onSettings: () -> Unit) {
     LRow(Modifier, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         HomePillButton(if (loading) tr("Updating…") else tr("Refresh"), Icons.refresh) { if (!loading) onRefresh() }
-        HomePillButton(tr("Home settings"), Icons.settings) { onSettings() }
+        HomePillButton(tr("Settings"), Icons.settings) { onSettings() }
     }
 }
 
@@ -146,14 +158,15 @@ private fun HomePillButton(text: String, icon: ImageVector? = null, primary: Boo
 }
 
 @Composable
-private fun HomeSectionHead(title: String, subtitle: String, action: String? = null, onAction: (() -> Unit)? = null) {
+private fun HomeSectionHead(title: String, subtitle: String, action: String? = null, onAction: (() -> Unit)? = null, collapsed: Boolean = false, onToggle: (() -> Unit)? = null) {
     val type = LocalType.current
-    LRow(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    LRow(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
             Txt(title, type.row, maxLines = 1)
             if (subtitle.isNotBlank()) Txt(subtitle, type.small.copy(fontWeight = FontWeight.Normal), maxLines = 2)
         }
         if (action != null && onAction != null) HomePillButton(action, Icons.forward) { onAction() }
+        if (onToggle != null) HomePillButton(if (collapsed) tr("Expand") else tr("Collapse"), if (collapsed) Icons.down else Icons.up) { onToggle() }
     }
 }
 
@@ -226,34 +239,44 @@ private fun FootballSection(store: Store, nav: Nav, wide: Boolean) {
     }
     val liveCount = remember(feed.matches) { feed.matches.count { it.state == "in" } }
     val cardW = if (wide) 300.dp else 250.dp
+    val collapsed = store.prefs.extras.footballCollapsed
     Column(Modifier.fillMaxWidth()) {
-        HomeSectionHead(tr("Live football"), tr("Today's matches, live first"), tr("Leagues")) { nav.push(Screen.FootballLeagues) }
-        LRow(Modifier.padding(bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            HomeChip(tr("All"), filter == 0, feed.matches.size) { filter = 0 }
-            HomeChip(tr("Live"), filter == 1, liveCount) { filter = 1 }
-            HomeChip(tr("My leagues"), filter == 2, following.size) { filter = 2 }
-        }
-        when {
-            shown.isNotEmpty() -> LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                itemsIndexed(shown, key = { _, m -> m.id }) { _, match ->
-                    FootballMatchCard(match, cardW) { nav.push(Screen.Match(match)) }
-                }
+        HomeSectionHead(
+            title = tr("Live football"),
+            subtitle = if (collapsed) tr("{1} matches today · collapsed", feed.matches.size) else tr("Today's matches, live first"),
+            action = tr("Leagues"),
+            onAction = { nav.push(Screen.FootballLeagues) },
+            collapsed = collapsed,
+            onToggle = { store.setPrefs { it.copy(extras = it.extras.copy(footballCollapsed = !it.extras.footballCollapsed)) } },
+        )
+        if (!collapsed) {
+            LRow(Modifier.padding(bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                HomeChip(tr("All"), filter == 0, feed.matches.size) { filter = 0 }
+                HomeChip(tr("Live"), filter == 1, liveCount) { filter = 1 }
+                HomeChip(tr("My leagues"), filter == 2, following.size) { filter = 2 }
             }
-            feed.loading -> LRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { repeat(if (wide) 3 else 2) { HomeBone(cardW, 150.dp, 18.dp) } }
-            else -> HomeEmptyCard(
-                title = when (filter) {
-                    1 -> tr("No match is live right now")
-                    2 -> tr("No match in your leagues today")
-                    else -> tr("No football matches today")
-                },
-                body = null,
-                action = tr("Refresh"),
-                icon = Icons.refresh,
-            ) { feed.refresh(true) }
-        }
-        if (feed.error != null && shown.isEmpty() && !feed.loading) {
-            Spacer(Modifier.height(8.dp))
-            Txt(feed.error ?: "", type.small.copy(fontWeight = FontWeight.Normal), maxLines = 2)
+            when {
+                shown.isNotEmpty() -> LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    itemsIndexed(shown, key = { _, m -> m.id }) { _, match ->
+                        FootballMatchCard(match, cardW) { nav.push(Screen.Match(match)) }
+                    }
+                }
+                feed.loading -> LRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { repeat(if (wide) 3 else 2) { HomeBone(cardW, 150.dp, 18.dp) } }
+                else -> HomeEmptyCard(
+                    title = when (filter) {
+                        1 -> tr("No match is live right now")
+                        2 -> tr("No match in your leagues today")
+                        else -> tr("No football matches today")
+                    },
+                    body = null,
+                    action = tr("Refresh"),
+                    icon = Icons.refresh,
+                ) { feed.refresh(true) }
+            }
+            if (feed.error != null && shown.isEmpty() && !feed.loading) {
+                Spacer(Modifier.height(8.dp))
+                Txt(feed.error ?: "", type.small.copy(fontWeight = FontWeight.Normal), maxLines = 2)
+            }
         }
     }
 }
@@ -297,16 +320,29 @@ private fun FootballTeamLine(team: FootballTeam, score: String?) {
 
 // --- Movies -----------------------------------------------------------------
 
-private fun scoreText(score: Double): String = (kotlin.math.round(score * 10) / 10).toString()
+@Composable
+private fun RatingBadges(ratings: MovieRatings?, modifier: Modifier = Modifier) {
+    val type = LocalType.current
+    if (ratings == null || ratings.none) return
+    LRow(modifier, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        fun badge(label: String, color: Color) {
+            Box(Modifier.background(Color(0xCC000000), RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 2.dp)) {
+                Txt(label, type.small.copy(color = color, fontWeight = FontWeight.Bold), maxLines = 1)
+            }
+        }
+        ratings.imdb?.takeIf { it.isNotBlank() }?.let { badge("IMDb " + it, Color(0xFFF5C518)) }
+        ratings.rt?.takeIf { it.isNotBlank() }?.let { badge("RT " + it, Color(0xFFFF6B5E)) }
+        ratings.metacritic?.takeIf { it.isNotBlank() }?.let { badge("MC " + it, Color(0xFF7CE38B)) }
+    }
+}
 
 @Composable
 private fun MovieCard(item: MovieFeedItem, width: Dp, onClick: () -> Unit) {
     val type = LocalType.current
     val posterShape = RoundedCornerShape(14.dp)
     val title = item.title
-    val score = title.score?.takeIf { it > 0 && it <= 10 }
     val year = title.year ?: item.released?.take(4)?.toIntOrNull()
-    val provider = item.providerLabel()
+    val ratings = item.ratings
     Column(Modifier.width(width).pressable(16.dp, onClick = onClick), Arrangement.spacedBy(3.dp)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(posterShape).background(Ink.raised)
@@ -318,25 +354,14 @@ private fun MovieCard(item: MovieFeedItem, width: Dp, onClick: () -> Unit) {
             if (!title.poster.isNullOrBlank()) {
                 AsyncImage(title.poster, title.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
-            Box(Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(46.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xB3000000)))))
-            Box(
-                Modifier.align(Alignment.BottomStart).padding(8.dp).background(Color(0xCC000000), RoundedCornerShape(7.dp))
-                    .padding(horizontal = 7.dp, vertical = 3.dp),
-            ) {
-                Txt(provider, type.small.copy(color = Color.White, fontWeight = FontWeight.Bold), maxLines = 1)
-            }
-            if (score != null) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color(0xCC000000), RoundedCornerShape(7.dp))
-                        .padding(horizontal = 7.dp, vertical = 3.dp),
-                ) {
-                    Txt("★ " + scoreText(score), type.small.copy(color = Color.White, fontWeight = FontWeight.Bold), maxLines = 1)
-                }
+            if (ratings != null && !ratings.none) {
+                Box(Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(52.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xB3000000)))))
+                RatingBadges(ratings, Modifier.align(Alignment.BottomStart).padding(6.dp))
             }
         }
         Spacer(Modifier.height(5.dp))
         Txt(title.name, type.label.copy(fontWeight = FontWeight.SemiBold), maxLines = 2)
-        val meta = listOfNotNull(year?.toString(), score?.let { "★ " + scoreText(it) }).joinToString("  ·  ").ifEmpty { tr("Movie") }
+        val meta = year?.toString() ?: ""
         Txt(meta, type.small.copy(fontWeight = FontWeight.Normal), maxLines = 1)
     }
 }
@@ -368,6 +393,33 @@ private fun MovieGridSkeleton(wide: Boolean) {
         val w = (maxWidth - gap * (cols - 1)) / cols
         LRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap), Alignment.Top) {
             repeat(cols) { HomeBone(w, w * 1.5f, 14.dp) }
+        }
+    }
+}
+
+@Composable
+private fun PopularSection(store: Store, nav: Nav, wide: Boolean) {
+    val feed = store.popular
+    val extras = store.prefs.extras
+    val count = extras.popularCount.coerceIn(6, 60)
+    val items = remember(feed.items, count) { feed.items.take(count) }
+    Column(Modifier.fillMaxWidth()) {
+        HomeSectionHead(
+            title = tr("Popular Movies & Series"),
+            subtitle = tr("What's popular on TMDB right now"),
+            action = if (items.isNotEmpty()) tr("Refresh") else null,
+            onAction = if (items.isNotEmpty()) ({ if (!feed.loading) feed.refresh(true) }) else null,
+        )
+        when {
+            items.isNotEmpty() -> MovieGrid(items, nav)
+            feed.loading -> MovieGridSkeleton(wide)
+            else -> HomeEmptyCard(
+                title = feed.error ?: tr("Popular movies couldn't load"),
+                body = null,
+                action = tr("Try again"),
+                icon = Icons.refresh,
+                primary = true,
+            ) { feed.refresh(true) }
         }
     }
 }
@@ -428,8 +480,32 @@ fun MatchScreen(s: Screen.Match, nav: Nav) {
     val edge = if (wide) 28.dp else 20.dp
     val list = rememberLazyListState()
     val match = store.football.matches.firstOrNull { it.id == s.match.id } ?: s.match
-    LaunchedEffect(Unit) { live.start(); store.football.refresh(false) }
-    val channels = remember(match, live.channels) { footballChannels(match, live.channels) }
+    LaunchedEffect(Unit) { store.football.refresh(false) }
+    // Real football streams come from the installed live add-ons and extensions (Streamed and any added later), never the general IPTV playlists.
+    var events by remember { mutableStateOf<List<Channel>>(emptyList()) }
+    var loadingEvents by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(reload) {
+        loadingEvents = true
+        try {
+            val sources = store.liveSources
+            events = coroutineScope {
+                sources.map { src ->
+                    async(Dispatchers.Default) {
+                        runCatching { withTimeout(30_000) { store.liveChannels(src) } }.getOrDefault(emptyList())
+                            .map { (group, t) -> Channel(t, group, src.id, src.name) }
+                    }
+                }.awaitAll().flatten().distinctBy { it.title.key }
+            }
+        } finally {
+            loadingEvents = false
+        }
+    }
+    val matched = remember(match, events) { footballChannels(match, events) }
+    val footballEvents = remember(events) {
+        events.filter { c -> listOf(c.group, c.title.name).any { it.contains("football", true) || it.contains("soccer", true) } }
+    }
+    val channels = if (matched.isNotEmpty()) matched else footballEvents
     fun searchAll() {
         val sc = Screen.LiveChannels()
         sc.query.setTextAndPlaceCursorAtEnd(searchQueryFor(match))
@@ -446,19 +522,19 @@ fun MatchScreen(s: Screen.Match, nav: Nav) {
                 item(key = "match-board") { FootballMatchCard(match, if (wide) 420.dp else 320.dp) }
                 item(key = "match-channels-head") {
                     Column(Modifier, Arrangement.spacedBy(10.dp)) {
-                        Txt(tr("Channels for this match"), type.row, maxLines = 1)
-                        Txt(tr("Live TV channels from your playlists and extensions whose names mention these teams or league."), type.body, maxLines = 3)
+                        Txt(tr("Football streams for this match"), type.row, maxLines = 1)
+                        Txt(tr("Live football events from your installed live add-ons and extensions whose names mention these teams or league."), type.body, maxLines = 3)
                         LRow(Modifier, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                            HomePillButton(tr("Search all channels"), Icons.search, primary = true) { searchAll() }
-                            HomePillButton(tr("Refresh"), Icons.refresh) { if (!live.loading) live.reload() }
+                            HomePillButton(tr("Reload live add-ons"), Icons.refresh, primary = true) { reload++ }
+                            HomePillButton(tr("Search all channels"), Icons.search) { searchAll() }
                         }
                     }
                 }
                 if (channels.isEmpty()) item(key = "match-empty") {
-                    if (live.loading && live.channels.isEmpty()) LRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { repeat(if (wide) 4 else 2) { HomeBone(cardW, 132.dp) } }
+                    if (loadingEvents || (store.liveSources.isNotEmpty() && events.isEmpty())) LRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { repeat(if (wide) 4 else 2) { HomeBone(cardW, 132.dp) } }
                     else HomeEmptyCard(
-                        title = tr("No channel names mention these teams yet."),
-                        body = tr("Search all Live TV channels, or add a sports playlist or extension in Live TV settings."),
+                        title = tr("No live add-on has a stream for this match yet."),
+                        body = tr("Install a live sports extension or add-on in Settings → Live TV, then reload live add-ons."),
                         action = tr("Live TV settings"),
                         icon = Icons.settings,
                     ) { nav.push(Screen.Setting(Part.Live)) }

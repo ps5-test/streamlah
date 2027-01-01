@@ -250,7 +250,7 @@ private fun SettingsList(nav: Nav, back: Boolean, paned: Boolean, settle: PaneWa
         }
         group(tr("App"), count, nav.rowAt) {
             go(Icons.palette, Hue.violet, tr("Appearance"), "${p.room.label}, ${p.accent.label}", tr("Colours, the home screen, and how much moves")) { Screen.Setting(Part.Appearance) }
-            go(Icons.home, Hue.teal, tr("Home page"), homePageSummary(store), tr("Live football, new movies, and the sources that fill them")) { Screen.Setting(Part.HomePage) }
+            go(Icons.home, Hue.teal, tr("Home page"), homePageSummary(store), tr("Live football, popular and new movies, and the sources that fill them")) { Screen.Setting(Part.HomePage) }
             go(Icons.globe, Hue.blue, tr("Network"), if (p.proxy.isNotEmpty() && store.platform.hasProxy) tr("Proxy") else if (p.dns == Resolver.Off) null else p.dns.label, tr("Secure DNS, a proxy and the GitHub mirror")) { Screen.Setting(Part.Network) }
             go(Icons.options, Hue.slate, tr("Advanced"), null, tr("Logs, kept pictures and reset")) { Screen.Setting(Part.Advanced) }
         }
@@ -390,7 +390,7 @@ fun SettingPage(page: Part, nav: Nav) {
     if (page == Part.Logs) LaunchedEffect(looks) { lines = store.platform.logs() }
     // Each playlist's channels are counted here: every channel, as Live TV's page has them (Home has its row's alone).
     if (page == Part.Live) LaunchedEffect(Unit) { store.live.start() }
-    if (page == Part.HomePage) LaunchedEffect(Unit) { store.football.refresh(false); store.movies.refresh(false) }
+    if (page == Part.HomePage) LaunchedEffect(Unit) { store.football.refresh(false); store.movies.refresh(false); store.popular.refresh(false) }
     fun LazyListScope.switch(name: String, on: Boolean, note: String? = null, modifier: Modifier = Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, hue: Color = Hue.slate, set: (Prefs) -> Prefs) =
         item(contentType = SettingRow) { Pick(name, on, value = if (on) tr("On") else tr("Off"), note = note, modifier = modifier, lead = tile(icon, hue)) { store.setPrefs(set) } }
     // Appearance in tabs, as the Player's page: its look, Home, text, and this device. Kept while a page opened from it is shown, for Back.
@@ -787,6 +787,12 @@ fun SettingPage(page: Part, nav: Nav) {
                         choice(tr("Refresh matches every"), FOOTBALL_REFRESH, e.footballRefresh, { if (it <= 0) tr("Manually") else if (it < 60) tr("{1} seconds", it) else tr("{1} minutes", it / 60) }, Modifier.then(mark("football refresh")), icon = Icons.refresh, hue = Hue.blue) { x -> store.setPrefs { it.copy(extras = it.extras.copy(footballRefresh = x)) } }
                         item(contentType = SettingRow) { Pick(tr("Refresh football now"), false, value = if (feed.loading) tr("Updating…") else null, lead = tile(Icons.refresh, Hue.slate)) { feed.refresh(true) } }
                     }
+                    heading(tr("Popular movies and series"))
+                    switch(tr("Popular on Home"), e.popularOn, tr("Popular movies and TV series from TMDB, with IMDb, Rotten Tomatoes and Metacritic ratings"), icon = Icons.film, hue = Hue.teal) { it.copy(extras = it.extras.copy(popularOn = !it.extras.popularOn)) }
+                    if (e.popularOn) {
+                        choice(tr("Popular titles shown"), MOVIE_COUNTS, e.popularCount, { "$it" }, icon = Icons.film, hue = Hue.teal) { x -> store.setPrefs { it.copy(extras = it.extras.copy(popularCount = x)) } }
+                        item(contentType = SettingRow) { Pick(tr("Refresh popular now"), false, value = if (store.popular.loading) tr("Updating…") else null, lead = tile(Icons.refresh, Hue.slate)) { store.popular.refresh(true) } }
+                    }
                     heading(tr("New movies"))
                     switch(tr("New movies on Home"), e.newMoviesOn, tr("A grid of the newest films from TMDB, your movie add-ons and installed movie extensions"), icon = Icons.film, hue = Hue.amber) { it.copy(extras = it.extras.copy(newMoviesOn = !it.extras.newMoviesOn)) }
                     if (e.newMoviesOn) {
@@ -808,41 +814,20 @@ fun SettingPage(page: Part, nav: Nav) {
                     item(contentType = SettingRow) { Pick(tr("Home rows"), false, value = tr("Order and hide"), note = tr("Move Live football and New movies, or hide them from Home, under Appearance → Home rows"), modifier = mark("home rows"), lead = tile(Icons.home, Hue.violet)) { opened = "home rows"; nav.openSetting(Part.HomeRows) } }
             }
             Part.HomeRows -> {
-                    // Home's parts and this source's own rows in one list, dragged into the order wanted.
-                    val src = store.current?.id
-                    val theirs = store.friendLines()
-                    // Whose rows these are: another source is put on Home here, and its rows come into the list.
-                    val others = store.mediaSources
-                    if (others.size > 1) item(contentType = SettingRow) { Pick(tr("Source"), false, value = store.current?.name ?: tr("None"), modifier = Modifier.padding(bottom = 8.dp)) {
-                        nav.sheet = Sheet(tr("Source"), tr("Its rows are arranged here, and it is put on Home"), others.map { s -> s.name to { if (s.id != src) store.choose(s) } }, chosen = others.indexOfFirst { it.id == src })
-                    } }
-                    if (!Lite.on) switch(tr("Out today in the banner"), HomePart.Banner !in p.homeOff, tr("Its first slides, when something of yours is out today"), icon = Icons.sparkle, hue = Hue.amber) { x -> x.copy(homeOff = if (HomePart.Banner in x.homeOff) x.homeOff - HomePart.Banner else x.homeOff + HomePart.Banner) }
-                    val fyOn = store.forYouOn
-                    // Movies Streaming TV's Home has fewer: only those are here, and the others keep their places.
-                    val every = p.homeLines(src, store.rows.map { it.name }, theirs); val listed = if (Lite.on) every.filter(::onLiteHome) else every.filter { !(it is HomeLine.Part && it.part == HomePart.Live) }
-                    item { HomeRowsList(nav, listed, { p.hidden(src, it, theirs) }, Modifier.focusRequester(first), off = { !fyOn && (it as? HomeLine.Part)?.part in FOR_YOU_PARTS }, save = { some -> val lines = if (Lite.on) every.withOrder(some) else some; store.setPrefs { x -> if (src == null) x.copy(homeRows = (lines.mapNotNull { (it as? HomeLine.Part)?.part } + HomePart.entries).distinct()) else x.withLines(src, lines) } }) { l ->
+                    // Only the sections the new Home really has: order and show/hide them here.
+                    val all = p.homeOrder().filter { it in HOME_ROW_PARTS }
+                    val listed = all.map { HomeLine.Part(it) }
+                    item { HomeRowsList(nav, listed, { (it as? HomeLine.Part)?.part in p.homeOff }, Modifier.focusRequester(first), save = { some ->
+                        val ordered = some.mapNotNull { (it as? HomeLine.Part)?.part } + HOME_ROW_PARTS.filter { it !in some.mapNotNull { l -> (l as? HomeLine.Part)?.part } }
+                        store.setPrefs { x -> x.copy(homeRows = ordered + HomePart.entries.filter { it !in HOME_ROW_PARTS }) }
+                    }) { l ->
                         store.setPrefs { x -> when (l) {
                             is HomeLine.Part -> x.copy(homeOff = if (l.part in x.homeOff) x.homeOff - l.part else x.homeOff + l.part)
-                            // Kept with friends' own settings, as their page sets them.
-                            is HomeLine.Friend -> { scope.launch { store.friends.setMe { m -> m.copy(homeOn = if (l.row in m.homeOn) m.homeOn - l.row else m.homeOn + l.row) } }; x }
-                            is HomeLine.Of -> if (src == null) x else x.rowsOff[src].orEmpty().let { now -> x.copy(rowsOff = x.rowsOff + (src to if (l.name in now) now - l.name else now + l.name), homeOff = x.homeOff - HomePart.Rows) }
+                            else -> x
                         } }
                     } }
-                    aside(if (store.rows.isEmpty()) tr("This source's own rows come here once Home has them") else if (store.platform.keyed) tr("Press OK on one to move it. For {1}; another source has its own order", store.current?.name.orEmpty()) else tr("Drag by the handle, or hold one and drag it. For {1}; another source has its own order", store.current?.name.orEmpty()))
-                    // For you: on or off, what it sees, what it was told, and starting over. Its rows are hidden in the list above.
-                    heading(tr("For you"))
-                    item(contentType = SettingRow) { Pick(tr("Suggest titles for me"), fyOn, value = if (fyOn) tr("On") else tr("Off"), note = if (fyOn) tr("Worked out on this device from what this profile watches. TMDB and AniList are asked what's like it") else tr("Off: nothing is suggested and TMDB and AniList aren't asked"), lead = tile(Icons.sparkle, Hue.amber)) { store.setForYou(!fyOn) } }
-                    val taste = store.forYou.films.taste.ifEmpty { store.forYou.anime.taste }
-                    if (!fyOn) aside(tr("What it learned is kept: turned on again, it starts where it left off"))
-                    else if (taste.isNotEmpty()) aside(tr("What it sees in your taste: {1}", taste.take(6).joinToString(listComma()) { (g, share) -> tr(g) + " " + tr("{1}%", (share * 100).toInt().coerceAtLeast(1)) }))
-                    val nots = store.notInterested()
-                    item(contentType = SettingRow) { Pick(tr("Not interested"), false, value = counted(nots.size, "title"), note = tr("What For you won't suggest. Hold one to take it back")) {
-                        nav.push(Screen.Listing(tr("Not interested"), tr("For you won't suggest these"), Pager(store.scope, Page(nots, false)) { Page(emptyList(), false) }))
-                    } }
-                    item(contentType = SettingRow) { Pick(tr("Start over"), false, note = tr("Forgets what you said of its suggestions. What you watched stays"), opens = false) {
-                        nav.sheet = Sheet(tr("Start over?"), tr("What you weren't interested in is forgotten on all your devices"), listOf(tr("Start over") to { store.forgetTaste() }, tr("Keep it") to {}))
-                    } }
-                    aside(tr("Worked out on this device from what this profile finished, saved and watched, with TMDB's and AniList's suggestions"))
+                    aside(tr("These are the sections Movies Streaming's own Home has: Live football, Popular movies and series, and New movies. Turn them on or off in Home page settings."))
+                    item(contentType = SettingRow) { Pick(tr("Home page settings"), false, note = tr("Football leagues, popular and new movies, and movie sources"), lead = tile(Icons.settings, Hue.teal)) { nav.openSetting(Part.HomePage) } }
             }
             Part.TitlePage -> {
                     item { StatusCard(if (p.heroTrailers) tr("Trailers play at the top") else tr("Trailers are off"), if (!p.heroTrailers) tr("A title's page shows its picture, still") else if (p.trailerSound) tr("With sound, after {1}", if (p.trailerWait == 0) tr("Right away") else if (p.trailerWait == 1) tr("1 second") else tr("{1} seconds", p.trailerWait)) else tr("Without sound, after {1}", if (p.trailerWait == 0) tr("Right away") else if (p.trailerWait == 1) tr("1 second") else tr("{1} seconds", p.trailerWait)),
@@ -1546,3 +1531,6 @@ private fun peersNote(pack: FetchedPart?, on: Boolean): String = when {
     on -> tr("The torrent engine downloads once there is a connection")
     else -> tr("The torrent engine downloads once this is on, about {1} MB", pack.megabytes)
 }
+
+/** The sections the standalone Home page really renders, in default top-to-bottom order. */
+val HOME_ROW_PARTS = listOf(HomePart.Football, HomePart.Popular, HomePart.NewMovies)

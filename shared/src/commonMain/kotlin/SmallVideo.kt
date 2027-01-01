@@ -73,10 +73,28 @@ fun SmallVideoTest(
             if (t != null) player.selectAudio(t.id)
         }
     }
+    // A subtitle just added or picked for this stream: put it on as soon as the player lists it, by the same choice the full player uses.
     LaunchedEffect(wantSubLang, player.subtitleTracks) {
         val lang = wantSubLang ?: return@LaunchedEffect
-        val t = player.subtitleTracks.lastOrNull { it.label.equals(lang, true) || it.label.startsWith(lang, true) || it.lang.equals(lang, true) }
-        if (t != null) { player.selectSubtitle(t.id); wantSubLang = null }
+        val tracks = player.subtitleTracks.filter { it.id !in player.deadSubtitles }
+        if (tracks.isEmpty()) return@LaunchedEffect
+        val (chosen, _) = chooseSubtitle(tracks, lang, store.prefs.subtitleLang.ifBlank { "English" })
+        val t = chosen ?: tracks.firstOrNull { it.label.equals(lang, true) || it.label.startsWith(lang, true) || it.lang.equals(lang, true) }
+            ?: tracks.firstOrNull { !it.cc && !it.maybe } ?: tracks.firstOrNull()
+        if (t != null) { runCatching { player.selectSubtitle(t.id) }; wantSubLang = null }
+    }
+    // Subtitles load on their own in the test player too: whenever tracks arrive and none is on, pick the wanted language (else the first).
+    LaunchedEffect(player) {
+        snapshotFlow { player.subtitleTracks to player.deadSubtitles }.collect { (tracks, dead) ->
+            if (tracks.isEmpty() || wantSubLang != null) return@collect
+            if (tracks.any { it.on && it.id !in dead }) return@collect
+            val available = tracks.filter { it.id !in dead }
+            if (available.isEmpty()) return@collect
+            val wanted = store.prefs.subtitleLang.ifBlank { "English" }
+            val (chosen, _) = chooseSubtitle(available, wanted, wanted)
+            val t = chosen ?: available.firstOrNull { !it.cc && !it.maybe } ?: available.firstOrNull { !it.cc } ?: available.firstOrNull()
+            if (t != null) runCatching { player.selectSubtitle(t.id) }
+        }
     }
     LaunchedEffect(player, sound) { runCatching { player.mute(!sound) } }
     LaunchedEffect(player, fast) { runCatching { player.changeSpeed(if (fast) 5f else 1f) } }

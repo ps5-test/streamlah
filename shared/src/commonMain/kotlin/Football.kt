@@ -97,13 +97,13 @@ fun parseEspnScoreboard(text: String, leagues: List<FootballLeague> = FOOTBALL_F
             leagueId = leagueId, leagueSlug = slug, leagueName = name, start = start, state = state, status = status,
             clock = clock, detail = detail, home = home, away = away, broadcasts = broadcasts,
         )
-    }.filter { it.home.name.isNotBlank() || it.away.name.isNotBlank() }
+    }.filter { (it.home.name.isNotBlank() || it.away.name.isNotBlank()) && it.state != "post" }
 }.getOrDefault(emptyList())
 
-/** Matches in the order Home shows them: live first, then upcoming, finished last; followed leagues before the rest. */
+/** Matches in the order Home shows them: live first, then upcoming; finished matches are never shown. Followed leagues before the rest. */
 fun orderFootball(matches: List<FootballMatch>, following: Set<String>, onlyFollowing: Boolean = false): List<FootballMatch> {
-    fun rank(state: String) = when (state) { "in" -> 0; "pre" -> 1; else -> 2 }
-    return matches.asSequence().filter { !onlyFollowing || it.leagueSlug in following }
+    fun rank(state: String) = if (state == "in") 0 else 1
+    return matches.asSequence().filter { it.state != "post" && (!onlyFollowing || it.leagueSlug in following) }
         .sortedWith(compareBy<FootballMatch> { rank(it.state) }.thenBy { if (it.leagueSlug in following) 0 else 1 }.thenBy { it.start })
         .toList()
 }
@@ -207,7 +207,7 @@ class FootballFeed(private val store: Store) {
                 if (!loaded) {
                     runCatching { store.platform.read(FOOTBALL_FILE) }.getOrNull()?.let { text ->
                         runCatching { json.decodeFromString<FootballMatchFile>(text) }.getOrNull()?.let { f ->
-                            if (matches.isEmpty()) matches = f.matches
+                            if (matches.isEmpty()) matches = f.matches.filter { it.state != "post" }
                             if (updatedAt == 0L) updatedAt = f.at
                         }
                     }

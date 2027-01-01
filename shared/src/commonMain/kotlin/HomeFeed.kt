@@ -11,6 +11,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
@@ -29,6 +30,7 @@ data class NewFilm(val title: Title, val released: String?)
 @Serializable @Immutable data class MovieFeedItem(
     val title: Title, val provider: String, val providerKey: String, val released: String? = null,
     val providers: List<String> = emptyList(), val imdb: String? = null, val tmdbId: String? = null,
+    val ratings: MovieRatings? = null,
 )
 
 /** A source Home's movie feed can draw from: TMDB, an enabled catalog add-on, or an installed movie extension. */
@@ -73,6 +75,7 @@ fun mergeMovies(all: List<MovieFeedItem>): List<MovieFeedItem> {
                 released = old.released ?: item.released,
                 imdb = old.imdb ?: item.imdb,
                 tmdbId = old.tmdbId ?: item.tmdbId,
+                ratings = old.ratings ?: item.ratings,
             )
             out[hit] = merged
             for (k in feedKeys(merged)) index.putIfAbsent(k, hit)
@@ -195,10 +198,11 @@ class MovieFeed(private val store: Store) {
                 }
                 collected += extItems
                 val merged = mergeMovies(collected)
-                if (merged.isNotEmpty() || items.isEmpty()) items = merged
+                val rated = enrichRatings(merged)
+                if (rated.isNotEmpty() || items.isEmpty()) items = rated
                 updatedAt = store.platform.now()
                 error = if (merged.isEmpty() && collected.isEmpty()) tr("New movies couldn't load") else null
-                runCatching { store.platform.write(FEED_FILE, json.encodeToString(MovieFeedFile(updatedAt, merged))) }
+                runCatching { store.platform.write(FEED_FILE, json.encodeToString(MovieFeedFile(updatedAt, rated))) }
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
@@ -207,6 +211,28 @@ class MovieFeed(private val store: Store) {
                 loading = false
             }
         }
+    }
+
+    /** Keeps every rating already known and asks OMDb for the first ones without any, a few at a time. */
+    private suspend fun enrichRatings(list: List<MovieFeedItem>): List<MovieFeedItem> {
+        val known = items.associateBy { it.title.key }
+        val first = list.map { item -> item.copy(ratings = item.ratings ?: known[item.title.key]?.ratings) }
+        val need = first.mapIndexed { i, it -> i to it }.filter { it.second.ratings == null }.take(36)
+        if (need.isEmpty()) return first
+        val gate = kotlinx.coroutines.sync.Semaphore(4)
+        val fetched = coroutineScope {
+            need.map { (i, item) ->
+                async(Dispatchers.Default) {
+                    val r = gate.withPermit {
+                        runCatching { lookupRatings(store, item.title.name, item.title.year ?: item.released?.take(4)?.toIntOrNull(), item.imdb) }.getOrNull()
+                    }
+                    i to r
+                }
+            }.awaitAll()
+        }
+        val out = first.toMutableList()
+        for ((i, r) in fetched) if (r != null) out[i] = out[i].copy(ratings = r)
+        return out
     }
 
     private suspend fun addonItems(a: Addon, p: MovieProvider): List<MovieFeedItem> {

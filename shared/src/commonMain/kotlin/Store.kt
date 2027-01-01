@@ -885,6 +885,8 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
     val football = FootballFeed(this)
     /** Home's new movies grid: TMDB, catalog add-ons and movie extensions, merged and cached. */
     val movies = MovieFeed(this)
+    /** Home's Popular Movies & Series shelf: TMDB's popular movies and shows with IMDb / RT / Metacritic ratings. */
+    val popular = PopularFeed(this)
     /** Music: its sources, the queue and what plays. */
     val music = MusicStore(this)
     /** The sounds behind a novel as it is read. */

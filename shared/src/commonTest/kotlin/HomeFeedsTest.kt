@@ -43,8 +43,8 @@ class HomeFeedsTest {
             m("other-live", "in", "other.1", "2027-01-01T13:00Z"),
         )
         val order = orderFootball(all, setOf("eng.1")).map { it.id }
-        assertEquals(listOf("top-live", "other-live", "top-pre", "other-pre", "done"), order)
-        assertEquals(listOf("top-live", "top-pre", "done"), orderFootball(all, setOf("eng.1"), true).map { it.id })
+        assertEquals(listOf("top-live", "other-live", "top-pre", "other-pre"), order)
+        assertEquals(listOf("top-live", "top-pre"), orderFootball(all, setOf("eng.1"), true).map { it.id })
     }
 
     @Test fun findsChannelsForAMatch() {
@@ -55,6 +55,17 @@ class HomeFeedsTest {
         assertEquals(listOf("Man Utd TV"), found)
         assertTrue(footballKeywords(match).contains("man utd"))
         assertTrue(footballChannelScore(match, "Goal Rush Football") < footballChannelScore(match, "Man Utd TV"))
+    }
+
+    @Test fun readsOmdbRatingsOnly() {
+        val text = """{"Response":"True","imdbRating":"8.8","Ratings":[{"Source":"Internet Movie Database","Value":"8.8/10"},{"Source":"Rotten Tomatoes","Value":"87%"},{"Source":"Metacritic","Value":"74/100"}]}"""
+        assertEquals(MovieRatings("8.8", "87%", "74"), parseOmdbRatings(text))
+        assertNull(parseOmdbRatings("""{"Response":"False"}"""))
+    }
+
+    @Test fun dropsFinishedMatchesFromScoreboard() {
+        val text = """{"events":[{"id":"1","date":"2027-01-01T15:00Z","status":{"type":{"state":"post","description":"Full Time"}},"competitions":[{"competitors":[{"homeAway":"home","score":"2","team":{"displayName":"Arsenal"}},{"homeAway":"away","score":"1","team":{"displayName":"Chelsea"}}]}]}]}"""
+        assertTrue(parseEspnScoreboard(text).isEmpty())
     }
 
     @Test fun mergesMoviesAndPicksNewest() {

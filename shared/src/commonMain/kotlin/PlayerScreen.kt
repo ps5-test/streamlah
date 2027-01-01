@@ -307,15 +307,15 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Kept for the small-video call sit
                 }
             } } else null
             val targets = caster?.targets.orEmpty()
+            val cur = chosenLink
+            val st = streams
+            // The test player stays pinned at the top while the stream links and TVs scroll underneath.
+            if (castPlayer == null && cur != null && st != null && !cur.torrent && !cur.url.startsWith("magnet:", true)) {
+                val testSubs = remember(st.subtitles, extraSubs) { (st.subtitles + extraSubs).filter { it.url.isNotBlank() }.distinctBy { it.url } }
+                SmallVideoTest(cur, testSubs, width = null, onFindOnline = { findingTestSub = true }, onLoadSubtitle = { loadSubtitleFile() }, onAudioPicked = { t, i -> audioPick = t to i })
+                Spacer(Modifier.height(6.dp))
+            }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
-                // Test the chosen video at the top of the page, before choosing a stream or TV.
-                val cur = chosenLink
-                val st = streams
-                if (castPlayer == null && cur != null && st != null && !cur.torrent && !cur.url.startsWith("magnet:", true)) {
-                    val testSubs = remember(st.subtitles, extraSubs) { (st.subtitles + extraSubs).filter { it.url.isNotBlank() }.distinctBy { it.url } }
-                    SmallVideoTest(cur, testSubs, width = null, onFindOnline = { findingTestSub = true }, onLoadSubtitle = { loadSubtitleFile() }, onAudioPicked = { t, i -> audioPick = t to i })
-                    Spacer(Modifier.height(4.dp))
-                }
                 // The link that will be cast (default: first playable) and every other link to choose instead.
                 if (streams != null && shownLinks.isNotEmpty()) {
                     Txt(tr("Stream link"), type.row)
@@ -363,7 +363,6 @@ fun PlayerScreen(s: Screen.Play, nav: Nav, /** Kept for the small-video call sit
             if (castError != null || (streams != null && targets.isNotEmpty())) {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
                     if (streams != null) Row(Modifier.weight(1f).pressable(26.dp) { lookup++ }.height(54.dp).background(Ink.base, RoundedCornerShape(27.dp)).border(1.dp, Ink.line, RoundedCornerShape(27.dp)), Arrangement.Center, Alignment.CenterVertically) { Txt(tr("Refresh streams"), type.label) }
-                    Row(Modifier.weight(1f).pressable(26.dp) { wantLocal = true }.height(54.dp).background(Ink.base, RoundedCornerShape(27.dp)).border(1.dp, Ink.line, RoundedCornerShape(27.dp)), Arrangement.Center, Alignment.CenterVertically) { Txt(tr("Play on this phone"), type.label) }
                 }
             }
         }

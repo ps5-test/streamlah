@@ -226,7 +226,7 @@ internal val Part.about: String? get() = when (this) {
     Part.Logs -> tr("What the app has said lately, for finding faults"); Part.Licences -> tr("Free software under the GPL-3.0. It comes without any sources of its own")
     Part.Servers -> tr("Your own collection: Jellyfin, Emby, Plex, or folders on your NAS"); Part.Backup -> tr("Your lists, profiles and settings in a file, for another device or after installing again")
     Part.Live -> tr("Playlists (.m3u), the live channels of add-ons, and the row on Home"); Part.Novels -> tr("Text, paper, and the voice that reads aloud")
-    Part.Manga -> tr("How pages fit and look, and how they turn"); Part.Share -> tr("One link with your extensions and settings, for a friend or another device"); Part.Space -> tr("A hidden place for NSFW, with a password"); Part.Browser -> tr("Its search engine, suggestions and tab"); Part.Models -> tr("A model translates here without a connection. Bigger ones translate better and slower"); Part.Tabs, Part.TitlePage, Part.HomeRows -> null; Part.HomePage -> tr("Live football and new movies on Home, and which sources fill them")
+    Part.Manga -> tr("How pages fit and look, and how they turn"); Part.Share -> tr("One link with your extensions and settings, for a friend or another device"); Part.Space -> tr("A hidden place for NSFW, with a password"); Part.Browser -> tr("Its search engine, suggestions and tab"); Part.Models -> tr("A model translates here without a connection. Bigger ones translate better and slower"); Part.Tabs, Part.TitlePage, Part.HomeRows -> null; Part.HomePage -> tr("Live football, popular movies and series, new movies, and which sources fill them")
 }
 
 /** A picture in its colour on a tile of it, as on the first page of Settings. */
