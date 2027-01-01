@@ -781,14 +781,14 @@ fun SettingPage(page: Part, nav: Nav) {
                     val feed = store.football
                     val followed = e.footballLeagues ?: FOOTBALL_TOP5
                     heading(tr("Live football"))
-                    switch(tr("Live football on Home"), e.footballOn, tr("Today's matches at the very top of Home, from ESPN's soccer scoreboard. No account or key needed"), Modifier.focusRequester(first), Icons.play, Hue.teal) { it.copy(extras = it.extras.copy(footballOn = !it.footballOn)) }
+                    switch(tr("Live football on Home"), e.footballOn, tr("Today's matches at the very top of Home, from ESPN's soccer scoreboard. No account or key needed"), Modifier.focusRequester(first), Icons.play, Hue.teal) { it.copy(extras = it.extras.copy(footballOn = !it.extras.footballOn)) }
                     if (e.footballOn) {
                         item(contentType = SettingRow) { Pick(tr("Followed leagues"), false, value = counted(followed.size, "league"), note = tr("Followed leagues come first; every league playing today is always shown under All"), modifier = mark("leagues"), lead = tile(Icons.film, Hue.green)) { opened = "leagues"; nav.push(Screen.FootballLeagues) } }
                         choice(tr("Refresh matches every"), FOOTBALL_REFRESH, e.footballRefresh, { if (it <= 0) tr("Manually") else if (it < 60) tr("{1} seconds", it) else tr("{1} minutes", it / 60) }, Modifier.then(mark("football refresh")), icon = Icons.refresh, hue = Hue.blue) { x -> store.setPrefs { it.copy(extras = it.extras.copy(footballRefresh = x)) } }
                         item(contentType = SettingRow) { Pick(tr("Refresh football now"), false, value = if (feed.loading) tr("Updating…") else null, lead = tile(Icons.refresh, Hue.slate)) { feed.refresh(true) } }
                     }
                     heading(tr("New movies"))
-                    switch(tr("New movies on Home"), e.newMoviesOn, tr("A grid of the newest films from TMDB, your movie add-ons and installed movie extensions"), icon = Icons.film, hue = Hue.amber) { it.copy(extras = it.extras.copy(newMoviesOn = !it.newMoviesOn)) }
+                    switch(tr("New movies on Home"), e.newMoviesOn, tr("A grid of the newest films from TMDB, your movie add-ons and installed movie extensions"), icon = Icons.film, hue = Hue.amber) { it.copy(extras = it.extras.copy(newMoviesOn = !it.extras.newMoviesOn)) }
                     if (e.newMoviesOn) {
                         choice(tr("Movies shown"), MOVIE_COUNTS, e.newMoviesCount, { "$it" }, icon = Icons.film, hue = Hue.violet) { x -> store.setPrefs { it.copy(extras = it.extras.copy(newMoviesCount = x)) } }
                         item(contentType = SettingRow) { Pick(tr("Refresh new movies now"), false, value = if (store.movies.loading) tr("Updating…") else null, lead = tile(Icons.refresh, Hue.slate)) { store.movies.refresh(true) } }
@@ -800,7 +800,7 @@ fun SettingPage(page: Part, nav: Nav) {
                             val on = pr.key !in e.movieOff
                             Pick(pr.name, on, value = if (on) tr("On") else tr("Off"), note = when (pr.kind) { "tmdb" -> tr("TMDB's newest released films"); "addon" -> tr("Movie catalog add-on"); else -> tr("Installed extension") },
                                 lead = tile(if (pr.kind == "tmdb") Icons.film else Icons.puzzle, if (on) Hue.green else Hue.slate)) {
-                                store.setPrefs { it.copy(extras = it.extras.copy(movieOff = if (on) it.movieOff + pr.key else it.movieOff - pr.key)) }
+                                store.setPrefs { it.copy(extras = it.extras.copy(movieOff = if (on) it.extras.movieOff + pr.key else it.extras.movieOff - pr.key)) }
                             }
                         }
                     }

@@ -374,7 +374,7 @@ fun HomeScreen(nav: Nav) {
             if (newHomeHere && store.homeSources.isEmpty()) item(key = " no sources") {
                 Column(Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
                     Txt(tr("Add add-ons or extensions to see their rows here too."), type.body, maxLines = 3)
-                    Row(Arrangement.spacedBy(10.dp)) {
+                    androidx.compose.foundation.layout.Row(Arrangement.spacedBy(10.dp)) {
                         Button(tr("Add extensions"), Icons.plus, Look.Primary) { nav.adding = Adding() }
                         Button(tr("Home page settings"), Icons.settings) { nav.openSetting(Part.HomePage) }
                     }

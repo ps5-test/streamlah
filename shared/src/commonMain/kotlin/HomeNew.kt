@@ -68,7 +68,7 @@ private fun scoreOf(team: FootballTeam) = team.score.ifBlank { "0" }
 @Composable
 private fun LinkButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: () -> Unit) {
     val type = LocalType.current
-    Row(Modifier.pressable(16.dp, onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
+    androidx.compose.foundation.layout.Row(Modifier.pressable(16.dp, onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
         if (icon != null) Icon(icon, 14.dp, Ink.mute)
         Txt(text, type.small)
     }
@@ -81,10 +81,10 @@ private fun FootballBoard(m: FootballMatch, modifier: Modifier = Modifier, onFoc
     val shape = RoundedCornerShape(18.dp)
     val base = if (onClick != null) modifier.pressable(18.dp, onFocus = onFocus, onClick = onClick) else modifier
     Column(base.background(Ink.raised, shape).border(1.dp, Ink.lineAt(.55f), shape).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Txt(m.leagueName, type.small.copy(color = Ink.mute, fontWeight = FontWeight.Normal), Modifier.weight(1f), 1)
             val live = m.state == "in"
-            Row(Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.Row(Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
                 if (live) Box(Modifier.size(7.dp).background(Ink.chili, CircleShape))
                 Txt(stateLabel(m), type.small.copy(color = if (live) Ink.chili else Ink.ivory, fontWeight = FontWeight.Bold), 1)
             }
@@ -109,7 +109,7 @@ private fun FootballBoard(m: FootballMatch, modifier: Modifier = Modifier, onFoc
 @Composable
 private fun TeamLine(team: FootballTeam, score: String?) {
     val type = LocalType.current
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         if (team.logo.isNotBlank()) AsyncImage(team.logo, null, Modifier.size(24.dp), contentScale = ContentScale.Fit)
         else Box(Modifier.size(24.dp).background(Ink.line, CircleShape))
         Txt(team.name, type.label.copy(fontWeight = FontWeight.SemiBold), Modifier.weight(1f), 1)
@@ -140,13 +140,13 @@ fun FootballRow(nav: Nav, edge: Dp, first: FocusRequester? = null, onFocus: ((Fo
     val liveCount = remember(feed.matches) { feed.matches.count { it.state == "in" } }
     val cardW = if (wide) 310.dp else 258.dp
     Column(Modifier.padding(bottom = 22.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start = edge, end = edge, bottom = 8.dp).height(34.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(start = edge, end = edge, bottom = 8.dp).height(34.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Icon(Icons.play, 20.dp, Ink.pandan)
             Txt(tr("Live football"), type.row, Modifier.weight(1f), 1)
             if (feed.loading) Txt(tr("Updating…"), type.small.copy(color = Ink.mute), Modifier.padding(end = 4.dp), 1)
             LinkButton(tr("Edit leagues"), Icons.edit) { nav.push(Screen.FootballLeagues) }
         }
-        Row(Modifier.padding(start = edge, end = edge, bottom = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Row(Modifier.padding(start = edge, end = edge, bottom = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Chip(tr("All"), filter == 0, count = feed.matches.size) { filter = 0 }
             Chip(tr("Live"), filter == 1, count = liveCount) { filter = 1 }
             Chip(tr("My leagues"), filter == 2, count = following.size) { filter = 2 }
@@ -202,7 +202,7 @@ fun MatchScreen(s: Screen.Match, nav: Nav) {
                         Txt(tr("Channels for this match"), type.row, Modifier.padding(bottom = 4.dp))
                         Txt(tr("Live TV channels from your playlists and extensions whose names mention {1} or {2}.", match.home.name, match.away.name), type.body.copy(color = Ink.mute), maxLines = 3)
                         Spacer(Modifier.height(12.dp))
-                        Row(Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                        androidx.compose.foundation.layout.Row(Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                             Button(tr("Search all channels"), Icons.search, Look.Plain, Modifier.focusRequester(first)) { searchAll() }
                             Button(tr("Refresh"), Icons.refresh, Look.Plain, enabled = !live.loading) { live.reload() }
                         }
@@ -210,11 +210,11 @@ fun MatchScreen(s: Screen.Match, nav: Nav) {
                 }
                 if (channels.isEmpty()) {
                     item(key = " none") {
-                        if (live.loading && live.channels.isEmpty()) Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(14.dp)) { repeat(if (wide) 5 else 3) { Bone(Modifier.size(size), 18.dp) } }
+                        if (live.loading && live.channels.isEmpty()) androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), Arrangement.spacedBy(14.dp)) { repeat(if (wide) 5 else 3) { Bone(Modifier.size(size), 18.dp) } }
                         else Column(Modifier.fillMaxWidth().background(Ink.raised, RoundedCornerShape(16.dp)).padding(18.dp), Arrangement.spacedBy(10.dp)) {
                             Txt(tr("No channel names mention these teams yet."), type.body)
                             Txt(tr("Search all Live TV channels, or add a sports playlist or extension in Live TV settings."), type.small.copy(color = Ink.mute), maxLines = 3)
-                            Row(Arrangement.spacedBy(10.dp)) {
+                            androidx.compose.foundation.layout.Row(Arrangement.spacedBy(10.dp)) {
                                 Button(tr("Search all channels"), Icons.search, Look.Primary) { searchAll() }
                                 Button(tr("Live TV settings"), Icons.settings) { nav.push(Screen.Setting(Part.Live)) }
                             }
@@ -223,7 +223,7 @@ fun MatchScreen(s: Screen.Match, nav: Nav) {
                 } else {
                     val chunks = channels.chunked(cols)
                     itemsIndexed(chunks, key = { i, _ -> " row $i" }) { _, row ->
-                        Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), Arrangement.spacedBy(14.dp)) {
+                        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), Arrangement.spacedBy(14.dp)) {
                             for (c in row) ChannelTile(c, size, from = live.nameOf(c.feed, c.from), onClick = { live.open(c, nav) }, onLong = { live.held(c, nav) })
                         }
                     }
@@ -257,7 +257,7 @@ fun FootballLeaguesScreen(nav: Nav) {
                 item(key = " about") {
                     Column(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
                         Txt(tr("Followed leagues come first on Home's live football. All shows every league playing today."), type.body.copy(color = Ink.mute), maxLines = 3)
-                        Row(Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                        androidx.compose.foundation.layout.Row(Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                             Field(query, tr("Find a league"), Modifier.weight(1f), ImeAction.Search, icon = Icons.search, onClear = { query.clearText() }) {}
                             Button(tr("Top 5"), Icons.refresh, Look.Plain) { store.setPrefs { it.copy(extras = it.extras.copy(footballLeagues = null)) }; store.notice = tr("Top 5 leagues followed") }
                         }
@@ -277,7 +277,7 @@ fun FootballLeaguesScreen(nav: Nav) {
 private fun LeagueLine(league: FootballLeague, on: Boolean, onClick: () -> Unit) {
     val type = LocalType.current
     val shape = RoundedCornerShape(14.dp)
-    Row(
+    androidx.compose.foundation.layout.Row(
         Modifier.fillMaxWidth().padding(bottom = 8.dp).pressable(14.dp, onClick = onClick)
             .background(if (on) Ink.pandan.copy(alpha = .12f) else Ink.raised, shape)
             .border(1.dp, if (on) Ink.pandan else Ink.lineAt(.5f), shape)
@@ -311,7 +311,7 @@ fun NewMoviesGrid(nav: Nav, edge: Dp, first: FocusRequester? = null, onFocus: ((
     if (items.isEmpty() && !feed.loading && (feed.error != null && providers.isEmpty())) return
     if (items.isEmpty() && !feed.loading && providers.isEmpty()) return
     Column(Modifier.padding(bottom = 22.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start = edge, end = edge, bottom = 4.dp).height(34.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(start = edge, end = edge, bottom = 4.dp).height(34.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Txt(tr("New movies"), type.row, Modifier.weight(1f), 1)
             if (feed.loading) Txt(tr("Updating…"), type.small.copy(color = Ink.mute), Modifier.padding(end = 4.dp), 1)
             if (items.isNotEmpty()) LinkButton(tr("View more"), Icons.forward) { nav.push(Screen.NewMovies) }
@@ -322,7 +322,7 @@ fun NewMoviesGrid(nav: Nav, edge: Dp, first: FocusRequester? = null, onFocus: ((
             if (feed.loading) BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val gap = 14.dp; val minW = if (wide) 132.dp else 104.dp
                 val cols = maxOf(2, ((maxWidth - edge * 2 + gap) / (minW + gap)).toInt()); val w = (maxWidth - edge * 2 - gap * (cols - 1)) / cols
-                Column(Modifier.padding(horizontal = edge)) { Row(Arrangement.spacedBy(gap)) { repeat(cols) { Bone(Modifier.size(w, w * 1.5f), 10.dp) } } }
+                Column(Modifier.padding(horizontal = edge)) { androidx.compose.foundation.layout.Row(Arrangement.spacedBy(gap)) { repeat(cols) { Bone(Modifier.size(w, w * 1.5f), 10.dp) } } }
             } else {
                 Column(Modifier.padding(horizontal = edge).fillMaxWidth().background(Ink.raised, RoundedCornerShape(16.dp)).padding(16.dp), Arrangement.spacedBy(10.dp)) {
                     Txt(feed.error ?: tr("New movies couldn't load"), type.body, maxLines = 3)
@@ -336,7 +336,7 @@ fun NewMoviesGrid(nav: Nav, edge: Dp, first: FocusRequester? = null, onFocus: ((
                 val w = (maxWidth - edge * 2 - gap * (cols - 1)) / cols
                 Column(Modifier.padding(horizontal = edge), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     items.chunked(cols).forEachIndexed { rowIndex, row ->
-                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap), Alignment.Top) {
+                        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap), Alignment.Top) {
                             row.forEachIndexed { i, item ->
                                 val m = if (rowIndex == 0 && i == 0 && first != null) Modifier.focusRequester(first) else Modifier
                                 Box(m) { FeedPosterCard(item, w, onFocus = { onFocus?.invoke(item.title) }, nav = nav) }
@@ -365,7 +365,7 @@ fun NewMoviesScreen(nav: Nav) {
             LazyColumn(Modifier.fillMaxSize().focusGroup(), contentPadding = PaddingValues(edge, 24.dp, edge, 110.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item(key = " head") {
                     Column(Arrangement.spacedBy(8.dp)) {
-                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) { PageName(tr("New movies"), nav) }
                             if (feed.loading) Txt(tr("Updating…"), type.small.copy(color = Ink.mute), Modifier.padding(end = 4.dp), 1)
                             LinkButton(tr("Refresh"), Icons.refresh) { feed.refresh(true) }
@@ -375,17 +375,17 @@ fun NewMoviesScreen(nav: Nav) {
                     }
                 }
                 if (feed.items.isEmpty()) {
-                    if (feed.loading) item(key = " bones") { Row(Arrangement.spacedBy(gap)) { repeat(cols) { Bone(Modifier.size(w, w * 1.5f), 10.dp) } } }
+                    if (feed.loading) item(key = " bones") { androidx.compose.foundation.layout.Row(Arrangement.spacedBy(gap)) { repeat(cols) { Bone(Modifier.size(w, w * 1.5f), 10.dp) } } }
                     else item(key = " none") {
                         Column(Modifier.fillMaxWidth().background(Ink.raised, RoundedCornerShape(16.dp)).padding(18.dp), Arrangement.spacedBy(12.dp)) {
                             Txt(feed.error ?: tr("New movies couldn't load"), type.body, maxLines = 3)
-                            Row(Arrangement.spacedBy(10.dp)) { Button(tr("Try again"), Icons.refresh, Look.Primary) { feed.refresh(true) }; Button(tr("Home page settings"), Icons.settings) { nav.openSetting(Part.HomePage) } }
+                            androidx.compose.foundation.layout.Row(Arrangement.spacedBy(10.dp)) { Button(tr("Try again"), Icons.refresh, Look.Primary) { feed.refresh(true) }; Button(tr("Home page settings"), Icons.settings) { nav.openSetting(Part.HomePage) } }
                         }
                     }
                 } else {
                     val chunks = feed.items.chunked(cols)
                     itemsIndexed(chunks, key = { i, _ -> " row $i" }) { rowIndex, row ->
-                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap), Alignment.Top) {
+                        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(gap), Alignment.Top) {
                             row.forEachIndexed { i, item ->
                                 val m = if (rowIndex == 0 && i == 0) Modifier.focusRequester(first) else Modifier
                                 Box(m) { FeedPosterCard(item, w, nav = nav) }
