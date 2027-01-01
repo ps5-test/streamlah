@@ -80,7 +80,7 @@ fun SmallVideoTest(
         if (tracks.isEmpty()) return@LaunchedEffect
         val (chosen, _) = chooseSubtitle(tracks, lang, store.prefs.subtitleLang.ifBlank { "English" })
         val t = chosen ?: tracks.firstOrNull { it.label.equals(lang, true) || it.label.startsWith(lang, true) || it.lang.equals(lang, true) }
-            ?: tracks.firstOrNull { !it.cc && !it.maybe } ?: tracks.firstOrNull()
+            ?: tracks.firstOrNull { !it.maybe } ?: tracks.firstOrNull()
         if (t != null) { runCatching { player.selectSubtitle(t.id) }; wantSubLang = null }
     }
     // Subtitles load on their own in the test player too: whenever tracks arrive and none is on, pick the wanted language (else the first).
@@ -92,7 +92,7 @@ fun SmallVideoTest(
             if (available.isEmpty()) return@collect
             val wanted = store.prefs.subtitleLang.ifBlank { "English" }
             val (chosen, _) = chooseSubtitle(available, wanted, wanted)
-            val t = chosen ?: available.firstOrNull { !it.cc && !it.maybe } ?: available.firstOrNull { !it.cc } ?: available.firstOrNull()
+            val t = chosen ?: available.firstOrNull { !it.maybe } ?: available.firstOrNull()
             if (t != null) runCatching { player.selectSubtitle(t.id) }
         }
     }

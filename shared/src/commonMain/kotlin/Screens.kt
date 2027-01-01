@@ -323,7 +323,7 @@ fun HomeScreen(nav: Nav) {
         val theirs = store.friendLines()
         for (l in store.prefs.homeLines(store.current?.id, rows.map { it.name }, theirs)) if (!store.prefs.hidden(store.current?.id, l, theirs)) when (l) {
             is HomeLine.Friend -> friendRow(l.row)
-            is HomeLine.Part -> when (l.part) { HomePart.Friends -> friendsNow(); HomePart.Football, HomePart.NewMovies -> {}; HomePart.Live -> {}; HomePart.Watching -> { watchingRow(); christmasRow() }; HomePart.Categories -> categoryRows(); HomePart.Rows, HomePart.Banner -> {}
+            is HomeLine.Part -> when (l.part) { HomePart.Friends -> friendsNow(); HomePart.Football, HomePart.Popular, HomePart.NewMovies -> {}; HomePart.Live -> {}; HomePart.Watching -> { watchingRow(); christmasRow() }; HomePart.Categories -> categoryRows(); HomePart.Rows, HomePart.Banner -> {}
                 HomePart.JustOut -> freshRow(" just out", tr("Just out for you"), out, false); HomePart.Coming -> freshRow(" coming", tr("Coming this week"), coming, true)
                 HomePart.ForYou -> forYouRow(); HomePart.Because -> becauseRows() }
             is HomeLine.Of -> byName[l.name]?.let { sourceRow(it, leadRow); leadRow = false }

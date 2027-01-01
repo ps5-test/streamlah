@@ -325,7 +325,7 @@ private fun RatingBadges(ratings: MovieRatings?, modifier: Modifier = Modifier) 
     val type = LocalType.current
     if (ratings == null || ratings.none) return
     LRow(modifier, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-        fun badge(label: String, color: Color) {
+        @Composable fun badge(label: String, color: Color) {
             Box(Modifier.background(Color(0xCC000000), RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 2.dp)) {
                 Txt(label, type.small.copy(color = color, fontWeight = FontWeight.Bold), maxLines = 1)
             }
