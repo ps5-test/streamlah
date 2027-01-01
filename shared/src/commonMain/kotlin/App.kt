@@ -200,6 +200,12 @@ sealed interface Screen {
     /** A channel's guide chosen by hand, among the guides' channels. */
     class LiveGuidePick(val channel: Channel) : Screen { val query = androidx.compose.foundation.text.input.TextFieldState() }
     class LiveChannels : Screen { /** The programme guide shown rather than the tiles. */ var guide by mutableStateOf(false); var feed by mutableStateOf<String?>(null); var group by mutableStateOf<String?>(null); /** One of the person's own groups, by id. */ var own by mutableStateOf<String?>(null); val query = androidx.compose.foundation.text.input.TextFieldState() }
+    /** One live football match: its score and the live channels that look like they show it. */
+    class Match(val match: FootballMatch) : Screen
+    /** All of Home's newest films, in a grid. */
+    data object NewMovies : Screen
+    /** The football leagues followed on Home (Top 5 by default), searched or reset. */
+    data object FootballLeagues : Screen
     class EditProfile(val id: String?) : Screen
     /** One of the person's own themes, made or changed; a new one where [id] is none of theirs (OwnThemes.kt). */
     class MakeTheme(val id: String?) : Screen
@@ -696,6 +702,9 @@ fun App(store: Store) {
                     Screen.DeviceFind -> kept.SaveableStateProvider("$d:device-find") { DeviceFindPage(nav) }
                     is Screen.WhichTitle -> kept.SaveableStateProvider("$d:which:" + top.title.key) { WhichTitlePage(top, nav) }
                     is Screen.LiveChannels -> kept.SaveableStateProvider("$d:live") { LiveScreen(top, nav) }
+                    is Screen.Match -> kept.SaveableStateProvider("$d:match:" + top.match.id) { MatchScreen(top, nav) }
+                    Screen.NewMovies -> kept.SaveableStateProvider("$d:new movies") { NewMoviesScreen(nav) }
+                    Screen.FootballLeagues -> kept.SaveableStateProvider("$d:football leagues") { FootballLeaguesScreen(nav) }
                     is Screen.ExploreFind -> kept.SaveableStateProvider("$d:explore find:${top.what}") { ExploreFindScreen(top, nav) }
                     is Screen.LiveCountries -> kept.SaveableStateProvider("$d:live countries") { LiveCountriesScreen(top, nav) }
                     is Screen.LiveGuidePick -> kept.SaveableStateProvider("$d:live guide pick") { LiveGuidePickScreen(top, nav) }

@@ -296,6 +296,15 @@ object PrefsSerializer : JsonTransformingSerializer<Prefs>(Prefs.generatedSerial
     val clickControls: Boolean = false,
     val floatAway: Boolean = true,
     val holdFast: Boolean = true,
+    /** The new Home page's own settings: football and newest films on/off, followed leagues, refresh cadence, count and excluded movie providers. */
+    val footballOn: Boolean = true,
+    val newMoviesOn: Boolean = true,
+    /** Followed ESPN league slugs; null means the default Top 5. */
+    val footballLeagues: List<String>? = null,
+    val footballRefresh: Int = 30,
+    val newMoviesCount: Int = 18,
+    /** Provider keys left out of New movies: "tmdb", "addon:<base>", "ext:<source id>". */
+    val movieOff: Set<String> = emptySet(),
 )
 
 /** What a person chose in the player, kept for every video. */
@@ -738,7 +747,7 @@ fun Prefs.cards(platform: Platform) = watchCards ?: if (platform.mobile) WatchCa
 enum class WatchCards(val word: String) { Wide("Episode pictures"), Backdrops("Title pictures"), Posters("Posters"); val label get() = tr(word) }
 /** The parts of Home below the banner that can be moved and hidden: friends here now, Live TV, Keep watching, the source's categories, and its rows. */
 /** [Banner]: the banner's first slides are what of the person's is out today; where it is in the order doesn't matter. */
-enum class HomePart(val word: String) { Banner("Out today in the banner"), Friends("Friends here now"), Live("Live TV"), Watching("Keep watching"), JustOut("Just out for you"), Coming("Coming this week"), ForYou("For you"), Because("Because you watched"), Categories("Categories"), Rows("The source's rows"); val label get() = tr(word) }
+enum class HomePart(val word: String) { Football("Live football"), NewMovies("New movies"), Banner("Out today in the banner"), Friends("Friends here now"), Live("Live TV"), Watching("Keep watching"), JustOut("Just out for you"), Coming("Coming this week"), ForYou("For you"), Because("Because you watched"), Categories("Categories"), Rows("The source's rows"); val label get() = tr(word) }
 /** The parts in the person's order; one new since it was put in order goes after the part it follows here (Just out for you after Keep watching), not at the end. */
 fun Prefs.homeOrder(): List<HomePart> {
     val out = homeRows.distinct().toMutableList()

@@ -881,6 +881,10 @@ class Store(val platform: Platform, val scope: CoroutineScope) {
         return got.distinctBy { it.second.url }
     }
     val live = LiveTv(this)
+    /** Home's live football strip: ESPN's scoreboard, cached, refreshed while Home is open. */
+    val football = FootballFeed(this)
+    /** Home's new movies grid: TMDB, catalog add-ons and movie extensions, merged and cached. */
+    val movies = MovieFeed(this)
     /** Music: its sources, the queue and what plays. */
     val music = MusicStore(this)
     /** The sounds behind a novel as it is read. */

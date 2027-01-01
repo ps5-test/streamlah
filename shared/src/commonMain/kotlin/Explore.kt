@@ -262,6 +262,20 @@ class Explore(private val platform: Platform, private val scope: CoroutineScope,
         christmasTitles = o.all("results").mapNotNull { tmdbTitle(it, "movie") }.filter { it.poster != null }
     } } }
 
+    /**
+     * The newest films out by today, newest first: TMDB's discover by release date, with no add-on needed. Empty without a key.
+     * Two pages at most (forty films); [released] is the day it came out, for the merged Home feed's ordering.
+     */
+    suspend fun newestFilms(pages: Int = 2): List<NewFilm> {
+        if (!hasKey) return emptyList()
+        return withContext(Dispatchers.Default) {
+            (1..pages.coerceAtLeast(1)).flatMap { page ->
+                runCatching { tmdb("/discover/movie", "sort_by" to "primary_release_date.desc", "primary_release_date.lte" to platform.today(), "vote_count.gte" to 10, "language" to "en-US", "page" to page) }.getOrNull()
+                    ?.all("results").orEmpty().mapNotNull { o -> tmdbTitle(o, "movie")?.let { t -> NewFilm(t, o.s("release_date")?.take(10)) } }
+            }.distinctBy { it.title.key }
+        }
+    }
+
     /** Whether Secure DNS is off here, and can be turned on. */
     var dnsOff: () -> Boolean = { false }
     private suspend fun tmdb(path: String, vararg q: Pair<String, Any?>): JsonObject = withContext(Dispatchers.Default) {

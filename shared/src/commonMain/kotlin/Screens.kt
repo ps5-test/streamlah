@@ -115,8 +115,10 @@ fun HomeScreen(nav: Nav) {
     FollowForYou()
     val fyKind = forYouKind(media, store.prefs.categories)
     val fy = if (fyKind == null || store.space != null) Picks.None else store.forYou.of(fyKind)
-    if (store.homeSources.isEmpty()) return Welcome(nav)
-    if (store.mediaSources.isEmpty()) return NoneHere(nav, media)
+    // Home's own top sections (live football, new movies) work with no source at all: TMDB and ESPN need no add-on.
+    val newHomeHere = media == Media.Films && store.space == null && (store.prefs.extras.footballOn || store.prefs.extras.newMoviesOn)
+    if (store.homeSources.isEmpty() && !newHomeHere) return Welcome(nav)
+    if (store.mediaSources.isEmpty() && !newHomeHere) return NoneHere(nav, media)
     // Another category, or its source, chosen elsewhere (Settings, another device): its rows come.
     LaunchedEffect(store.current?.id) { if (store.current != null && store.rowsOf != store.current?.id) store.showHome() }
     val first = nav.entry
@@ -154,7 +156,14 @@ fun HomeScreen(nav: Nav) {
     val top by remember { derivedStateOf { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset < 260 } }
     // Without a banner there is no art to show sharp: the card in focus lights the room, the first one to begin with.
     val bannered = shown.isNotEmpty() || (rows.isEmpty() && store.prefs.banner && store.homeError == null)
-    LaunchedEffect(top, bannered, spot) { if (!spot) { nav.stage = top && bannered; if (!bannered) nav.art = null } }
+    // The banner's art (and its bones' fade) shows when the banner itself is at the top; the new sections above it stay on the ground.
+    val bannerTop by remember(newHomeHere) {
+        derivedStateOf {
+            val b = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "banner" }
+            if (b != null) b.offset < 320 else !newHomeHere && list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset < 260
+        }
+    }
+    LaunchedEffect(bannerTop, bannered, spot) { if (!spot) { nav.stage = bannerTop && bannered; if (!bannered) nav.art = null } }
     LaunchedEffect(bannered, store.current?.id, rows.isEmpty(), spot) { if (!bannered && !spot) rows.firstOrNull()?.items?.firstOrNull()?.let { nav.lead = it } }
     // Rows below the banner light the room with the card in focus.
     // Lighter graphics (a TV's own): the picture behind the page stays the banner's, not turning to each poster reached.
@@ -174,7 +183,7 @@ fun HomeScreen(nav: Nav) {
         // A remote and a mouse can't pull the list down: this asks the source again.
         @Composable fun Refresh(m: Modifier) {
             // While Home is asked again, the blob where the arrow was.
-            Box(m.pressable(22.dp) { store.showHome(); store.trackers.lists.pull(true); if (liveHere) store.live.reload() }, Alignment.Center) { if (store.homeLoading) Busy(width = 22.dp, blob = 22.dp) else Icon(Icons.refresh, 19.dp) } }
+            Box(m.pressable(22.dp) { store.showHome(); store.trackers.lists.pull(true); if (liveHere) store.live.reload(); store.football.refresh(true); store.movies.refresh(true) }, Alignment.Center) { if (store.homeLoading) Busy(width = 22.dp, blob = 22.dp) else Icon(Icons.refresh, 19.dp) } }
         @Composable fun Me(size: Dp) = Box { Box(Modifier.avatarSpot(nav.flight, false).pressable(size / 2) { nav.openProfile(store) }) { Avatar(store.profile, size, moving = store.cornerMoves) }
                     if (store.christmasDressed) SantaHat(size, Modifier.align(Alignment.TopStart).offset((-7).dp, (-8).dp))
                     RequestDot(Modifier.align(Alignment.TopEnd)) }
@@ -182,7 +191,7 @@ fun HomeScreen(nav: Nav) {
         val below = LocalTabsBelow.current
         @Composable fun Party() = Box(Modifier.pressable(22.dp) { toParty() }.size(44.dp).background(if (party) Ink.pandan else Ink.raised, round), Alignment.Center) { Icon(Icons.people, 20.dp, if (party) Ink.on else Ink.ivory) }
         if (wide) Row(if (below) Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)) else Modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            SourcePill(nav, if (shown.isEmpty()) Modifier.focusRequester(first) else Modifier)
+            SourcePill(nav, if (shown.isEmpty() || newHomeHere) Modifier.focusRequester(first) else Modifier)
             if (store.prefs.orders.homeSearch) HomeSearch(nav, Modifier.background(Ink.raised, round), 44.dp)
             if (store.platform.keys) Refresh(Modifier.size(44.dp).background(Ink.raised, round))
             if (!below) Party()
@@ -191,7 +200,7 @@ fun HomeScreen(nav: Nav) {
             if (below) { Spacer(Modifier.weight(1f)); Party(); Me(40.dp) }
         } else {
             // A phone: the source as a pill that says which it is, and the party and the profile together in one.
-            Box(Modifier.weight(1f)) { SourcePill(nav, if (shown.isEmpty()) Modifier.focusRequester(first) else Modifier, glass = true) }
+            Box(Modifier.weight(1f)) { SourcePill(nav, if (shown.isEmpty() || newHomeHere) Modifier.focusRequester(first) else Modifier, glass = true) }
             Row(Modifier.glassy(round).padding(3.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
                 if (store.prefs.orders.homeSearch) HomeSearch(nav, Modifier, 38.dp)
                 ChristmasChip(nav, small = true)
@@ -208,7 +217,7 @@ fun HomeScreen(nav: Nav) {
     }
     // Up and down keep a row's header above it and its titles below.
     // The trackers' lists too, for what they add to Keep watching.
-    val (pulls, pullMark) = rememberPull(store.homeLoading) { store.showHome(); store.trackers.lists.pull(true); if (liveHere) store.live.reload() }
+    val (pulls, pullMark) = rememberPull(store.homeLoading) { store.showHome(); store.trackers.lists.pull(true); if (liveHere) store.live.reload(); store.football.refresh(true); store.movies.refresh(true) }
     // Friends' other rows, as this profile placed them (FriendsMePage): those on, in their order.
     val me = store.friends.book().me
     fun HomeRows.friendRow(r: FriendRow) { when (r) {
@@ -315,22 +324,62 @@ fun HomeScreen(nav: Nav) {
             ) { t -> nav.opened = row.name + t.key; open(t) } }
         }
     }
+    fun HomeRows.footballRow() {
+        if (media != Media.Films || store.space != null || !store.prefs.extras.footballOn) return
+        item(key = " football", contentType = 18) { FootballRow(nav, edge) }
+    }
+    fun HomeRows.newMoviesRows() {
+        if (media != Media.Films || store.space != null || !store.prefs.extras.newMoviesOn) return
+        item(key = " new movies", contentType = 19) { NewMoviesGrid(nav, edge, onFocus = onFocus) }
+    }
+    fun HomeRows.bannerRow() {
+        if (spot) return
+        // The banner goes as it likes as it is scrolled away; its bones only fade.
+        item(key = "banner", contentType = 1) {
+            Column {
+                if (shown.isNotEmpty()) Banner(shown, nav, edge, if (newHomeHere) Modifier else Modifier.focusRequester(first), list, bannerTags, open)
+                else if (bannered) Box(if (wide) Modifier else Modifier.fadesAway(list, 420.dp)) { BannerBones(edge) }
+                Spacer(Modifier.height(if (!bannered) 26.dp else if (wide) 4.dp else 22.dp))
+            }
+        }
+    }
     fun HomeRows.lines() {
         // In the order the person put them for this source (Settings → Appearance → Home rows): Live TV and Keep watching
         // among its own rows where they were dragged; those hidden left out.
         val byName = rows.associateBy { it.name }
         var leadRow = true
         val theirs = store.friendLines()
-        for (l in store.prefs.homeLines(store.current?.id, rows.map { it.name }, theirs)) if (!store.prefs.hidden(store.current?.id, l, theirs)) when (l) {
-            is HomeLine.Friend -> friendRow(l.row)
-            is HomeLine.Part -> when (l.part) { HomePart.Friends -> friendsNow(); HomePart.Live -> {}; HomePart.Watching -> { watchingRow(); christmasRow() }; HomePart.Categories -> categoryRows(); HomePart.Rows, HomePart.Banner -> {}
-                HomePart.JustOut -> freshRow(" just out", tr("Just out for you"), out, false); HomePart.Coming -> freshRow(" coming", tr("Coming this week"), coming, true)
-                HomePart.ForYou -> forYouRow(); HomePart.Because -> becauseRows() }
-            is HomeLine.Of -> byName[l.name]?.let { sourceRow(it, leadRow); leadRow = false }
+        val order = store.prefs.homeOrder()
+        val bannerAt = order.indexOf(HomePart.Banner)
+        var bannerDone = spot
+        fun lineRank(l: HomeLine): Int = when (l) {
+            is HomeLine.Part -> order.indexOf(l.part)
+            is HomeLine.Of -> order.indexOf(HomePart.Rows)
+            is HomeLine.Friend -> order.indexOf(HomePart.Friends)
         }
+        for (l in store.prefs.homeLines(store.current?.id, rows.map { it.name }, theirs)) {
+            if (store.prefs.hidden(store.current?.id, l, theirs)) continue
+            if (!bannerDone && bannerAt >= 0 && lineRank(l) > bannerAt) { bannerRow(); bannerDone = true }
+            when (l) {
+                is HomeLine.Friend -> friendRow(l.row)
+                is HomeLine.Part -> when (l.part) { HomePart.Football -> footballRow(); HomePart.NewMovies -> newMoviesRows(); HomePart.Friends -> friendsNow(); HomePart.Live -> {}; HomePart.Watching -> { watchingRow(); christmasRow() }; HomePart.Categories -> categoryRows(); HomePart.Rows, HomePart.Banner -> {}
+                    HomePart.JustOut -> freshRow(" just out", tr("Just out for you"), out, false); HomePart.Coming -> freshRow(" coming", tr("Coming this week"), coming, true)
+                    HomePart.ForYou -> forYouRow(); HomePart.Because -> becauseRows() }
+                is HomeLine.Of -> byName[l.name]?.let { sourceRow(it, leadRow); leadRow = false }
+            }
+        }
+        if (!bannerDone && bannerAt >= 0) bannerRow()
         christmasRow()
         if (rows.isEmpty()) {
-            if (store.homeError != null) item(key = "error") {
+            if (newHomeHere && store.homeSources.isEmpty()) item(key = " no sources") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
+                    Txt(tr("Add add-ons or extensions to see their rows here too."), type.body, maxLines = 3)
+                    Row(Arrangement.spacedBy(10.dp)) {
+                        Button(tr("Add extensions"), Icons.plus, Look.Primary) { nav.adding = Adding() }
+                        Button(tr("Home page settings"), Icons.settings) { nav.openSetting(Part.HomePage) }
+                    }
+                }
+            } else if (store.homeError != null) item(key = "error") {
                 Column(Modifier.fillMaxWidth().padding(edge, 60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     // A safe start left Home's source out: opened when asked, or another chosen above.
                     if (store.skippedHome != null && store.skippedHome == store.current?.id) { Txt(store.homeError!!, type.body, maxLines = 4); Spacer(Modifier.height(14.dp)); Button(tr("Open it"), look = Look.Primary) { store.openSkippedHome() }; return@Column }
@@ -351,15 +400,10 @@ fun HomeScreen(nav: Nav) {
         edge, first, buttons, { t -> watching.firstOrNull { it.first.title.key == t.key }?.let { (p, from) -> { nav.playWatched(store, p, from) } } }, open)
         if (store.christmasDressed) FairyLights(Modifier.align(Alignment.TopCenter).statusBarsPadding()) } else
     Box { Margins(60.dp, 64.dp) { LazyColumn(Modifier.fillMaxSize().keptBehind(head).then(pulls).scrollBar(list), list, contentPadding = PaddingValues(bottom = 110.dp)) {
-        item(key = "banner", contentType = 1) {
-            Column {
-                if (wide) Row(Modifier.clearOfTop().padding(start = edge, end = edge, top = 18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { buttons() }
-                // On a phone they stay at the top, over the picture.
-                else if (!bannered) Spacer(Modifier.clearOfTop().height(68.dp))
-                // The banner goes as it likes as it is scrolled away; its bones only fade.
-                if (shown.isNotEmpty()) Banner(shown, nav, edge, Modifier.focusRequester(first), list, bannerTags, open) else if (bannered) Box(if (wide) Modifier else Modifier.fadesAway(list, 420.dp)) { BannerBones(edge) }
-                Spacer(Modifier.height(if (!bannered) 26.dp else if (wide) 4.dp else 22.dp))
-            }
+        item(key = "topbar", contentType = 1) {
+            if (wide) Row(Modifier.clearOfTop().padding(start = edge, end = edge, top = 18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { buttons() }
+            // On a phone they stay at the top, over the picture; with the new sections above the banner, keep room for them.
+            else if (!bannered || newHomeHere) Spacer(Modifier.clearOfTop().height(68.dp))
         }
         ListRows(this).lines()
     } }

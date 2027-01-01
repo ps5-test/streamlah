@@ -39,7 +39,7 @@ import androidx.compose.ui.input.key.*
 /** Pages Movies Streaming TV ([Lite]) has no use for: the readers, and the Browser, which has no tab there. Kept, synced, only not shown. */
 val LITE_HIDDEN = setOf(Part.Manga, Part.Novels, Part.Browser, Part.Live, Part.Models)
 
-enum class Part(val word: String) { Player("Player"), Sync("Sync"), Remote("Phone remote"), Trackers("Trackers"), Watching("Watching and history"), Downloads("Downloads"), Services("Services and keys"), Appearance("Appearance"), Network("Network"), Advanced("Advanced"), Logs("Logs"), Licences("Licences"), Servers("Media servers"), Backup("Backup and restore"), Live("Live TV"), Novels("Novel reader"), Manga("Manga reader"), Tabs("Navigation bar"), TitlePage("Title page"), Space("Private space"), HomeRows("Home rows"), Share("Share setup"), Browser("Browser"), Models("Translate on this device"); val label get() = tr(word) }
+enum class Part(val word: String) { Player("Player"), Sync("Sync"), Remote("Phone remote"), Trackers("Trackers"), Watching("Watching and history"), Downloads("Downloads"), Services("Services and keys"), Appearance("Appearance"), HomePage("Home page"), Network("Network"), Advanced("Advanced"), Logs("Logs"), Licences("Licences"), Servers("Media servers"), Backup("Backup and restore"), Live("Live TV"), Novels("Novel reader"), Manga("Manga reader"), Tabs("Navigation bar"), TitlePage("Title page"), Space("Private space"), HomeRows("Home rows"), Share("Share setup"), Browser("Browser"), Models("Translate on this device"); val label get() = tr(word) }
 
 /** Appearance's tabs: Theme, Home, Text, This device. */
 private const val LOOK_TABS = 4
@@ -250,6 +250,7 @@ private fun SettingsList(nav: Nav, back: Boolean, paned: Boolean, settle: PaneWa
         }
         group(tr("App"), count, nav.rowAt) {
             go(Icons.palette, Hue.violet, tr("Appearance"), "${p.room.label}, ${p.accent.label}", tr("Colours, the home screen, and how much moves")) { Screen.Setting(Part.Appearance) }
+            go(Icons.home, Hue.teal, tr("Home page"), homePageSummary(store), tr("Live football, new movies, and the sources that fill them")) { Screen.Setting(Part.HomePage) }
             go(Icons.globe, Hue.blue, tr("Network"), if (p.proxy.isNotEmpty() && store.platform.hasProxy) tr("Proxy") else if (p.dns == Resolver.Off) null else p.dns.label, tr("Secure DNS, a proxy and the GitHub mirror")) { Screen.Setting(Part.Network) }
             go(Icons.options, Hue.slate, tr("Advanced"), null, tr("Logs, kept pictures and reset")) { Screen.Setting(Part.Advanced) }
         }
@@ -389,6 +390,7 @@ fun SettingPage(page: Part, nav: Nav) {
     if (page == Part.Logs) LaunchedEffect(looks) { lines = store.platform.logs() }
     // Each playlist's channels are counted here: every channel, as Live TV's page has them (Home has its row's alone).
     if (page == Part.Live) LaunchedEffect(Unit) { store.live.start() }
+    if (page == Part.HomePage) LaunchedEffect(Unit) { store.football.refresh(false); store.movies.refresh(false) }
     fun LazyListScope.switch(name: String, on: Boolean, note: String? = null, modifier: Modifier = Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, hue: Color = Hue.slate, set: (Prefs) -> Prefs) =
         item(contentType = SettingRow) { Pick(name, on, value = if (on) tr("On") else tr("Off"), note = note, modifier = modifier, lead = tile(icon, hue)) { store.setPrefs(set) } }
     // Appearance in tabs, as the Player's page: its look, Home, text, and this device. Kept while a page opened from it is shown, for Back.
@@ -773,6 +775,37 @@ fun SettingPage(page: Part, nav: Nav) {
                     if (store.platform.hasWindow) switch(tr("Always show scroll bars"), p.scrollBars, tr("Off, they show only while you scroll or the mouse is near")) { it.copy(scrollBars = !it.scrollBars) }
                     }
                     }
+            }
+            Part.HomePage -> {
+                    val e = p.extras
+                    val feed = store.football
+                    val followed = e.footballLeagues ?: FOOTBALL_TOP5
+                    heading(tr("Live football"))
+                    switch(tr("Live football on Home"), e.footballOn, tr("Today's matches at the very top of Home, from ESPN's soccer scoreboard. No account or key needed"), Modifier.focusRequester(first), Icons.play, Hue.teal) { it.copy(extras = it.extras.copy(footballOn = !it.footballOn)) }
+                    if (e.footballOn) {
+                        item(contentType = SettingRow) { Pick(tr("Followed leagues"), false, value = counted(followed.size, "league"), note = tr("Followed leagues come first; every league playing today is always shown under All"), modifier = mark("leagues"), lead = tile(Icons.film, Hue.green)) { opened = "leagues"; nav.push(Screen.FootballLeagues) } }
+                        choice(tr("Refresh matches every"), FOOTBALL_REFRESH, e.footballRefresh, { if (it <= 0) tr("Manually") else if (it < 60) tr("{1} seconds", it) else tr("{1} minutes", it / 60) }, Modifier.then(mark("football refresh")), icon = Icons.refresh, hue = Hue.blue) { x -> store.setPrefs { it.copy(extras = it.extras.copy(footballRefresh = x)) } }
+                        item(contentType = SettingRow) { Pick(tr("Refresh football now"), false, value = if (feed.loading) tr("Updating…") else null, lead = tile(Icons.refresh, Hue.slate)) { feed.refresh(true) } }
+                    }
+                    heading(tr("New movies"))
+                    switch(tr("New movies on Home"), e.newMoviesOn, tr("A grid of the newest films from TMDB, your movie add-ons and installed movie extensions"), icon = Icons.film, hue = Hue.amber) { it.copy(extras = it.extras.copy(newMoviesOn = !it.newMoviesOn)) }
+                    if (e.newMoviesOn) {
+                        choice(tr("Movies shown"), MOVIE_COUNTS, e.newMoviesCount, { "$it" }, icon = Icons.film, hue = Hue.violet) { x -> store.setPrefs { it.copy(extras = it.extras.copy(newMoviesCount = x)) } }
+                        item(contentType = SettingRow) { Pick(tr("Refresh new movies now"), false, value = if (store.movies.loading) tr("Updating…") else null, lead = tile(Icons.refresh, Hue.slate)) { store.movies.refresh(true) } }
+                        heading(tr("Sources for New movies"))
+                        aside(tr("Every source you leave on is asked for its newest films. Turn one off to keep it out of the grid."), top = 2.dp)
+                        val providers = store.movies.providers()
+                        if (providers.isEmpty()) aside(tr("Sources appear here once your add-ons and extensions load."), top = 2.dp)
+                        for (pr in providers) item(contentType = SettingRow) {
+                            val on = pr.key !in e.movieOff
+                            Pick(pr.name, on, value = if (on) tr("On") else tr("Off"), note = when (pr.kind) { "tmdb" -> tr("TMDB's newest released films"); "addon" -> tr("Movie catalog add-on"); else -> tr("Installed extension") },
+                                lead = tile(if (pr.kind == "tmdb") Icons.film else Icons.puzzle, if (on) Hue.green else Hue.slate)) {
+                                store.setPrefs { it.copy(extras = it.extras.copy(movieOff = if (on) it.movieOff + pr.key else it.movieOff - pr.key)) }
+                            }
+                        }
+                    }
+                    heading(tr("Layout"))
+                    item(contentType = SettingRow) { Pick(tr("Home rows"), false, value = tr("Order and hide"), note = tr("Move Live football and New movies, or hide them from Home, under Appearance → Home rows"), modifier = mark("home rows"), lead = tile(Icons.home, Hue.violet)) { opened = "home rows"; nav.openSetting(Part.HomeRows) } }
             }
             Part.HomeRows -> {
                     // Home's parts and this source's own rows in one list, dragged into the order wanted.

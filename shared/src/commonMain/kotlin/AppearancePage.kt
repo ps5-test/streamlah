@@ -331,7 +331,7 @@ fun HomeRowsList(nav: Nav, lines: List<HomeLine>, hidden: (HomeLine) -> Boolean,
                 }.background(if (held) Ink.panel else Ink.raised, shape).border(1.dp, if (held) Ink.pandan else if (shown) Ink.line else Color.Transparent, shape).padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                 Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 // Home's own parts with their picture; the source's rows plain.
-                val icon = if (x is HomeLine.Friend) Icons.heart else when ((x as? HomeLine.Part)?.part) { HomePart.Friends -> Icons.people; HomePart.Live -> Icons.tv; HomePart.Watching -> Icons.clock; HomePart.Categories -> Icons.compass; HomePart.JustOut -> Icons.play; HomePart.Coming -> Icons.clock; else -> null }
+                val icon = if (x is HomeLine.Friend) Icons.heart else when ((x as? HomeLine.Part)?.part) { HomePart.Friends -> Icons.people; HomePart.Football -> Icons.play; HomePart.NewMovies -> Icons.film; HomePart.Live -> Icons.tv; HomePart.Watching -> Icons.clock; HomePart.Categories -> Icons.compass; HomePart.JustOut -> Icons.play; HomePart.Coming -> Icons.clock; else -> null }
                 Box(Modifier.size(30.dp).background(if (icon != null) Ink.pandan.copy(alpha = if (shown) .16f else .06f) else Ink.lineAt(.5f), RoundedCornerShape(9.dp)), Alignment.Center) {
                     if (icon != null) Icon(icon, 16.dp, if (shown) Ink.pandan else Ink.mute) else Txt("${i + 1}", type.small.copy(color = if (shown) Ink.ivory else Ink.mute))
                 }

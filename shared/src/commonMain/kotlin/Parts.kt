@@ -580,7 +580,8 @@ fun PosterCard(t: Title, w: Dp, modifier: Modifier = Modifier, progress: Float? 
     /** Finished (Completed): a tick at its other corner. */ done: Boolean = false, /** On a tracker's list: held, it can be moved there. */ tracked: Pair<Tracker, Listed>? = null,
     /** Whether a saved one wears its ribbon ([Ribbon]): not where everything shown is saved (Library, My list's rows). */ marks: Boolean = true,
     /** Posters being chosen (the Library's Select): whether this one is, a round mark at its corner saying so; null when not choosing. */ chosen: Boolean? = null,
-    /** Its name as it is said here, where that isn't the one it is kept by (a film's in the app's language). */ called: String? = null, onClick: () -> Unit) {
+    /** Its name as it is said here, where that isn't the one it is kept by (a film's in the app's language). */ called: String? = null,
+    /** Where it streams from, as a small tag on its foot (TMDB, Cinemeta, StreamPlay...). */ provider: String? = null, onClick: () -> Unit) {
     val type = LocalType.current
     val store = LocalStore.current
     val look = cardLook; val names = look.names
@@ -629,6 +630,7 @@ fun PosterCard(t: Title, w: Dp, modifier: Modifier = Modifier, progress: Float? 
             if (names == Names.On) Txt(called ?: look.nameOf(t), type.small.copy(color = Color.White), Modifier.align(Alignment.BottomStart).width(w).drawBehind {
                 drawRoundRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000))), Offset(0f, -18.dp.toPx()), Size(size.width, size.height + 18.dp.toPx()), CornerRadius(look.corners.toPx()))
             }.padding(start = 9.dp, end = 9.dp, top = 6.dp, bottom = 9.dp), 2)
+            if (provider != null && names != Names.On) Tag(provider, Modifier.align(Alignment.BottomStart).padding(bottom = if (progress != null) 12.dp else 0.dp))
             if (progress != null) Box(Modifier.align(Alignment.BottomStart).padding(8.dp).width(w - 16.dp).height(4.dp).drawWithContent {
                 val r = CornerRadius(size.height / 2)
                 drawRoundRect(Color(0xCC000000), cornerRadius = r)
