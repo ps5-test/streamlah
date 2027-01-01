@@ -964,7 +964,7 @@ private fun Tabs(nav: Nav, wide: Boolean, kept: SaveableStateHolder, extension: 
     // A tab opened comes in as a wave; not the one there was, come back to from a page.
     val page = @Composable { tab: Tab -> Arrives(tab, { p -> p == null || p.on || !p.fresh }) { kept.SaveableStateProvider(tab.name) {
         when (tab) {
-            Tab.Home -> if (store.prefs.mediaNow == Media.Music) MusicScreen(nav) else if (Lite.on) TvHome(nav) else CompositionLocalProvider(LocalStanding provides (store.prefs.mediaNow == Media.Audiobooks)) { HomeScreen(nav) }
+            Tab.Home -> if (store.prefs.mediaNow == Media.Music) MusicScreen(nav) else if (Lite.on) TvHome(nav) else NewHomeScreen(nav)
             Tab.Explore -> ExploreScreen(nav)
             Tab.Music -> MusicScreen(nav)
             Tab.Search -> SearchScreen(nav)
