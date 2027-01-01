@@ -84,9 +84,9 @@ private fun FootballBoard(m: FootballMatch, modifier: Modifier = Modifier, onFoc
         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Txt(m.leagueName, type.small.copy(color = Ink.mute, fontWeight = FontWeight.Normal), Modifier.weight(1f), 1)
             val live = m.state == "in"
-            androidx.compose.foundation.layout.Row(Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.Row(Modifier, Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
                 if (live) Box(Modifier.size(7.dp).background(Ink.chili, CircleShape))
-                Txt(stateLabel(m), type.small.copy(color = if (live) Ink.chili else Ink.ivory, fontWeight = FontWeight.Bold), 1)
+                Txt(stateLabel(m), type.small.copy(color = if (live) Ink.chili else Ink.ivory, fontWeight = FontWeight.Bold), maxLines = 1)
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -202,7 +202,7 @@ fun MatchScreen(s: Screen.Match, nav: Nav) {
                         Txt(tr("Channels for this match"), type.row, Modifier.padding(bottom = 4.dp))
                         Txt(tr("Live TV channels from your playlists and extensions whose names mention {1} or {2}.", match.home.name, match.away.name), type.body.copy(color = Ink.mute), maxLines = 3)
                         Spacer(Modifier.height(12.dp))
-                        androidx.compose.foundation.layout.Row(Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                        androidx.compose.foundation.layout.Row(Modifier, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                             Button(tr("Search all channels"), Icons.search, Look.Plain, Modifier.focusRequester(first)) { searchAll() }
                             Button(tr("Refresh"), Icons.refresh, Look.Plain, enabled = !live.loading) { live.reload() }
                         }
@@ -214,7 +214,7 @@ fun MatchScreen(s: Screen.Match, nav: Nav) {
                         else Column(Modifier.fillMaxWidth().background(Ink.raised, RoundedCornerShape(16.dp)).padding(18.dp), Arrangement.spacedBy(10.dp)) {
                             Txt(tr("No channel names mention these teams yet."), type.body)
                             Txt(tr("Search all Live TV channels, or add a sports playlist or extension in Live TV settings."), type.small.copy(color = Ink.mute), maxLines = 3)
-                            androidx.compose.foundation.layout.Row(Arrangement.spacedBy(10.dp)) {
+                            androidx.compose.foundation.layout.Row(Modifier, Arrangement.spacedBy(10.dp)) {
                                 Button(tr("Search all channels"), Icons.search, Look.Primary) { searchAll() }
                                 Button(tr("Live TV settings"), Icons.settings) { nav.push(Screen.Setting(Part.Live)) }
                             }
@@ -257,7 +257,7 @@ fun FootballLeaguesScreen(nav: Nav) {
                 item(key = " about") {
                     Column(Modifier.padding(bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
                         Txt(tr("Followed leagues come first on Home's live football. All shows every league playing today."), type.body.copy(color = Ink.mute), maxLines = 3)
-                        androidx.compose.foundation.layout.Row(Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                        androidx.compose.foundation.layout.Row(Modifier, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                             Field(query, tr("Find a league"), Modifier.weight(1f), ImeAction.Search, icon = Icons.search, onClear = { query.clearText() }) {}
                             Button(tr("Top 5"), Icons.refresh, Look.Plain) { store.setPrefs { it.copy(extras = it.extras.copy(footballLeagues = null)) }; store.notice = tr("Top 5 leagues followed") }
                         }
@@ -322,7 +322,7 @@ fun NewMoviesGrid(nav: Nav, edge: Dp, first: FocusRequester? = null, onFocus: ((
             if (feed.loading) BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val gap = 14.dp; val minW = if (wide) 132.dp else 104.dp
                 val cols = maxOf(2, ((maxWidth - edge * 2 + gap) / (minW + gap)).toInt()); val w = (maxWidth - edge * 2 - gap * (cols - 1)) / cols
-                Column(Modifier.padding(horizontal = edge)) { androidx.compose.foundation.layout.Row(Arrangement.spacedBy(gap)) { repeat(cols) { Bone(Modifier.size(w, w * 1.5f), 10.dp) } } }
+                Column(Modifier.padding(horizontal = edge)) { androidx.compose.foundation.layout.Row(Modifier, Arrangement.spacedBy(gap)) { repeat(cols) { Bone(Modifier.size(w, w * 1.5f), 10.dp) } } }
             } else {
                 Column(Modifier.padding(horizontal = edge).fillMaxWidth().background(Ink.raised, RoundedCornerShape(16.dp)).padding(16.dp), Arrangement.spacedBy(10.dp)) {
                     Txt(feed.error ?: tr("New movies couldn't load"), type.body, maxLines = 3)
@@ -364,7 +364,7 @@ fun NewMoviesScreen(nav: Nav) {
             val w = (maxWidth - edge * 2 - gap * (cols - 1)) / cols
             LazyColumn(Modifier.fillMaxSize().focusGroup(), contentPadding = PaddingValues(edge, 24.dp, edge, 110.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item(key = " head") {
-                    Column(Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier, Arrangement.spacedBy(8.dp)) {
                         androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                             Box(Modifier.weight(1f)) { PageName(tr("New movies"), nav) }
                             if (feed.loading) Txt(tr("Updating…"), type.small.copy(color = Ink.mute), Modifier.padding(end = 4.dp), 1)
@@ -375,11 +375,11 @@ fun NewMoviesScreen(nav: Nav) {
                     }
                 }
                 if (feed.items.isEmpty()) {
-                    if (feed.loading) item(key = " bones") { androidx.compose.foundation.layout.Row(Arrangement.spacedBy(gap)) { repeat(cols) { Bone(Modifier.size(w, w * 1.5f), 10.dp) } } }
+                    if (feed.loading) item(key = " bones") { androidx.compose.foundation.layout.Row(Modifier, Arrangement.spacedBy(gap)) { repeat(cols) { Bone(Modifier.size(w, w * 1.5f), 10.dp) } } }
                     else item(key = " none") {
                         Column(Modifier.fillMaxWidth().background(Ink.raised, RoundedCornerShape(16.dp)).padding(18.dp), Arrangement.spacedBy(12.dp)) {
                             Txt(feed.error ?: tr("New movies couldn't load"), type.body, maxLines = 3)
-                            androidx.compose.foundation.layout.Row(Arrangement.spacedBy(10.dp)) { Button(tr("Try again"), Icons.refresh, Look.Primary) { feed.refresh(true) }; Button(tr("Home page settings"), Icons.settings) { nav.openSetting(Part.HomePage) } }
+                            androidx.compose.foundation.layout.Row(Modifier, Arrangement.spacedBy(10.dp)) { Button(tr("Try again"), Icons.refresh, Look.Primary) { feed.refresh(true) }; Button(tr("Home page settings"), Icons.settings) { nav.openSetting(Part.HomePage) } }
                         }
                     }
                 } else {
