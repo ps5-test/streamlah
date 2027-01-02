@@ -30,7 +30,8 @@ data class NewFilm(val title: Title, val released: String?)
 @Serializable @Immutable data class MovieFeedItem(
     val title: Title, val provider: String, val providerKey: String, val released: String? = null,
     val providers: List<String> = emptyList(), val imdb: String? = null, val tmdbId: String? = null,
-    val ratings: MovieRatings? = null,
+    val ratings: MovieRatings? = null, /** True once every rating site has been asked for this title (so a cached card isn't asked again). */
+    val rated: Boolean = false,
 )
 
 /** A source Home's movie feed can draw from: TMDB, an enabled catalog add-on, or an installed movie extension. */
@@ -38,7 +39,7 @@ data class NewFilm(val title: Title, val released: String?)
 
 @Serializable private data class MovieFeedFile(val at: Long = 0, val items: List<MovieFeedItem> = emptyList())
 
-private const val FEED_FILE = "movie-feed.json"
+private const val FEED_FILE = "movie-feed-v2.json"
 private const val FEED_FRESH = 10L * 60 * 1000
 private val movieJson = Json { ignoreUnknownKeys = true }
 private fun JsonObject.ms(k: String): String? = (this[k] as? JsonPrimitive)?.contentOrNull?.trim()?.ifEmpty { null }
@@ -75,7 +76,8 @@ fun mergeMovies(all: List<MovieFeedItem>): List<MovieFeedItem> {
                 released = old.released ?: item.released,
                 imdb = old.imdb ?: item.imdb,
                 tmdbId = old.tmdbId ?: item.tmdbId,
-                ratings = old.ratings ?: item.ratings,
+                ratings = mergeRatings(old.ratings, item.ratings),
+                rated = old.rated || item.rated,
             )
             out[hit] = merged
             for (k in feedKeys(merged)) index.putIfAbsent(k, hit)
@@ -91,13 +93,17 @@ fun mergeMovies(all: List<MovieFeedItem>): List<MovieFeedItem> {
 /** The chip a card wears: the streaming source if there is one, else the provider that listed it. */
 fun MovieFeedItem.providerLabel(): String {
     val names = (providers + provider).filter { it.isNotBlank() }.distinct()
-    val streaming = names.filter { it != "TMDB" }
+    // A Stremio add-on's long name ("AIOStreams | Free HTTP (No Torrents)") is shortened to the source itself on a poster.
+    val streaming = names.filter { it != "TMDB" }.map { it.substringBefore(" | ").trim() }.filter { it.isNotBlank() }.distinct()
     return when {
         streaming.isEmpty() -> "TMDB"
         streaming.size == 1 -> streaming[0]
         else -> streaming[0] + " +" + (streaming.size - 1)
     }
 }
+
+private fun feedPct(of10: Double): String = "${(of10 * 10).toInt()}%"
+private fun feedScoreText(of10: Double): String = ((of10 * 10).toInt() / 10.0).toString()
 
 private data class ParsedMeta(val title: Title, val released: String?, val imdb: String?, val tmdbId: String?)
 
@@ -165,7 +171,7 @@ class MovieFeed(private val store: Store) {
                     runCatching { store.platform.read(FEED_FILE) }.getOrNull()?.let { text ->
                         runCatching { json.decodeFromString<MovieFeedFile>(text) }.getOrNull()?.let { f ->
                             if (items.isEmpty()) items = f.items
-                            if (updatedAt == 0L) updatedAt = f.at
+                            if (updatedAt == 0L) updatedAt = if (f.items.take(60).any { !it.rated }) 0L else f.at
                         }
                     }
                     loaded = true
@@ -181,7 +187,10 @@ class MovieFeed(private val store: Store) {
                 val collected = ArrayList<MovieFeedItem>()
                 if (enabled.any { it.key == "tmdb" }) {
                     val films = runCatching { withTimeout(25_000) { store.explore.newestFilms(2) } }.getOrDefault(emptyList())
-                    collected += films.map { MovieFeedItem(it.title, "TMDB", "tmdb", it.released, listOf("TMDB"), tmdbId = it.title.url.removePrefix("movie/").takeIf { id -> id.all(Char::isDigit) }) }
+                    collected += films.map { f ->
+                        val seed = f.title.score?.takeIf { it > 0 }?.let { MovieRatings(tmdb = feedPct(it)) }
+                        MovieFeedItem(f.title, "TMDB", "tmdb", f.released, listOf("TMDB"), tmdbId = f.title.url.removePrefix("movie/").takeIf { id -> id.all(Char::isDigit) }, ratings = seed)
+                    }
                 }
                 val addonItems = coroutineScope {
                     enabled.filter { it.kind == "addon" }.map { p ->
@@ -198,11 +207,17 @@ class MovieFeed(private val store: Store) {
                 }
                 collected += extItems
                 val merged = mergeMovies(collected)
-                val rated = enrichRatings(merged)
-                if (rated.isNotEmpty() || items.isEmpty()) items = rated
                 updatedAt = store.platform.now()
                 error = if (merged.isEmpty() && collected.isEmpty()) tr("New movies couldn't load") else null
-                runCatching { store.platform.write(FEED_FILE, json.encodeToString(MovieFeedFile(updatedAt, rated))) }
+                if (merged.isNotEmpty()) {
+                    val old = items.associateBy { it.title.key }
+                    items = merged
+                    val rated = enrichRatings(merged, old)
+                    items = rated
+                    runCatching { store.platform.write(FEED_FILE, json.encodeToString(MovieFeedFile(updatedAt, rated))) }
+                } else if (items.isEmpty()) {
+                    runCatching { store.platform.write(FEED_FILE, json.encodeToString(MovieFeedFile(updatedAt, emptyList()))) }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
@@ -213,26 +228,29 @@ class MovieFeed(private val store: Store) {
         }
     }
 
-    /** Keeps every rating already known and asks OMDb for the first ones without any, a few at a time. */
-    private suspend fun enrichRatings(list: List<MovieFeedItem>): List<MovieFeedItem> {
-        val known = items.associateBy { it.title.key }
-        val first = list.map { item -> item.copy(ratings = item.ratings ?: known[item.title.key]?.ratings) }
-        val need = first.mapIndexed { i, it -> i to it }.filter { it.second.ratings == null }.take(36)
-        if (need.isEmpty()) return first
-        val gate = kotlinx.coroutines.sync.Semaphore(4)
-        val fetched = coroutineScope {
-            need.map { (i, item) ->
-                async(Dispatchers.Default) {
-                    val r = gate.withPermit {
-                        runCatching { lookupRatings(store, item.title.name, item.title.year ?: item.released?.take(4)?.toIntOrNull(), item.imdb) }.getOrNull()
-                    }
-                    i to r
-                }
-            }.awaitAll()
+    /** Shows every source's own score at once, then loads IMDb, RT, Popcornmeter and Metacritic for the grid in small batches. */
+    private suspend fun enrichRatings(list: List<MovieFeedItem>, known: Map<String, MovieFeedItem>): List<MovieFeedItem> {
+        val out = list.map { item ->
+            val old = known[item.title.key]
+            item.copy(ratings = mergeRatings(item.ratings, old?.ratings), rated = item.rated || old?.rated == true)
+        }.toMutableList()
+        items = out.toList()
+        // Home shows at most 60 New movies; enrich all of those, and keep the cache updated after every batch.
+        val need = out.withIndex().filter { !it.value.rated }.take(60)
+        if (need.isEmpty()) return out.toList()
+        var pos = 0
+        while (pos < need.size) {
+            val chunk = need.subList(pos, minOf(pos + 6, need.size)); pos += chunk.size
+            val got = coroutineScope {
+                chunk.map { (i, item) ->
+                    async(Dispatchers.Default) { i to runCatching { fetchFeedRatings(store, item) }.getOrNull() }
+                }.awaitAll()
+            }
+            for ((i, r) in got) out[i] = out[i].copy(ratings = mergeRatings(r, out[i].ratings), rated = true)
+            items = out.toList()
+            runCatching { store.platform.write(FEED_FILE, json.encodeToString(MovieFeedFile(updatedAt, out.toList()))) }
         }
-        val out = first.toMutableList()
-        for ((i, r) in fetched) if (r != null) out[i] = out[i].copy(ratings = r)
-        return out
+        return out.toList()
     }
 
     private suspend fun addonItems(a: Addon, p: MovieProvider): List<MovieFeedItem> {
@@ -242,7 +260,13 @@ class MovieFeed(private val store: Store) {
             val base = (c.at ?: a.base).trimEnd('/')
             val text = runCatching { store.platform.fetch("$base/catalog/${c.type}/${c.id}.json") }.getOrNull() ?: continue
             for (m in parseFeedMetas(text, sourceId)) {
-                out += MovieFeedItem(m.title, p.name, p.key, m.released, listOf(p.name), imdb = m.imdb, tmdbId = m.tmdbId)
+                val score = m.title.score?.takeIf { it > 0 }
+                val seed = when {
+                    score == null -> null
+                    m.imdb != null -> MovieRatings(imdb = feedScoreText(score))
+                    else -> MovieRatings(score = feedScoreText(score))
+                }
+                out += MovieFeedItem(m.title, p.name, p.key, m.released, listOf(p.name), imdb = m.imdb, tmdbId = m.tmdbId, ratings = seed)
             }
         }
         return out
@@ -255,7 +279,16 @@ class MovieFeed(private val store: Store) {
             val type = t.type
             if (type != null && !type.equals("Movie", true) && !type.equals("Film", true)) continue
             if (t.name.isBlank()) continue
-            out += MovieFeedItem(t, p.name, p.key, released = null, providers = listOf(p.name))
+            val tmdb = tmdbIdFromUrl(t.url)
+            val imdb = imdbIdFromUrl(t.url)
+            val score = t.score?.takeIf { it > 0 }
+            val seed = when {
+                score == null -> null
+                tmdb != null -> MovieRatings(tmdb = feedPct(score))
+                imdb != null -> MovieRatings(imdb = feedScoreText(score))
+                else -> MovieRatings(score = feedScoreText(score))
+            }
+            out += MovieFeedItem(t, p.name, p.key, released = null, providers = listOf(p.name), imdb = imdb, tmdbId = tmdb, ratings = seed)
         }
         return out
     }

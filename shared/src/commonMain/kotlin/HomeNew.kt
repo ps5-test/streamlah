@@ -324,15 +324,18 @@ private fun FootballTeamLine(team: FootballTeam, score: String?) {
 private fun RatingBadges(ratings: MovieRatings?, modifier: Modifier = Modifier) {
     val type = LocalType.current
     if (ratings == null || ratings.none) return
-    FlowRow(modifier, Arrangement.spacedBy(4.dp), Arrangement.spacedBy(3.dp)) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         @Composable fun badge(label: String, color: Color) {
             Box(Modifier.background(Ink.raised, RoundedCornerShape(5.dp)).border(1.dp, Ink.lineAt(.35f), RoundedCornerShape(5.dp)).padding(horizontal = 4.dp, vertical = 1.dp)) {
                 Txt(label, type.small.copy(color = color, fontWeight = FontWeight.Bold), maxLines = 1)
             }
         }
         ratings.imdb?.takeIf { it.isNotBlank() }?.let { badge("IMDb " + it, Color(0xFFF5C518)) }
+        ratings.tmdb?.takeIf { it.isNotBlank() }?.let { badge("TMDB " + it, Color(0xFF4FC3F7)) }
         ratings.rt?.takeIf { it.isNotBlank() }?.let { badge("RT " + it, Color(0xFFFF6B5E)) }
+        ratings.popcorn?.takeIf { it.isNotBlank() }?.let { badge("POP " + it, Color(0xFFFFB74D)) }
         ratings.metacritic?.takeIf { it.isNotBlank() }?.let { badge("MC " + it, Color(0xFF7CE38B)) }
+        if (!ratings.named && !ratings.score.isNullOrBlank()) badge("★ " + ratings.score, Ink.ivory)
     }
 }
 
@@ -354,10 +357,22 @@ private fun MovieCard(item: MovieFeedItem, width: Dp, onClick: () -> Unit) {
             if (!title.poster.isNullOrBlank()) {
                 AsyncImage(title.poster, title.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
+            // The streaming source the card came from, cleanly inside the poster's corner and never cut off.
+            Box(
+                Modifier.align(Alignment.TopStart).padding(6.dp).background(Color(0xCC0B0C10), RoundedCornerShape(5.dp))
+                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 2.dp),
+            ) {
+                Txt(item.providerLabel(), type.small.copy(color = Ink.ivory, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         Spacer(Modifier.height(5.dp))
         Txt(title.name, type.label.copy(fontWeight = FontWeight.SemiBold), maxLines = 2)
-        val meta = year?.toString().orEmpty()
+        val kind = when {
+            title.type.equals("TvSeries", true) || title.type.equals("Series", true) -> tr("Series")
+            title.type.equals("Movie", true) || title.type.equals("Film", true) -> tr("Movie")
+            else -> null
+        }
+        val meta = listOfNotNull(year?.toString(), kind, qualityTag(title.quality)).joinToString("  ·  ")
         if (meta.isNotBlank()) Txt(meta, type.small.copy(fontWeight = FontWeight.Normal), maxLines = 1)
         if (ratings != null && !ratings.none) RatingBadges(ratings, Modifier.padding(top = 2.dp))
     }

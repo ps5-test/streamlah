@@ -153,6 +153,56 @@ private suspend fun Store.posterScoresOf(t: Title): List<Score>? = withContext(D
 }
 
 /**
+ * Every kind of score a poster shows for one feed title: IMDb and Metacritic from IMDb, Tomatometer and Popcornmeter from
+ * Rotten Tomatoes (both by its IMDb id, found through TMDB when only a TMDB id is carried), TMDB's own score, and OMDb as
+ * a fallback by name where no id is known. [seed] carries a score already listed by the source (for example TMDB's vote).
+ */
+suspend fun Store.movieRatingsOf(imdb: String?, tmdb: String?, film: Boolean, name: String, year: Int?, seed: MovieRatings? = null): MovieRatings? {
+    var imdbId = imdb?.takeIf { it.startsWith("tt") }
+    if (imdbId == null && tmdb != null && explore.hasKey) {
+        imdbId = try { withTimeoutOrNull(8_000) { explore.imdbOf(tmdb, film) } } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }?.takeIf { it.startsWith("tt") }
+    }
+    val once: Once = { k, ask -> onceScore(k, ask) }
+    var fromImdb: List<Score?> = emptyList()
+    var fromTomatoes: List<Score?> = emptyList()
+    if (imdbId != null) {
+        coroutineScope {
+            val im = async(Dispatchers.Default) { try { imdbScores(imdbId!!, once) } catch (e: CancellationException) { throw e } catch (_: Throwable) { emptyList() } }
+            val rt = async(Dispatchers.Default) { try { tomatoScores(imdbId!!, once) } catch (e: CancellationException) { throw e } catch (_: Throwable) { emptyList() } }
+            fromImdb = im.await(); fromTomatoes = rt.await()
+        }
+    }
+    var tmdbValue = seed?.tmdb?.takeIf { it.isNotBlank() }
+    if (tmdbValue == null && (imdbId != null || tmdb != null) && explore.hasKey) {
+        val extra = try { withTimeoutOrNull(10_000) { explore.scoreOf(imdbId, tmdb, film) } } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
+        if (extra != null && extra.second >= FEW) tmdbValue = percent(extra.first)
+    }
+    var out = MovieRatings(
+        imdb = fromImdb.firstOrNull { it?.by == Rater.Imdb }?.shown?.substringBefore('/')?.trim() ?: seed?.imdb?.takeIf { it.isNotBlank() },
+        rt = fromTomatoes.firstOrNull { it?.by == Rater.Tomatoes }?.shown ?: seed?.rt?.takeIf { it.isNotBlank() },
+        metacritic = fromImdb.firstOrNull { it?.by == Rater.Metacritic }?.shown ?: seed?.metacritic?.takeIf { it.isNotBlank() },
+        tmdb = tmdbValue,
+        popcorn = fromTomatoes.firstOrNull { it?.by == Rater.Popcorn }?.shown ?: seed?.popcorn?.takeIf { it.isNotBlank() },
+    )
+    if (imdbId == null) {
+        val o = try { lookupRatings(this, name, year, null, series = !film) } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
+        if (o != null) out = out.copy(imdb = out.imdb ?: o.imdb, rt = out.rt ?: o.rt, metacritic = out.metacritic ?: o.metacritic)
+    }
+    if (out.named) return out
+    return seed?.score?.takeIf { it.isNotBlank() }?.let { MovieRatings(score = it) }
+}
+
+/** The ids and seed score a Home feed item carries, resolved into every rating badge a poster shows. */
+suspend fun fetchFeedRatings(store: Store, item: MovieFeedItem): MovieRatings? {
+    val t = item.title
+    val film = !t.type.equals("TvSeries", true) && !t.type.equals("Series", true)
+    val tmdb = item.tmdbId ?: tmdbIdFromUrl(t.url)
+    val imdb = item.imdb ?: imdbIdFromUrl(t.url)
+    val year = t.year ?: item.released?.take(4)?.toIntOrNull()
+    return store.movieRatingsOf(imdb, tmdb, film, t.name, year, item.ratings)
+}
+
+/**
  * [d]'s scores on TMDB, Trakt, AniList and MyAnimeList, each where it is known there by the ids its source gives (or those its
  * name was matched to) and has votes enough. Asked at once; one that fails or is slow leaves the others; never a failure.
  */

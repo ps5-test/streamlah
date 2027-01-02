@@ -24,10 +24,41 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** The three rating badges a poster is allowed to show; each is null when that site has no score. */
-@Serializable @Immutable data class MovieRatings(val imdb: String? = null, val rt: String? = null, val metacritic: String? = null) {
-    val none: Boolean get() = imdb.isNullOrBlank() && rt.isNullOrBlank() && metacritic.isNullOrBlank()
+/** The rating badges a poster shows: IMDb, Rotten Tomatoes, Popcornmeter, Metacritic and TMDB; each is null when that site has no score. */
+@Serializable @Immutable data class MovieRatings(
+    val imdb: String? = null,
+    val rt: String? = null,
+    val metacritic: String? = null,
+    val tmdb: String? = null,
+    val popcorn: String? = null,
+    /** A source's own score before the named sites are known, shown with a star. */
+    val score: String? = null,
+) {
+    val named: Boolean get() = !imdb.isNullOrBlank() || !rt.isNullOrBlank() || !metacritic.isNullOrBlank() || !tmdb.isNullOrBlank() || !popcorn.isNullOrBlank()
+    val none: Boolean get() = !named && score.isNullOrBlank()
 }
+
+/** Fills the gaps in one answer with another, keeping only named scores once there are any. */
+fun mergeRatings(a: MovieRatings?, b: MovieRatings?): MovieRatings? {
+    if (a == null) return b
+    if (b == null) return a
+    val m = MovieRatings(
+        imdb = a.imdb ?: b.imdb, rt = a.rt ?: b.rt, metacritic = a.metacritic ?: b.metacritic,
+        tmdb = a.tmdb ?: b.tmdb, popcorn = a.popcorn ?: b.popcorn, score = a.score ?: b.score,
+    )
+    return if (m.named) m.copy(score = null) else m.takeIf { !it.none }
+}
+
+private fun percent10(of10: Double): String = "${(of10 * 10).toInt()}%"
+private fun scoreLabel(of10: Double): String = ((of10 * 10).toInt() / 10.0).toString()
+
+/** Finds a title's TMDB id in a source's URL (movie/123, tv/123, or a StreamPlay JSON "id":123). */
+fun tmdbIdFromUrl(url: String): String? =
+    Regex("(?:^|/)(?:movie|tv)/(\\d+)").find(url)?.groupValues?.get(1)
+        ?: Regex("\"id\"\\s*:\\s*(\\d+)").find(url)?.groupValues?.get(1)
+
+/** Finds an IMDb id carried anywhere in a source's URL. */
+fun imdbIdFromUrl(url: String): String? = Regex("tt\\d{5,}").find(url)?.value
 
 private const val OMDB_KEY = "trilogy"
 
@@ -71,7 +102,7 @@ suspend fun lookupRatings(store: Store, name: String, year: Int?, imdb: String?,
 }
 
 @Serializable private data class PopularFile(val at: Long = 0, val items: List<MovieFeedItem> = emptyList())
-private const val POPULAR_FILE = "popular-movies-v2.json"
+private const val POPULAR_FILE = "popular-movies-v3.json"
 private const val POPULAR_FRESH = 10L * 60 * 1000
 
 private fun parseTmdbPopular(text: String, kind: String): List<MovieFeedItem> = runCatching {
@@ -86,8 +117,11 @@ private fun parseTmdbPopular(text: String, kind: String): List<MovieFeedItem> = 
         val posterPath = (o["poster_path"] as? JsonPrimitive)?.contentOrNull
         val poster = posterPath?.takeIf { it.isNotBlank() }?.let { "https://image.tmdb.org/t/p/w342$it" }
         val type = if (kind == "movie") "Movie" else "TvSeries"
-        val title = Title(name, "$kind/$id", TMDB, poster, null, type, year, null)
-        MovieFeedItem(title, "TMDB", "tmdb", date?.take(10), listOf("TMDB"), tmdbId = if (kind == "movie") id.toString() else null)
+        val vote = (o["vote_average"] as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()?.takeIf { it > 0 }
+        val votes = (o["vote_count"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+        val seed = vote?.takeIf { votes >= 5 }?.let { MovieRatings(tmdb = percent10(it)) }
+        val title = Title(name, "$kind/$id", TMDB, poster, null, type, year, vote)
+        MovieFeedItem(title, "TMDB", "tmdb", date?.take(10), listOf("TMDB"), tmdbId = if (kind == "movie") id.toString() else null, ratings = seed)
     }
 }.getOrDefault(emptyList())
 
@@ -113,7 +147,7 @@ class PopularFeed(private val store: Store) {
                     runCatching { store.platform.read(POPULAR_FILE) }.getOrNull()?.let { text ->
                         runCatching { json.decodeFromString<PopularFile>(text) }.getOrNull()?.let { f ->
                             if (items.isEmpty()) items = f.items
-                            if (updatedAt == 0L) updatedAt = f.at
+                            if (updatedAt == 0L) updatedAt = if (f.items.any { !it.rated }) 0L else f.at
                         }
                     }
                     loaded = true
@@ -147,10 +181,12 @@ class PopularFeed(private val store: Store) {
                     }
                 }.distinctBy { it.title.key }.take(48)
                 if (merged.isNotEmpty()) {
-                    val rated = enrich(merged)
-                    items = rated
                     updatedAt = store.platform.now()
                     error = null
+                    val old = items.associateBy { it.title.key }
+                    items = merged
+                    val rated = enrich(merged, old)
+                    items = rated
                     runCatching { store.platform.write(POPULAR_FILE, json.encodeToString(PopularFile(updatedAt, rated))) }
                 } else if (items.isEmpty()) {
                     error = tr("Popular movies couldn't load")
@@ -165,23 +201,27 @@ class PopularFeed(private val store: Store) {
         }
     }
 
-    /** Carries ratings already known; asks OMDb only for the first ones without them. */
-    private suspend fun enrich(list: List<MovieFeedItem>): List<MovieFeedItem> {
-        val known = items.associateBy { it.title.key }
-        val first = list.map { item -> item.copy(ratings = item.ratings ?: known[item.title.key]?.ratings) }
-        val need = first.mapIndexed { i, it -> i to it }.filter { it.second.ratings == null }.take(24)
-        if (need.isEmpty()) return first
-        val fetched = coroutineScope {
-            need.map { (i, item) ->
-                async(Dispatchers.Default) {
-                    enrichGate.withPermit {
-                        runCatching { lookupRatings(store, item.title.name, item.title.year ?: item.released?.take(4)?.toIntOrNull(), item.imdb, series = item.title.type == "TvSeries") }.getOrNull()
-                    }.let { i to it }
-                }
-            }.awaitAll()
+    /** Keeps ratings already known, shows the TMDB scores at once, then loads every title's IMDb, RT, Popcorn and Metacritic scores in small batches. */
+    private suspend fun enrich(list: List<MovieFeedItem>, known: Map<String, MovieFeedItem>): List<MovieFeedItem> {
+        val out = list.map { item ->
+            val old = known[item.title.key]
+            item.copy(ratings = mergeRatings(item.ratings, old?.ratings), rated = item.rated || old?.rated == true)
+        }.toMutableList()
+        items = out.toList()
+        val need = out.withIndex().filter { !it.value.rated }
+        if (need.isEmpty()) return out.toList()
+        var pos = 0
+        while (pos < need.size) {
+            val chunk = need.subList(pos, minOf(pos + 6, need.size)); pos += chunk.size
+            val got = coroutineScope {
+                chunk.map { (i, item) ->
+                    async(Dispatchers.Default) { i to runCatching { fetchFeedRatings(store, item) }.getOrNull() }
+                }.awaitAll()
+            }
+            for ((i, r) in got) out[i] = out[i].copy(ratings = mergeRatings(r, out[i].ratings), rated = true)
+            items = out.toList()
+            runCatching { store.platform.write(POPULAR_FILE, json.encodeToString(PopularFile(updatedAt, out.toList()))) }
         }
-        val out = first.toMutableList()
-        for ((i, r) in fetched) if (r != null) out[i] = out[i].copy(ratings = r)
-        return out
+        return out.toList()
     }
 }
