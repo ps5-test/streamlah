@@ -362,7 +362,7 @@ private fun MovieCard(item: MovieFeedItem, width: Dp, onClick: () -> Unit) {
                 Modifier.align(Alignment.TopStart).padding(6.dp).background(Color(0xCC0B0C10), RoundedCornerShape(5.dp))
                     .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(5.dp)).padding(horizontal = 5.dp, vertical = 2.dp),
             ) {
-                Txt(item.providerLabel(), type.small.copy(color = Ink.ivory, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Txt(item.providerLabel(), type.small.copy(color = Ink.ivory, fontWeight = FontWeight.Bold), maxLines = 1)
             }
         }
         Spacer(Modifier.height(5.dp))
