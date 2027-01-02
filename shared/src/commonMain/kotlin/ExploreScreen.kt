@@ -440,6 +440,17 @@ fun ExploredScreen(screen: Screen.DetailsOf, nav: Nav) {
     ).associate { (k, v) -> v.first.id to (k to v) }
     val found = store.inWatchOrder((listOfNotNull(viaNuvio, viaAddons) + adding.values.map { it.second } + seeker.found.filter { it.first.server == null }).distinctBy { it.first.id }) { it.first.id }
     val best = found.firstOrNull { it.first.id !in adding }
+    // Downloading from here uses the chooser's real source streams (Nuvio scrapers and Stremio stream add-ons) rather than a source card alone.
+    val keepTitle = best?.second
+    val kept by remember(keepTitle) { derivedStateOf { keepTitle?.let { at -> store.downloads.of(at, at.url)?.let { k -> k.state to (k.part * 100).toInt() / 100f } } } }
+    fun askKeep() {
+        val at = best?.second ?: return
+        val own = at.copy(poster = at.poster ?: t.poster)
+        if (!start.isFilm || t.read) { watch(own, "download"); return }
+        val existing = store.downloads.of(own, own.url)
+        if (existing != null) downloadSheet(store, nav, existing)
+        else askDownload(store, nav, own, listOf(own.name to listOf(Episode(own.name, null, null, own.url, null, null, null))), true, d?.background ?: t.poster, false)
+    }
     // What Watch opens, asked of its source while this page is read: its episodes, or its film, are there at the press. Asked only then,
     // it waited behind the other sources still being searched (the owner's iPhone, Eclipsia).
     if (store.earlyOnPages) LaunchedEffect(best?.first?.id) { best?.let { (_, at) -> delay(300); store.readyPage(at) } }
@@ -462,6 +473,12 @@ fun ExploredScreen(screen: Screen.DetailsOf, nav: Nav) {
             about?.line?.let { Txt(it, type.label.copy(color = Ink.ivory.copy(alpha = .8f)), Modifier.padding(top = 10.dp), 2) }
             FlowRow((if (wide) Modifier else Modifier.fillMaxWidth()).padding(top = 20.dp), Arrangement.spacedBy(12.dp), Arrangement.spacedBy(10.dp)) {
                 Button(if (best != null) (if (t.read) tr("Read") else tr("Watch")) else if (seeker.done) tr("Not on your sources") else tr("Looking for it"), if (t.read) Icons.book else Icons.play, Look.Primary, (if (wide) Modifier else Modifier.fillMaxWidth()).focusRequester(first), best != null) { best?.let { watchBest(it.second) } }
+                if (!t.read) Button(
+                    when (kept?.first) { Saved2.Done -> tr("Downloaded"); Saved2.Running, Saved2.Waiting -> tr("Downloading…"); Saved2.Paused -> tr("Paused"); Saved2.Failed -> tr("Try download again"); else -> tr("Download") },
+                    if (kept?.first == Saved2.Done) Icons.check else Icons.download, Look.Plain,
+                    (if (wide) Modifier else Modifier.fillMaxWidth()).downloadRing(kept?.first, kept?.second ?: 0f, 2.dp),
+                    best != null || kept != null,
+                ) { askKeep() }
                 owned?.let { (s, at) -> Button(tr("On {1}", s.name), Icons.library, modifier = if (wide) Modifier else Modifier.weight(1f)) { watch(at, "owned") } }
                 if (d != null && !t.read) TrailerButton(t, d, nav, if (wide) Modifier else Modifier.weight(1f))
                 if (shareable(store, t)) Button(tr("Share"), Icons.share, modifier = if (wide) Modifier else Modifier.weight(1f)) { shareTitle(store, nav, t) }

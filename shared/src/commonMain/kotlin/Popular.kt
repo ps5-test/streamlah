@@ -62,18 +62,16 @@ private fun urlEnc(s: String): String = buildString {
     }
 }
 
-/** Asks OMDb for one title's ratings; null when it has none or the request fails. */
-suspend fun lookupRatings(store: Store, name: String, year: Int?, imdb: String?): MovieRatings? {
-    val query = when {
-        !imdb.isNullOrBlank() && imdb.startsWith("tt") -> "i=$imdb"
-        else -> "t=${urlEnc(name)}" + (year?.let { "&y=$it" } ?: "")
-    }
-    val text = withTimeoutOrNull(9_000) { runCatching { store.platform.fetch("https://www.omdbapi.com/?apikey=$OMDB_KEY&type=movie&$query") }.getOrNull() } ?: return null
+/** Asks OMDb for one title's ratings; null when it has none or the request fails. Series are asked as series so TV scores are found. */
+suspend fun lookupRatings(store: Store, name: String, year: Int?, imdb: String?, series: Boolean = false): MovieRatings? {
+    val byId = !imdb.isNullOrBlank() && imdb.startsWith("tt")
+    val query = if (byId) "i=$imdb" else "t=${urlEnc(name)}" + (year?.let { "&y=$it" } ?: "") + (if (series) "&type=series" else "&type=movie")
+    val text = withTimeoutOrNull(9_000) { runCatching { store.platform.fetch("https://www.omdbapi.com/?apikey=$OMDB_KEY&$query") }.getOrNull() } ?: return null
     return parseOmdbRatings(text)
 }
 
 @Serializable private data class PopularFile(val at: Long = 0, val items: List<MovieFeedItem> = emptyList())
-private const val POPULAR_FILE = "popular-movies.json"
+private const val POPULAR_FILE = "popular-movies-v2.json"
 private const val POPULAR_FRESH = 10L * 60 * 1000
 
 private fun parseTmdbPopular(text: String, kind: String): List<MovieFeedItem> = runCatching {
@@ -128,20 +126,26 @@ class PopularFeed(private val store: Store) {
                 }
                 val base = "https://api.themoviedb.org/3"
                 val fetched = coroutineScope {
-                    listOf("movie", "tv").map { kind ->
-                        async(Dispatchers.Default) {
-                            val pages = (1..2).mapNotNull { page ->
-                                runCatching {
-                                    withTimeout(25_000) { store.platform.fetch("$base/$kind/popular?api_key=$key&language=en-US&page=$page") }
-                                }.getOrNull()
-                            }
-                            pages.flatMap { parseTmdbPopular(it, kind) }
-                        }
-                    }.awaitAll().flatten()
+                    val movie = async(Dispatchers.Default) {
+                        (1..2).mapNotNull { page ->
+                            runCatching { withTimeout(25_000) { store.platform.fetch("$base/movie/popular?api_key=$key&language=en-US&page=$page") } }.getOrNull()
+                        }.flatMap { parseTmdbPopular(it, "movie") }
+                    }
+                    val tv = async(Dispatchers.Default) {
+                        (1..2).mapNotNull { page ->
+                            runCatching { withTimeout(25_000) { store.platform.fetch("$base/tv/popular?api_key=$key&language=en-US&page=$page") } }.getOrNull()
+                        }.flatMap { parseTmdbPopular(it, "tv") }
+                    }
+                    movie.await() to tv.await()
                 }
-                // Interleave movie and TV entries so the shelf mixes both; one entry per title.
-                val merged = fetched.withIndex().sortedWith(compareBy({ it.index % 2 }, { it.index })).map { it.value }
-                    .distinctBy { it.title.key }.take(48)
+                // Mix movies and TV series one after the other so the shelf really has both; one entry per title.
+                val merged = buildList {
+                    val (movies, shows) = fetched
+                    for (i in 0 until maxOf(movies.size, shows.size)) {
+                        movies.getOrNull(i)?.let(::add)
+                        shows.getOrNull(i)?.let(::add)
+                    }
+                }.distinctBy { it.title.key }.take(48)
                 if (merged.isNotEmpty()) {
                     val rated = enrich(merged)
                     items = rated
@@ -171,7 +175,7 @@ class PopularFeed(private val store: Store) {
             need.map { (i, item) ->
                 async(Dispatchers.Default) {
                     enrichGate.withPermit {
-                        runCatching { lookupRatings(store, item.title.name, item.title.year ?: item.released?.take(4)?.toIntOrNull(), item.imdb) }.getOrNull()
+                        runCatching { lookupRatings(store, item.title.name, item.title.year ?: item.released?.take(4)?.toIntOrNull(), item.imdb, series = item.title.type == "TvSeries") }.getOrNull()
                     }.let { i to it }
                 }
             }.awaitAll()

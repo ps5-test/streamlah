@@ -93,7 +93,6 @@ fun NewHomeScreen(nav: Nav) {
                         wide = wide,
                         loading = football.loading || movies.loading || popular.loading,
                         onRefresh = { football.refresh(true); movies.refresh(true); popular.refresh(true) },
-                        onSettings = { nav.openSetting(Part.HomePage) },
                     )
                 }
                 for (part in parts) when (part) {
@@ -105,8 +104,8 @@ fun NewHomeScreen(nav: Nav) {
                 if (parts.isEmpty()) item(key = "home-off", contentType = 4) {
                     HomeEmptyCard(
                         title = tr("No Home sections are on"),
-                        body = tr("Turn Live football, Popular movies and series, or New movies back on in Home page settings, or show them under Home rows."),
-                        action = tr("Home page settings"),
+                        body = tr("Turn Live football, Popular movies and series, or New movies back on in Settings → Movies Streaming Home."),
+                        action = tr("Movies Streaming Home settings"),
                         icon = Icons.settings,
                         primary = true,
                     ) { nav.openSetting(Part.HomePage) }
@@ -117,25 +116,24 @@ fun NewHomeScreen(nav: Nav) {
 }
 
 @Composable
-private fun HomeTopBar(wide: Boolean, loading: Boolean, onRefresh: () -> Unit, onSettings: () -> Unit) {
+private fun HomeTopBar(wide: Boolean, loading: Boolean, onRefresh: () -> Unit) {
     val type = LocalType.current
     Column(Modifier.fillMaxWidth().clearOfTop().padding(top = 18.dp), Arrangement.spacedBy(14.dp)) {
         LRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
                 Txt(tr("Movies Streaming"), type.title, maxLines = 1)
-                Txt(tr("Live football and the newest movies"), type.body, maxLines = 2)
+                Txt(tr("Live football, popular movies and series, new movies"), type.body, maxLines = 2)
             }
-            if (wide) HomeTopActions(loading, onRefresh, onSettings)
+            if (wide) HomeTopActions(loading, onRefresh)
         }
-        if (!wide) HomeTopActions(loading, onRefresh, onSettings)
+        if (!wide) HomeTopActions(loading, onRefresh)
     }
 }
 
 @Composable
-private fun HomeTopActions(loading: Boolean, onRefresh: () -> Unit, onSettings: () -> Unit) {
+private fun HomeTopActions(loading: Boolean, onRefresh: () -> Unit) {
     LRow(Modifier, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         HomePillButton(if (loading) tr("Updating…") else tr("Refresh"), Icons.refresh) { if (!loading) onRefresh() }
-        HomePillButton(tr("Settings"), Icons.settings) { onSettings() }
     }
 }
 
@@ -238,6 +236,7 @@ private fun FootballSection(store: Store, nav: Nav, wide: Boolean) {
         }
     }
     val liveCount = remember(feed.matches) { feed.matches.count { it.state == "in" } }
+    val followedCount = remember(feed.matches, following) { feed.matches.count { it.state != "post" && it.leagueSlug in following } }
     val cardW = if (wide) 300.dp else 250.dp
     val collapsed = store.prefs.extras.footballCollapsed
     Column(Modifier.fillMaxWidth()) {
@@ -253,7 +252,7 @@ private fun FootballSection(store: Store, nav: Nav, wide: Boolean) {
             LRow(Modifier.padding(bottom = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 HomeChip(tr("All"), filter == 0, feed.matches.size) { filter = 0 }
                 HomeChip(tr("Live"), filter == 1, liveCount) { filter = 1 }
-                HomeChip(tr("My leagues"), filter == 2, following.size) { filter = 2 }
+                HomeChip(tr("My leagues"), filter == 2, followedCount) { filter = 2 }
             }
             when {
                 shown.isNotEmpty() -> LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -320,13 +319,14 @@ private fun FootballTeamLine(team: FootballTeam, score: String?) {
 
 // --- Movies -----------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RatingBadges(ratings: MovieRatings?, modifier: Modifier = Modifier) {
     val type = LocalType.current
     if (ratings == null || ratings.none) return
-    LRow(modifier, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    FlowRow(modifier, Arrangement.spacedBy(4.dp), Arrangement.spacedBy(3.dp)) {
         @Composable fun badge(label: String, color: Color) {
-            Box(Modifier.background(Color(0xCC000000), RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 2.dp)) {
+            Box(Modifier.background(Ink.raised, RoundedCornerShape(5.dp)).border(1.dp, Ink.lineAt(.35f), RoundedCornerShape(5.dp)).padding(horizontal = 4.dp, vertical = 1.dp)) {
                 Txt(label, type.small.copy(color = color, fontWeight = FontWeight.Bold), maxLines = 1)
             }
         }
@@ -354,15 +354,12 @@ private fun MovieCard(item: MovieFeedItem, width: Dp, onClick: () -> Unit) {
             if (!title.poster.isNullOrBlank()) {
                 AsyncImage(title.poster, title.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
-            if (ratings != null && !ratings.none) {
-                Box(Modifier.fillMaxWidth().align(Alignment.BottomCenter).height(52.dp).background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xB3000000)))))
-                RatingBadges(ratings, Modifier.align(Alignment.BottomStart).padding(6.dp))
-            }
         }
         Spacer(Modifier.height(5.dp))
         Txt(title.name, type.label.copy(fontWeight = FontWeight.SemiBold), maxLines = 2)
-        val meta = year?.toString() ?: ""
-        Txt(meta, type.small.copy(fontWeight = FontWeight.Normal), maxLines = 1)
+        val meta = year?.toString().orEmpty()
+        if (meta.isNotBlank()) Txt(meta, type.small.copy(fontWeight = FontWeight.Normal), maxLines = 1)
+        if (ratings != null && !ratings.none) RatingBadges(ratings, Modifier.padding(top = 2.dp))
     }
 }
 

@@ -39,7 +39,7 @@ import androidx.compose.ui.input.key.*
 /** Pages Movies Streaming TV ([Lite]) has no use for: the readers, and the Browser, which has no tab there. Kept, synced, only not shown. */
 val LITE_HIDDEN = setOf(Part.Manga, Part.Novels, Part.Browser, Part.Live, Part.Models)
 
-enum class Part(val word: String) { Player("Player"), Sync("Sync"), Remote("Phone remote"), Trackers("Trackers"), Watching("Watching and history"), Downloads("Downloads"), Services("Services and keys"), Appearance("Appearance"), HomePage("Home page"), Network("Network"), Advanced("Advanced"), Logs("Logs"), Licences("Licences"), Servers("Media servers"), Backup("Backup and restore"), Live("Live TV"), Novels("Novel reader"), Manga("Manga reader"), Tabs("Navigation bar"), TitlePage("Title page"), Space("Private space"), HomeRows("Home rows"), Share("Share setup"), Browser("Browser"), Models("Translate on this device"); val label get() = tr(word) }
+enum class Part(val word: String) { Player("Player"), Sync("Sync"), Remote("Phone remote"), Trackers("Trackers"), Watching("Watching and history"), Downloads("Downloads"), Services("Services and keys"), Appearance("Appearance"), HomePage("Movies Streaming Home"), Network("Network"), Advanced("Advanced"), Logs("Logs"), Licences("Licences"), Servers("Media servers"), Backup("Backup and restore"), Live("Live TV"), Novels("Novel reader"), Manga("Manga reader"), Tabs("Navigation bar"), TitlePage("Title page"), Space("Private space"), HomeRows("Home rows"), Share("Share setup"), Browser("Browser"), Models("Translate on this device"); val label get() = tr(word) }
 
 /** Appearance's tabs: Theme, Home, Text, This device. */
 private const val LOOK_TABS = 4
@@ -248,9 +248,11 @@ private fun SettingsList(nav: Nav, back: Boolean, paned: Boolean, settle: PaneWa
             go(Icons.clock, Hue.blue, tr("Watching and history"), if (p.history) tr("On") else tr("Off"), tr("What is kept, and the look for new episodes")) { Screen.Setting(Part.Watching) }
             partyLine()
         }
+        group(tr("Movies Streaming"), count, nav.rowAt) {
+            go(Icons.home, Hue.teal, tr("Movies Streaming Home"), homePageSummary(store), tr("Live football, popular movies and series, new movies, and the sources that fill them")) { Screen.Setting(Part.HomePage) }
+        }
         group(tr("App"), count, nav.rowAt) {
             go(Icons.palette, Hue.violet, tr("Appearance"), "${p.room.label}, ${p.accent.label}", tr("Colours, the home screen, and how much moves")) { Screen.Setting(Part.Appearance) }
-            go(Icons.home, Hue.teal, tr("Home page"), homePageSummary(store), tr("Live football, popular and new movies, and the sources that fill them")) { Screen.Setting(Part.HomePage) }
             go(Icons.globe, Hue.blue, tr("Network"), if (p.proxy.isNotEmpty() && store.platform.hasProxy) tr("Proxy") else if (p.dns == Resolver.Off) null else p.dns.label, tr("Secure DNS, a proxy and the GitHub mirror")) { Screen.Setting(Part.Network) }
             go(Icons.options, Hue.slate, tr("Advanced"), null, tr("Logs, kept pictures and reset")) { Screen.Setting(Part.Advanced) }
         }
@@ -811,7 +813,7 @@ fun SettingPage(page: Part, nav: Nav) {
                         }
                     }
                     heading(tr("Layout"))
-                    item(contentType = SettingRow) { Pick(tr("Home rows"), false, value = tr("Order and hide"), note = tr("Move Live football and New movies, or hide them from Home, under Appearance → Home rows"), modifier = mark("home rows"), lead = tile(Icons.home, Hue.violet)) { opened = "home rows"; nav.openSetting(Part.HomeRows) } }
+                    item(contentType = SettingRow) { Pick(tr("Home rows"), false, value = tr("Order and hide"), note = tr("Order Live football, Popular and New movies, or hide them from Home"), modifier = mark("home rows"), lead = tile(Icons.home, Hue.violet)) { opened = "home rows"; nav.openSetting(Part.HomeRows) } }
             }
             Part.HomeRows -> {
                     // Only the sections the new Home really has: order and show/hide them here.
@@ -826,8 +828,8 @@ fun SettingPage(page: Part, nav: Nav) {
                             else -> x
                         } }
                     } }
-                    aside(tr("These are the sections Movies Streaming's own Home has: Live football, Popular movies and series, and New movies. Turn them on or off in Home page settings."))
-                    item(contentType = SettingRow) { Pick(tr("Home page settings"), false, note = tr("Football leagues, popular and new movies, and movie sources"), lead = tile(Icons.settings, Hue.teal)) { nav.openSetting(Part.HomePage) } }
+                    aside(tr("These are the sections Movies Streaming's own Home has: Live football, Popular movies and series, and New movies. Turn them on or off in Movies Streaming Home settings."))
+                    item(contentType = SettingRow) { Pick(tr("Movies Streaming Home settings"), false, note = tr("Football leagues, popular and new movies, and movie sources"), lead = tile(Icons.settings, Hue.teal)) { nav.openSetting(Part.HomePage) } }
             }
             Part.TitlePage -> {
                     item { StatusCard(if (p.heroTrailers) tr("Trailers play at the top") else tr("Trailers are off"), if (!p.heroTrailers) tr("A title's page shows its picture, still") else if (p.trailerSound) tr("With sound, after {1}", if (p.trailerWait == 0) tr("Right away") else if (p.trailerWait == 1) tr("1 second") else tr("{1} seconds", p.trailerWait)) else tr("Without sound, after {1}", if (p.trailerWait == 0) tr("Right away") else if (p.trailerWait == 1) tr("1 second") else tr("{1} seconds", p.trailerWait)),

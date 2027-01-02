@@ -174,8 +174,19 @@ fun footballChannels(m: FootballMatch, channels: List<Channel>): List<Channel> {
         .filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }.distinctBy { it.title.key }
 }
 
-@Serializable private data class FootballMatchFile(val at: Long = 0, val matches: List<FootballMatch> = emptyList())
+@Serializable private data class FootballMatchFile(val at: Long = 0, val matches: List<FootballMatch> = emptyList(), val day: Int = 0)
 @Serializable private data class FootballLeagueFile(val at: Long = 0, val leagues: List<FootballLeague> = emptyList())
+
+/** Milliseconds of an ESPN ISO time, or 0 when unreadable. */
+private fun parseStart(s: String): Long {
+    if (s.length < 19 || 'T' !in s) return 0L
+    val date = s.substring(0, 10).split('-').mapNotNull { it.toIntOrNull() }
+    if (date.size != 3) return 0L
+    val time = s.substring(11, 19).split(':').mapNotNull { it.toIntOrNull() }
+    if (time.size != 3) return 0L
+    val day = epochDay(date[0], date[1], date[2])
+    return day.toLong() * 86_400_000L + time[0] * 3_600_000L + time[1] * 60_000L + time[2] * 1000L
+}
 
 /** Today's football from ESPN, cached on the device so Home paints at once and still shows yesterday's card offline. */
 class FootballFeed(private val store: Store) {
@@ -207,7 +218,10 @@ class FootballFeed(private val store: Store) {
                 if (!loaded) {
                     runCatching { store.platform.read(FOOTBALL_FILE) }.getOrNull()?.let { text ->
                         runCatching { json.decodeFromString<FootballMatchFile>(text) }.getOrNull()?.let { f ->
-                            if (matches.isEmpty()) matches = f.matches.filter { it.state != "post" }
+                            val today = localDay(store.platform.now())
+                            if (matches.isEmpty() && (f.day == today || f.matches.any { it.state == "in" || it.state == "pre" && localDay(parseStart(it.start)) == today })) {
+                                matches = f.matches.filter { it.state != "post" && localDay(parseStart(it.start)) == today }
+                            }
                             if (updatedAt == 0L) updatedAt = f.at
                         }
                     }
@@ -231,13 +245,18 @@ class FootballFeed(private val store: Store) {
                     }
                 }
                 if (fetchedLeagues.isEmpty()) fetchedLeagues = FOOTBALL_FALLBACK_LEAGUES
-                val text = runCatching { withTimeout(20_000) { store.platform.fetch(FOOTBALL_SCOREBOARD) } }.getOrNull()
+                val now = store.platform.now()
+                val day = localDay(now)
+                val (y, m, d) = civil(day)
+                val date = (y * 10000 + m * 100 + d).toString()
+                // The all-soccer endpoint without a date answers mostly with yesterday's finished games: ask for today explicitly.
+                val text = runCatching { withTimeout(20_000) { store.platform.fetch("$FOOTBALL_SCOREBOARD?dates=$date") } }.getOrNull()
                 if (text != null) {
-                    val parsed = parseEspnScoreboard(text, fetchedLeagues)
+                    val parsed = parseEspnScoreboard(text, fetchedLeagues).filter { localDay(parseStart(it.start)) == day || it.start.isBlank() }
                     matches = parsed
                     updatedAt = store.platform.now()
                     error = null
-                    runCatching { store.platform.write(FOOTBALL_FILE, json.encodeToString(FootballMatchFile(updatedAt, parsed))) }
+                    runCatching { store.platform.write(FOOTBALL_FILE, json.encodeToString(FootballMatchFile(updatedAt, parsed, day))) }
                 } else if (matches.isEmpty()) {
                     error = tr("Football scores couldn't load")
                 }
